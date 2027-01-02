@@ -119,7 +119,8 @@ fn plugins_of_obsidian_come_turned_off(cx: &mut TestAppContext) {
     cx.run_until_parked();
     window.click("obsidian.start", cx);
     cx.run_until_parked();
-    assert!(window.shows("obsidian.turn-on", cx));
+    super::run("import.show-result", &window, cx);
+    assert!(window.shows("import.turn-on", cx));
 
     let vault = window.vault(cx);
     let all = cx.update(|cx| Plugins::of(&vault, cx));
@@ -136,7 +137,7 @@ fn plugins_of_obsidian_come_turned_off(cx: &mut TestAppContext) {
         assert_eq!(state(id, cx), (false, None), "{id}");
     }
 
-    window.click("obsidian.turn-on", cx);
+    window.click("import.turn-on", cx);
     wait_until(cx, |cx| {
         state("clock", cx) == (true, Some(PluginState::Running))
     });
@@ -158,6 +159,7 @@ fn plugins_of_obsidian_come_turned_off(cx: &mut TestAppContext) {
     cx.run_until_parked();
     window.click("obsidian.start", cx);
     cx.run_until_parked();
-    assert!(window.shows("obsidian.turn-on", cx));
+    super::run("import.show-result", &window, cx);
+    assert!(window.shows("import.turn-on", cx));
     assert!(!state("clock", cx).0);
 }

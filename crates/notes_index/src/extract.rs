@@ -1,5 +1,6 @@
 use std::{borrow::Cow, collections::BTreeSet, ops::Range};
 
+use json_canvas::Says;
 use markdown::{
     Block, BlockKind, Document, Frontmatter, Inline, InlineKind, LinkTarget, List, ListItem,
     NoteLink, Section, Span, Value, WikiLink, WikiLinkKind,
@@ -168,7 +169,7 @@ pub(crate) fn properties_of(frontmatter: Option<&Frontmatter>) -> &[markdown::Pr
         .unwrap_or_default()
 }
 
-fn visit_strings(value: &Value, visit: &mut impl FnMut(&str)) {
+pub(crate) fn visit_strings(value: &Value, visit: &mut impl FnMut(&str)) {
     match value {
         Value::String(text) => visit(text),
         Value::List(items) => items.iter().for_each(|item| visit_strings(item, visit)),
@@ -323,6 +324,64 @@ fn destination_link(
         subpath,
         subpath_range: None,
         alias: Some(alias).filter(|alias| !alias.is_empty()),
+    })
+}
+
+/// Reads the links of a canvas: those in the text of its cards, and the files that it shows.
+/// `None` when it is not valid or too long.
+pub(crate) fn read_canvas(source: &str) -> Option<Note> {
+    if source.len() > LONGEST_NOTE {
+        return None;
+    }
+    let cards = json_canvas::cards(source);
+    let cards = cards.inspect_err(|error| log::debug!("no links of a canvas: {error}"));
+    let mut writer = Writer::new(source);
+    let mut links = Vec::new();
+    for (place, card) in cards.ok()?.iter().enumerate() {
+        let position = Position {
+            line: place as u32,
+            start: card.range.start as u32,
+            end: card.range.end as u32,
+        };
+        match &card.says {
+            Says::Text(text) => {
+                let text = text.text.as_str();
+                let Ok(document) = Document::parse(text) else {
+                    continue;
+                };
+                for link in body_links(&document, text) {
+                    let start = text[..link.range.start]
+                        .rfind('\n')
+                        .map_or(0, |end| end + 1);
+                    let line = start..line_end(text, start);
+                    let kept = writer.keep(text, passage(text, line, &link.range));
+                    links.push(writer.link(text, &link, &kept, position));
+                }
+            }
+            Says::File { path, subpath } => {
+                let subpath = subpath.as_ref().and_then(|text| card_subpath(&text.text));
+                links.push(writer.card(&path.text, subpath.as_ref(), position));
+            }
+            Says::Group {
+                background: Some(path),
+                ..
+            } => links.push(writer.card(&path.text, None, position)),
+            Says::Group { .. } | Says::Link(_) => {}
+        }
+    }
+    Some(Note {
+        text: writer.text.into(),
+        links: links.into(),
+        ..Note::default()
+    })
+}
+
+/// What a card names after the `#` of its `subpath`.
+pub(crate) fn card_subpath(text: &str) -> Option<SourceSubpath<'_>> {
+    let text = text.strip_prefix('#').filter(|text| !text.is_empty())?;
+    Some(match text.strip_prefix('^') {
+        Some(id) => SourceSubpath::Block(Cow::Borrowed(id)),
+        None => SourceSubpath::Heading(Cow::Borrowed(text)),
     })
 }
 
@@ -491,6 +550,33 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// The file of a card.
+    fn card(
+        &mut self,
+        path: &str,
+        subpath: Option<&SourceSubpath<'_>>,
+        position: Position,
+    ) -> LinkData {
+        let target = self.push(path);
+        LinkData {
+            syntax: LinkSyntax::Card,
+            is_embed: true,
+            property: None,
+            target,
+            subpath: subpath.map(|subpath| self.subpath(subpath)),
+            alias: None,
+            passage: target,
+            position,
+        }
+    }
+
+    fn subpath(&mut self, subpath: &SourceSubpath<'_>) -> SubpathData {
+        match subpath {
+            SourceSubpath::Heading(text) => SubpathData::Heading(self.push(text)),
+            SourceSubpath::Block(id) => SubpathData::Block(self.push(id)),
+        }
+    }
+
     fn link(
         &mut self,
         text: &str,
@@ -513,10 +599,7 @@ impl<'a> Writer<'a> {
             is_embed: link.is_embed,
             property: None,
             target,
-            subpath: link.subpath.as_ref().map(|subpath| match subpath {
-                SourceSubpath::Heading(text) => SubpathData::Heading(self.push(text)),
-                SourceSubpath::Block(id) => SubpathData::Block(self.push(id)),
-            }),
+            subpath: link.subpath.as_ref().map(|subpath| self.subpath(subpath)),
             alias,
             passage: passage.slice,
             position,

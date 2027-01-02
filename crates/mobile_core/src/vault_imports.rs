@@ -9,10 +9,12 @@ use html_markdown::{
     inline::{Line, Place, Style},
     markdown_of,
 };
-use import::{ImportError, LeftOut, Names, Progress, csv_records, portable};
+use import::{
+    Findings, ImportError, LeftOut, Names, Progress, Record, Target, csv_records, portable,
+};
 use markdown::{PropertyChange, Value, patch_frontmatter};
 use notes_index::Bookmarks;
-use obsidian::{Attachments, Import, Preferences, Source, add_properties, add_templates};
+use obsidian::{Attachments, Finding, Preferences, Source, add_properties, add_templates};
 use properties::database::DatabaseConfig;
 use serde::{Deserialize, Serialize};
 use settings::{VaultFile, VaultSettings};
@@ -186,7 +188,16 @@ struct Outcome {
 
 /// How far an import is. Another call can read it, and stop it.
 #[derive(Default, uniffi::Object)]
-pub struct ImportProgress(Progress);
+pub struct ImportProgress(Arc<Progress>);
+
+/// What is in the vault, or was there already, before its settings follow.
+struct Came {
+    notes: usize,
+    attachments: usize,
+    preferences: Preferences,
+    findings: Findings<&'static str>,
+    left_out: Vec<LeftOut>,
+}
 
 #[uniffi::export]
 impl ImportProgress {
@@ -382,9 +393,8 @@ impl OpenVault {
         json(&made.collect::<Vec<_>>())
     }
 
-    /// Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
-    /// `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
-    /// as JSON, and nothing when `progress` was cancelled.
+    /// Copies an Obsidian vault into the new folder `folder`. `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+    /// as JSON, and nothing when `progress` was cancelled. What came until then stays.
     pub fn import_obsidian(
         &self,
         location: &str,
@@ -399,26 +409,44 @@ impl OpenVault {
         let source = Source::read_for(Path::new(location), self.vault.location());
         let source = source.map_err(failed)?;
         let notes = self.notes()?;
-        let imported = obsidian::import(&source, &self.vault, &notes, &folder, &progress.0);
-        let imported = match imported {
-            Err(ImportError::Cancelled) => return Ok(None),
-            imported => imported.map_err(failed)?,
+        if self.vault.snapshot().contains(&folder) {
+            return Err(refused("There is a folder with this name already."));
+        }
+        let target = Target {
+            vault: self.vault.clone(),
+            index: notes,
+            folder,
+            record: Record::default(),
+            progress: progress.0.clone(),
         };
-        self.apply(imported, uses_settings).map(Some)
+        let (import, preferences) = obsidian::import(&source, &target).map_err(failed)?;
+        match import.stopped {
+            Some(ImportError::Cancelled) => return Ok(None),
+            Some(error) => return Err(failed(error)),
+            None => {}
+        }
+        let came = Came {
+            notes: import.notes,
+            attachments: import.attachments,
+            preferences,
+            findings: import.findings,
+            left_out: import.left_out,
+        };
+        self.apply(came, uses_settings).map(Some)
     }
 
     /// Takes over the settings that Obsidian left in this vault itself.
     pub fn use_obsidian_settings(&self) -> Result<String, CoreError> {
         let source = Source::read(self.vault.location()).map_err(failed)?;
         let (preferences, findings) = source.preferences();
-        let import = Import {
+        let came = Came {
             notes: source.note_count(),
             attachments: source.attachment_count(),
             preferences,
-            findings,
+            findings: findings.map(Finding::text),
             left_out: Vec::new(),
         };
-        self.apply(import, true)
+        self.apply(came, true)
     }
 }
 
@@ -464,7 +492,7 @@ impl OpenVault {
         Ok(made(path, 1))
     }
 
-    fn apply(&self, import: Import, uses_settings: bool) -> Result<String, CoreError> {
+    fn apply(&self, came_along: Came, uses_settings: bool) -> Result<String, CoreError> {
         let Preferences {
             attachments,
             daily_notes,
@@ -473,9 +501,9 @@ impl OpenVault {
             properties,
             excluded,
             ..
-        } = import.preferences;
+        } = came_along.preferences;
         let daily = daily_notes.as_ref().and_then(|it| it.template.clone());
-        let mut left_out = import.left_out.into_iter().map(Missing::from).collect();
+        let mut left_out = came_along.left_out.into_iter().map(Missing::from).collect();
         let added = add_templates(self.vault.clone(), templates, daily);
         let (templates, daily_template) =
             came("Templates", added.map_err(failed), &mut left_out).unwrap_or_default();
@@ -510,9 +538,9 @@ impl OpenVault {
                 (attachments, daily_notes) = (None, None);
             }
         }
-        let findings = import.findings.iter();
+        let findings = came_along.findings.iter();
         let findings = findings.map(|(finding, count, examples)| Found {
-            text: finding.text(),
+            text: finding,
             count,
             examples: examples.join(", "),
         });
@@ -525,8 +553,8 @@ impl OpenVault {
             });
         }
         json(&Outcome {
-            notes: import.notes,
-            attachments: import.attachments,
+            notes: came_along.notes,
+            attachments: came_along.attachments,
             applied: Applied {
                 templates,
                 bookmarks,

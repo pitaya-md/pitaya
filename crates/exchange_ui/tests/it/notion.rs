@@ -1,6 +1,15 @@
 //! The import from an account of Notion, which is in memory here.
 
-use std::{fs, io::Cursor, sync::Arc, thread, time::Duration};
+use std::{
+    fs,
+    io::Cursor,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::Duration,
+};
 
 use exchange_ui::NotionServices;
 use gpui::{App, TestAppContext};
@@ -14,7 +23,11 @@ const KEY: &str = "ntn_right";
 const HOME: &str = "00000000000000000000000000000001";
 const DIARY: &str = "00000000000000000000000000000002";
 
-struct Notion;
+#[derive(Default)]
+struct Notion {
+    /// Whether it took the key back once.
+    has_refused: AtomicBool,
+}
 
 fn page(id: &str, title: &str) -> Value {
     json!({
@@ -51,6 +64,14 @@ impl Web for Notion {
             "users" => (200, list(&[])),
             "search" => (200, list(&[page(HOME, "Home"), page(DIARY, "Diary")])),
             _ if path == format!("pages/{HOME}") => (200, page(HOME, "Home")),
+            _ if path == format!("blocks/{HOME}/children")
+                && !self.has_refused.swap(true, Ordering::Relaxed) =>
+            {
+                (
+                    401,
+                    json!({"code": "unauthorized", "message": "API token is invalid."}),
+                )
+            }
             _ if path == format!("blocks/{HOME}/children") => (200, list(&[block])),
             _ => (404, json!({"code": "object_not_found", "message": path})),
         };
@@ -63,12 +84,12 @@ impl Web for Notion {
     }
 }
 
-fn client(key: &str) -> Client {
+fn client(notion: Arc<Notion>, key: &str) -> Client {
     let pace = Pace {
         between: Duration::ZERO,
         second: Duration::from_millis(1),
     };
-    Client::new(Arc::new(Notion), key, pace)
+    Client::new(notion, key, pace)
 }
 
 /// The download runs on threads of its own.
@@ -84,6 +105,19 @@ fn wait_for(name: &'static str, window: &TestWindow, cx: &mut TestAppContext) {
     panic!("{name} does not show");
 }
 
+fn wait_for_result(window: &TestWindow, cx: &mut TestAppContext) {
+    for _ in 0..500 {
+        cx.run_until_parked();
+        super::run("import.show-result", window, cx);
+        if window.shows("import.done", cx) {
+            return;
+        }
+        cx.executor().advance_clock(Duration::from_millis(50));
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the import does not end");
+}
+
 #[gpui::test]
 fn an_account_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
@@ -93,9 +127,10 @@ fn an_account_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     fs::create_dir(folder.path().join("notion")).unwrap();
     secrets.set("notion", b"ntn_old").unwrap();
     let imports = Arc::new(Imports::new(folder.path().to_owned(), secrets.clone()));
+    let notion = Arc::new(Notion::default());
     let services = NotionServices {
         imports: imports.clone(),
-        connect: Arc::new(client),
+        connect: Arc::new(move |key| client(notion.clone(), key)),
     };
     let init = move |cx: &mut App| {
         cx.set_global(services);
@@ -119,7 +154,8 @@ fn an_account_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     // By name, so the first is the diary. It is not chosen, and Notion would not give it.
     window.click("notion.page-0", cx);
     window.click("notion.download", cx);
-    wait_for("notion.start", &window, cx);
+    wait_for_result(&window, cx);
+    assert_eq!(window.on_disk("Notion/Home.md"), None);
     assert!(imports.key().unwrap().is_some());
     window.keys("escape", cx);
 
@@ -131,9 +167,14 @@ fn an_account_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     wait_for("notion.key", &window, cx);
     window.typed(KEY, cx);
     window.keys("enter", cx);
-    wait_for("notion.start", &window, cx);
-    window.click("notion.start", cx);
-    wait_for("notion.done", &window, cx);
+    for _ in 0..500 {
+        cx.run_until_parked();
+        if imports.unfinished().unwrap().is_none() {
+            break;
+        }
+        cx.executor().advance_clock(Duration::from_millis(50));
+        thread::sleep(Duration::from_millis(10));
+    }
     cx.run_until_parked();
 
     assert_eq!(window.on_disk("Notion/Home.md").unwrap(), "Hi\n");

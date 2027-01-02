@@ -32,3 +32,30 @@ pub enum Finding {
     /// Views, filters and sorting that are not the same here. The report names them.
     View,
 }
+
+impl Finding {
+    /// One line for the person who imports.
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Database => "Databases that stayed plain tables, because the export lacks rows",
+            Self::RowsWithoutPage => {
+                "Databases with rows that have no page, so their CSV file came too"
+            }
+            Self::Relation => "Relations came as links to the related notes",
+            Self::Computed => {
+                "Formulas and rollups came as their last value, and are not calculated again"
+            }
+            Self::Unit => "Numbers came without their currency or percent sign",
+            Self::WholeDate => "Dates with an hour or an end have them in a second property",
+            Self::UnreadColumn => "Properties that came as text, because some value was not clear",
+            Self::UnknownProperty => "Properties of an unknown type came as text",
+            Self::TextColor => "Colors of text do not come along",
+            Self::MissingFile => "Links to files that Notion did not give",
+            Self::LinkToNotion => "Links to pages that were not imported lead to Notion",
+            Self::NotComputed => "Values that Notion did not calculate are empty",
+            Self::Icon => "Icons that are not emoji do not come along",
+            Self::Block => "Blocks without text, such as buttons, do not come along",
+            Self::View => "Views that are not the same here, which the report explains",
+        }
+    }
+}

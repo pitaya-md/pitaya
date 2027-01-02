@@ -6,7 +6,7 @@ use std::{
 use async_channel::{Receiver, Sender};
 use futures::{FutureExt, select_biased};
 use gpui::{AppContext, BackgroundExecutor, Context, Task};
-use notes_index::search_document;
+use notes_index::{SearchText, search_document};
 use search::Index;
 use settings::Exclusions;
 use vault::{Change, Vault, VaultPath};
@@ -51,7 +51,9 @@ impl SearchIndex {
         let (updates, receiver) = async_channel::unbounded();
         let (publish, published) = async_channel::unbounded();
         let notes = exclusions.visible(&files);
-        let waiting = notes.filter(|entry| is_note(entry.path())).count();
+        let waiting = notes
+            .filter(|entry| SearchText::is_in(entry.path()))
+            .count();
         let worker = Worker {
             file: vault.location().join(".pitaya/cache/search.index"),
             vault,
@@ -168,7 +170,7 @@ impl Worker {
         let notes: Vec<(&VaultPath, SystemTime)> = self
             .exclusions
             .visible(files)
-            .filter(|entry| is_note(entry.path()))
+            .filter(|entry| SearchText::is_in(entry.path()))
             .filter_map(|entry| Some((entry.path(), entry.stamp()?.modified)))
             .collect();
         let on_disk = notes.iter().map(|(path, time)| (path.as_str(), *time));
@@ -181,7 +183,7 @@ impl Worker {
 
     fn keep_visible(&mut self) {
         self.stale
-            .retain(|path| is_note(path) && !self.exclusions.covers(path));
+            .retain(|path| SearchText::is_in(path) && !self.exclusions.covers(path));
         self.stale.sort_unstable();
         self.stale.dedup();
     }
@@ -244,8 +246,4 @@ impl Worker {
             log::warn!("{error}");
         }
     }
-}
-
-fn is_note(path: &VaultPath) -> bool {
-    path.is_markdown()
 }

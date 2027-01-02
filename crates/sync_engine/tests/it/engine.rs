@@ -32,6 +32,8 @@ use crate::world::{
     Device, MEMBER, OWNER, PASSWORD, SERVER, World, client, place, session, vault_id,
 };
 
+const YEAR: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+
 fn pair(world: &World) -> [Device; 2] {
     [world.device(0), world.device(1)]
 }
@@ -885,6 +887,37 @@ fn a_server_that_restricts_the_last_note_did_not_go_back() {
     world.wait(60);
     world.settle(&mut devices);
     assert!(!devices.iter_mut().any(went_back));
+}
+
+/// As after a clock that was years ahead is set right.
+#[test]
+fn a_clock_that_goes_back_does_not_stop_sync() {
+    for is_open in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        world.clock.advance(YEAR);
+        devices[0].write("note.md", "one\n");
+        world.settle(&mut devices);
+        if !is_open {
+            devices[0].close();
+        }
+        world.clock.go_back(YEAR);
+        if !is_open {
+            devices[0].reopen();
+        }
+        devices[0].tick();
+        world.wait(1);
+        devices[1].restart();
+        devices[1].write("note.md", "two\n");
+        devices[1].write("new.md", "new\n");
+        world.settle(&mut devices[1..]);
+        for _ in 0..3 {
+            world.wait(31);
+            while devices[0].tick().is_zero() {}
+        }
+        assert_eq!(devices[0].text("note.md"), "two\n");
+        assert_eq!(devices[0].text("new.md"), "new\n");
+    }
 }
 
 #[test]

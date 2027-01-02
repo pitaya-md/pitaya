@@ -1,25 +1,29 @@
 use std::{
+    borrow::Cow,
     fs::{self, FileTimes},
     io,
     path::Path,
     time::SystemTime,
 };
 
-use import::{Findings, Fitted, ImportError, Incoming, LeftOutReason, Progress, fill_folder};
+use import::{Findings, Fitted, Import, ImportError, Incoming, Target, Written};
 use jiff::Timestamp;
-use notes_index::{IncomingError, IncomingLinks, Snapshot};
 use notion_client::Id;
-use vault::{Vault, VaultPath};
+use vault::VaultPath;
 
 use super::{Account, File, Page, page::Writer, unreadable};
-use crate::{Finding, Import, import::add_findings, links::Links, report::report_of};
+use crate::{
+    Finding,
+    import::{add_findings, new_databases},
+    links::Links,
+    report::report_of,
+};
 
-/// What goes into the new folder.
+/// What comes into the vault.
 enum Item<'a> {
     Page(&'a Page),
     File(&'a File),
-    Database(usize, &'a VaultPath),
-    Report(&'a VaultPath, String),
+    Database(usize, &'a VaultPath, &'a str),
 }
 
 impl Incoming for Item<'_> {
@@ -27,15 +31,17 @@ impl Incoming for Item<'_> {
         match self {
             Self::Page(page) => &page.path,
             Self::File(file) => &file.path,
-            Self::Database(_, path) | Self::Report(path, _) => path,
+            Self::Database(_, path, _) => path,
         }
     }
-}
 
-enum Written {
-    Note(Findings<Finding>),
-    Attachment,
-    Made(Findings<Finding>),
+    fn key(&self) -> Cow<'_, str> {
+        Cow::Borrowed(match self {
+            Self::Page(page) => page.id.as_str(),
+            Self::File(file) => &file.key,
+            Self::Database(.., key) => key,
+        })
+    }
 }
 
 impl Account {
@@ -57,91 +63,78 @@ impl Account {
     }
 }
 
-/// Writes every page of `account` as a note into the new folder `folder` of `vault`, as
-/// [`import`](crate::import) does with an archive. Nothing is asked of Notion.
+/// Writes every page of `account` as a note into the vault, as [`import`](crate::import) does with an
+/// archive. Nothing is asked of Notion.
 pub fn import_account(
     account: &Account,
-    vault: &Vault,
-    files: &Snapshot,
-    folder: &VaultPath,
     fitted: &[Vec<Fitted>],
-    progress: &Progress,
+    target: &Target,
 ) -> Result<Import, ImportError> {
-    let mut items: Vec<_> = account.pages.iter().map(Item::Page).collect();
-    items.extend(account.files.iter().map(Item::File));
     let databases = account.databases.iter().enumerate();
-    let databases = databases
-        .filter_map(|(index, database)| Some(Item::Database(index, database.note.as_ref()?)));
-    items.extend(databases);
-    let paths = items.iter().map(Incoming::path).chain(&account.report);
-    let incoming = IncomingLinks::new(files, folder, paths)?;
-    let links = Links {
-        links: &incoming,
-        folder,
-    };
-    if let Some(note) = &account.report {
-        let about = "What the databases of Notion became here. Buttons, permissions, templates, \
-                     comments and automations stay in Notion.\n";
-        let more = |table, fitted: &[Fitted]| account.more(table, fitted);
-        let text = report_of(&account.databases, &incoming, fitted, about, true, more);
-        items.push(Item::Report(note, text));
-    }
+    let databases = databases.filter_map(|(index, database)| {
+        Some(Item::Database(
+            index,
+            database.note.as_ref()?,
+            &database.key,
+        ))
+    });
+    let mut items: Vec<_> = databases.collect();
+    items.extend(account.pages.iter().map(Item::Page));
+    items.extend(account.files.iter().map(Item::File));
+    let plan = target.plan(&items)?;
+    let links = Links { links: &plan.links };
     let fitted_to = |table: usize| fitted.get(table).map_or(&[][..], Vec::as_slice);
-    let write = |item: &Item<'_>, target: &Path| match item {
-        Item::Page(page) => write_page(account, links, page, fitted_to, target),
-        Item::File(file) => copy(account, file, target),
-        Item::Database(table, path) => {
+    let write = |item: &Item<'_>, location: &Path| match item {
+        Item::Page(page) => write_page(account, links, page, fitted_to, location),
+        Item::File(file) => copy(account, file, location),
+        Item::Database(table, path, _) => {
             let mut writer = Writer::new(account, links, path.as_str());
             let text = match writer.database(*table, fitted_to(*table)) {
                 Ok(text) => text,
                 Err(error) => return Ok(Err(unreadable(&error.to_string()))),
             };
-            write_text(target, &text)?;
-            Ok(Ok(Written::Made(writer.findings)))
-        }
-        Item::Report(_, text) => {
-            write_text(target, text)?;
-            Ok(Ok(Written::Made(Findings::default())))
+            write_text(location, &text)?;
+            let needs = plan.links.attachments(path, &text);
+            Ok(Ok((writer.findings, needs)))
         }
     };
-    let filled = fill_folder(vault, folder, &account.folders, &items, progress, write)?;
+    let (mut import, written) = target.bring(&plan, &items, &account.folders, write)?;
 
-    let report = account.report.as_ref();
-    let report = report
-        .map(|report| folder.resolve(report.as_str()))
-        .transpose();
-    let databases = account.databases.iter();
-    let mut import = Import {
-        notes: 0,
-        attachments: 0,
-        databases: databases.filter(|database| database.note.is_some()).count(),
-        report: report.map_err(IncomingError::from)?,
-        findings: account.findings.clone(),
-        left_out: account.left_out.clone(),
-    };
-    add_findings(&account.databases, &mut import.findings);
+    import.stopped = import
+        .stopped
+        .or_else(|| account.stopped.as_ref().map(reason));
+    import.databases = new_databases(&account.databases, &plan, target);
+    let mut findings = account.findings.clone();
+    add_findings(&account.databases, &mut findings);
     for (table, database) in account.databases.iter().enumerate() {
         let (_, changes) = account.settings(table, fitted_to(table));
         for view in changes.iter().filter(|view| !view.lost.is_empty()) {
             let example = format!("{}: {}", database.name, view.name);
-            import.findings.add(Finding::View, example);
+            findings.add(Finding::View, example);
         }
     }
-    import.left_out.extend(filled.left_out);
-    for written in filled.written {
-        match written {
-            Written::Note(findings) => {
-                import.notes += 1;
-                import.findings.merge(findings);
-            }
-            Written::Attachment => import.attachments += 1,
-            Written::Made(findings) => import.findings.merge(findings),
-        }
+    written.into_iter().for_each(|own| findings.merge(own));
+    import.findings = findings.map(Finding::text);
+    import.left_out.extend(account.left_out.iter().cloned());
+    let mut details = String::new();
+    if !account.databases.is_empty() {
+        let about = "## Databases\n\nWhat the databases of Notion became here. Buttons, permissions, \
+                     templates, comments and automations stay in Notion.\n";
+        let more = |table, fitted: &[Fitted]| account.more(table, fitted);
+        details = report_of(&account.databases, &plan.links, fitted, about, true, more);
     }
+    import.report("Notion", &details, target);
     Ok(import)
 }
 
-type Done = Result<Result<Written, LeftOutReason>, ImportError>;
+fn reason(stopped: &notion_client::Error) -> ImportError {
+    match stopped {
+        notion_client::Error::Stopped => ImportError::Cancelled,
+        error => ImportError::Unfinished(error.to_string()),
+    }
+}
+
+type Done = Written<Findings<Finding>>;
 
 fn write_page<'f>(
     account: &Account,
@@ -169,7 +162,8 @@ fn write_page<'f>(
     if let Some(edited) = edited {
         keep_time(target, edited);
     }
-    Ok(Ok(Written::Note(writer.findings)))
+    let needs = links.links.attachments(&page.path, &text);
+    Ok(Ok((writer.findings, needs)))
 }
 
 /// Notes that sort by date keep their order.
@@ -194,5 +188,5 @@ fn copy(account: &Account, file: &File, target: &Path) -> Done {
     };
     let copied = fs::File::create_new(target).and_then(|mut file| io::copy(&mut source, &mut file));
     copied.map_err(|error| ImportError::write(target, error))?;
-    Ok(Ok(Written::Attachment))
+    Ok(Ok((Findings::default(), Vec::new())))
 }

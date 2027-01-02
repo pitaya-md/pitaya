@@ -6,7 +6,6 @@ use markdown::{
     PropertyChange, Replacement, Section, Value,
 };
 use notes_index::IncomingLinks;
-use vault::VaultPath;
 
 use crate::{
     Finding, Source,
@@ -134,7 +133,6 @@ impl Head {
 pub(crate) fn note(
     source: &Source,
     links: &IncomingLinks,
-    folder: &VaultPath,
     file: &SourceFile,
     bytes: &[u8],
     fitted: &[Vec<Fitted>],
@@ -144,7 +142,7 @@ pub(crate) fn note(
     let body = text.get(head.map_or(0, |head| head.body)..);
     let mut page = Page {
         source,
-        links: Links { links, folder },
+        links: Links { links },
         file,
         findings: Findings::default(),
         depth: 0,

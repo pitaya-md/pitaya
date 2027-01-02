@@ -46,6 +46,32 @@ fn question(cx: &TestAppContext) -> String {
 }
 
 #[gpui::test]
+fn a_rename_keeps_what_an_open_canvas_has_not_saved(cx: &mut TestAppContext) {
+    let canvas = r#"{"nodes":[{"id":"a","type":"file","file":"Plan.md","x":0}]}"#;
+    let notes = [("Plan.md", "The plan\n"), ("Board.canvas", canvas)];
+    let window = TestWindow::new(&notes, init, cx);
+    let board = window.vault(cx).update(cx, |vault, cx| {
+        vault.open_document(&vault_path("Board.canvas"), cx)
+    });
+    cx.run_until_parked();
+    let board = cx.foreground_executor().block_test(board).unwrap();
+    board.update(cx, |board, cx| {
+        let place = canvas.find("0}").unwrap();
+        board.buffer().clone().update(cx, |buffer, cx| {
+            buffer.edit([(place..place + 1, "70")], cx).unwrap();
+        });
+    });
+
+    cx.update(|cx| cx.reset_prompt_builder());
+    rename(&window, "Plan.md", "Goals.md", cx);
+    cx.simulate_prompt_answer("Update Links");
+    cx.run_until_parked();
+    let expected = canvas.replace("Plan.md", "Goals.md").replace('0', "70");
+    assert_eq!(text(&board, cx), expected);
+    assert_eq!(window.on_disk("Board.canvas").unwrap(), expected);
+}
+
+#[gpui::test]
 fn a_rename_with_open_and_unsaved_notes_loses_nothing(cx: &mut TestAppContext) {
     let notes = [
         ("Plan.md", "The plan\n"),

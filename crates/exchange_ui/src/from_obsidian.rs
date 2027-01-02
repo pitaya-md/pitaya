@@ -6,3 +6,4 @@ mod plugins;
 mod settings;
 
 pub(crate) use dialog::{choose_vault, use_settings};
+pub(crate) use settings::ThemeSteps;

@@ -21,8 +21,6 @@ const PATH: &AsciiSet = &CONTROLS
 #[derive(Clone, Copy)]
 pub(crate) struct Links<'a> {
     pub links: &'a IncomingLinks,
-    /// The new folder in the vault.
-    pub folder: &'a VaultPath,
 }
 
 impl Links<'_> {
@@ -33,7 +31,7 @@ impl Links<'_> {
         match self.links.link_text(target) {
             Some(text) if label.is_empty() || label == text => format!("[[{text}]]"),
             Some(text) => format!("[[{text}|{label}]]"),
-            // The new folder has a name that ends a link.
+            // The folder of the import has a name that ends a link.
             None => {
                 let label = if label.is_empty() {
                     target.name()
@@ -46,7 +44,7 @@ impl Links<'_> {
     }
 
     fn address_of(&self, target: &VaultPath) -> String {
-        let path = format!("/{}/{target}", self.folder);
+        let path = format!("/{}", self.links.place(target).unwrap_or(target));
         utf8_percent_encode(&path, PATH).to_string()
     }
 

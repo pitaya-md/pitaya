@@ -10,7 +10,8 @@ use std::{collections::BTreeSet, fs, sync::Arc, time::Duration};
 use jiff::{SignedDuration, Timestamp};
 use notion::{Notion, block, id, page, row, text};
 use notion_client::{
-    Choice, Client, Error, FileState, Id, Imports, ItemKind, Pace, Parent, Progress, Root,
+    Choice, Client, Download, Error, FileState, Id, Imports, ItemKind, Pace, Parent, Progress,
+    Root, Summary,
 };
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, SecretError, SecretStore};
@@ -125,6 +126,12 @@ fn workspace() -> Arc<Notion> {
     notion
 }
 
+fn run_all(download: &Download, client: &Client, progress: &Progress) -> Summary {
+    let (summary, stopped) = download.run(client, progress);
+    assert!(stopped.is_none(), "{stopped:?}");
+    summary
+}
+
 #[test]
 fn a_page_comes_with_all_that_is_inside_of_it() {
     let notion = workspace();
@@ -154,7 +161,7 @@ fn a_page_comes_with_all_that_is_inside_of_it() {
     let progress = Progress::default();
     let download = place.imports.begin(&client, home(), &progress).unwrap();
     assert!(download.is_key_kept);
-    let summary = download.run(&client, &progress).unwrap();
+    let summary = run_all(&download, &client, &progress);
 
     assert_eq!(summary.problems, []);
     let pages = [HOME, PLAN, 100, 101, 102].map(id);
@@ -209,7 +216,7 @@ fn what_was_unticked_stays_out_and_what_is_not_shared_is_told() {
     let mut choice = home();
     choice.excluded.insert(id(TASKS_SOURCE));
     let download = place.imports.begin(&client, choice, &progress).unwrap();
-    let summary = download.run(&client, &progress).unwrap();
+    let summary = run_all(&download, &client, &progress);
     assert_eq!(summary.pages, [id(HOME)]);
     assert_eq!(summary.databases, []);
     let [problem] = &*summary.problems else {
@@ -228,10 +235,15 @@ fn it_goes_on_where_it_stopped_with_the_same_connection_only() {
     let progress = Arc::new(Progress::default());
     let download = place.imports.begin(&ours, home(), &progress).unwrap();
     *notion.stop_at.lock() = Some((format!("blocks/{}/children", id(101)), progress.clone()));
-    assert!(matches!(
-        download.run(&ours, &progress),
-        Err(Error::Stopped)
-    ));
+    let (here, stopped) = download.run(&ours, &progress);
+    assert!(matches!(stopped, Some(Error::Stopped)));
+    // A row without its database has no place yet.
+    let has_row = here
+        .pages
+        .iter()
+        .any(|page| [100, 102].map(id).contains(page));
+    assert!(here.pages.contains(&id(HOME)), "{here:?}");
+    assert!(!has_row || here.databases == [id(TASKS)], "{here:?}");
     assert!(matches!(place.imports.discard(), Err(Error::InUse)));
     drop(download);
     *notion.stop_at.lock() = None;
@@ -254,12 +266,12 @@ fn it_goes_on_where_it_stopped_with_the_same_connection_only() {
     let ours = client(&notion, "ntn_new");
     let download = place.imports.resume(&ours, &progress).unwrap();
     assert_eq!(place.imports.key().unwrap().unwrap().expose(), "ntn_new");
-    let summary = download.run(&ours, &progress).unwrap();
+    let summary = run_all(&download, &ours, &progress);
     assert_eq!(summary.pages.len(), 5);
 
     notion.forget();
     let progress = Progress::default();
-    download.run(&ours, &progress).unwrap();
+    run_all(&download, &ours, &progress);
     let asked = notion.asked();
     let read_again = asked.iter().any(|(_, path, _)| path.contains("blocks/"));
     assert!(!read_again, "nothing changed: {asked:?}");
@@ -275,10 +287,10 @@ fn a_stop_during_the_last_answer_is_not_lost() {
     let progress = Arc::new(Progress::default());
     let download = place.imports.begin(&client, home(), &progress).unwrap();
     *notion.stop_at.lock() = Some((format!("blocks/{}/children", id(HOME)), progress.clone()));
-    let stopped = download.run(&client, &progress);
-    assert!(matches!(stopped, Err(Error::Stopped)), "{stopped:?}");
+    let (_, stopped) = download.run(&client, &progress);
+    assert!(matches!(stopped, Some(Error::Stopped)), "{stopped:?}");
 
-    let summary = download.run(&client, &Progress::default()).unwrap();
+    let summary = run_all(&download, &client, &Progress::default());
     assert_eq!(summary.pages, [id(HOME)]);
 }
 
@@ -292,7 +304,7 @@ fn limits_are_waited_for_and_a_refused_key_says_what_to_do() {
     let before = std::time::Instant::now();
     let download = place.imports.begin(&ours, home(), &progress).unwrap();
     assert!(before.elapsed() >= Duration::from_millis(20));
-    assert_eq!(download.run(&ours, &progress).unwrap().pages.len(), 5);
+    assert_eq!(run_all(&download, &ours, &progress).pages.len(), 5);
 
     *notion.busy.lock() = vec![(429, Some(1)); 6];
     assert!(matches!(ours.account(&progress), Err(Error::Busy)));
@@ -327,7 +339,7 @@ fn an_old_address_of_a_file_is_asked_for_again_and_a_lost_file_is_told() {
         let client = client(&notion, KEY);
         let progress = Progress::default();
         let download = place.imports.begin(&client, home(), &progress).unwrap();
-        download.run(&client, &progress).unwrap();
+        run_all(&download, &client, &progress);
         let content = download.page(&id(HOME)).unwrap().unwrap().content.unwrap();
         let state = &content.files[0].state;
         assert_eq!(matches!(state, FileState::Failed(_)), is_lost, "{state:?}");
@@ -351,7 +363,7 @@ fn a_file_that_does_not_come_stops_nothing_and_is_asked_for_again() {
         content.files[0].state.clone()
     };
     for _ in 0..2 {
-        let summary = download.run(&client, &progress).unwrap();
+        let summary = run_all(&download, &client, &progress);
         assert_eq!(summary.pages, [HOME, 100, 101, 102].map(id));
         let problems = summary.problems.iter().map(|problem| &problem.id);
         assert_eq!(problems.collect::<Vec<_>>(), [&id(11)]);
@@ -360,13 +372,13 @@ fn a_file_that_does_not_come_stops_nothing_and_is_asked_for_again() {
 
     notion.broken.lock().clear();
     notion.answers.lock().remove(&inside);
-    let summary = download.run(&client, &progress).unwrap();
+    let summary = run_all(&download, &client, &progress);
     assert_eq!((summary.pages.len(), summary.problems.len()), (5, 0));
     assert!(matches!(state(), FileState::Here(_)));
 
     notion.broken.lock().insert(String::new());
-    let stopped = download.run(&client, &progress);
-    assert!(matches!(stopped, Err(Error::Unreachable(_))));
+    let (_, stopped) = download.run(&client, &progress);
+    assert!(matches!(stopped, Some(Error::Unreachable(_))));
 }
 
 #[test]
@@ -383,7 +395,7 @@ fn more_rows_than_a_query_gives_come_with_the_next_one() {
     let client = client(&notion, KEY);
     let progress = Progress::default();
     let download = place.imports.begin(&client, home(), &progress).unwrap();
-    let summary = download.run(&client, &progress).unwrap();
+    let summary = run_all(&download, &client, &progress);
     assert_eq!(summary.problems, []);
     let database = download.database(&id(TASKS)).unwrap().unwrap();
     assert_eq!(database.sources[0].rows, [100, 101, 102, 103, 104].map(id));

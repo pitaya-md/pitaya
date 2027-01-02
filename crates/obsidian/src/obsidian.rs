@@ -1,6 +1,6 @@
 //! Brings an Obsidian vault into a vault of Pitaya.
 //!
-//! [`Source`] reads the other vault and never writes to it. [`import`] copies its files into a new
+//! [`Source`] reads the other vault and never writes to it. [`import`] copies its files into a
 //! folder and keeps the links right. [`Preferences`] are the settings of Obsidian that have a
 //! counterpart here. The caller chooses which of them apply, and [`add_templates`],
 //! [`add_properties`], [`Attachments`] and [`DailyNotes`] do it. [`ObsidianTheme`] turns a theme into one of Pitaya, and
@@ -21,7 +21,7 @@ mod preferences;
 mod source;
 mod theme;
 
-pub use self::import::{Import, import};
+pub use self::import::import;
 pub use apply::{add_properties, add_templates};
 pub use finding::Finding;
 pub use graph::{Graph, GraphGroup};

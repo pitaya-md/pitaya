@@ -298,6 +298,18 @@ impl Engine {
         Ok(false)
     }
 
+    /// Starts the waits for shared files again, because the clock went back.
+    pub(crate) fn shorten_live_waits(&mut self, now: SystemTime) {
+        for live in self.live.values_mut() {
+            if let Live::Left { left: Some(left) } = live {
+                left.until = left.until.min(now + LAST_UPLOAD);
+            }
+        }
+        for room in self.room_texts.values_mut() {
+            room.shorten_wait(now);
+        }
+    }
+
     /// Records what the file here is based on. It has all of the shared text, so the version of the
     /// server is nothing that it would have to be merged with.
     fn take_as_base(

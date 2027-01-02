@@ -1,5 +1,5 @@
-//! The notes that the archive does not have: those of databases inside of a page, and the one that says
-//! what became of the databases.
+//! The notes that the archive does not have: those of databases inside of a page, and what the report
+//! says about databases.
 
 use import::Fitted;
 use markdown::{PatchError, patch_frontmatter};
@@ -44,7 +44,7 @@ pub(crate) fn database_note(database: &Database, fitted: &[Fitted]) -> Result<St
 
 pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitted>]) -> String {
     let mut about =
-        "What the databases of Notion became here. Of their views, only the table that \
+        "## Databases\n\nWhat the databases of Notion became here. Of their views, only the table that \
                      the export shows came along, without its filters and its sorting. Buttons and \
                      permissions are not in the export.\n"
             .to_owned();
@@ -91,7 +91,7 @@ pub(crate) fn report_of(
         };
         let plural = if database.row_count == 1 { "" } else { "s" };
         text.push_str(&format!(
-            "\n## {title}\n\n{} {rows}{plural}\n",
+            "\n### {title}\n\n{} {rows}{plural}\n",
             database.row_count
         ));
         if database.columns.is_empty() {

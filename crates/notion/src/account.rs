@@ -29,7 +29,6 @@ use crate::{
     column::{Column, Kind, Seen, Sight, words},
     database::Database,
     import::tables,
-    source::REPORT,
 };
 
 /// A path has to fit into what every system takes, together with the folder of the vault. Pages that
@@ -39,6 +38,8 @@ const LONGEST_FOLDER: usize = 500;
 /// A download from a Notion account, read but not yet imported.
 pub struct Account {
     download: Download,
+    /// Why some pages are still in Notion.
+    stopped: Option<notion_client::Error>,
     /// Names by the ids of people.
     people: BTreeMap<Id, String>,
     time_zone: TimeZone,
@@ -47,6 +48,8 @@ pub struct Account {
     files: Vec<File>,
     /// By the object that has it and its place there.
     file_at: HashMap<(Id, String), usize>,
+    /// How many files have a name, by the page and the name.
+    names: HashMap<String, usize>,
     /// What Notion calls data sources, in the order of `databases`.
     tables: Vec<Table>,
     databases: Vec<Database>,
@@ -54,7 +57,6 @@ pub struct Account {
     shown: HashMap<Id, Vec<usize>>,
     /// Every folder that the import makes.
     folders: Vec<VaultPath>,
-    report: Option<VaultPath>,
     left_out: Vec<LeftOut>,
     findings: import::Findings<Finding>,
 }
@@ -69,6 +71,8 @@ struct Page {
 struct File {
     stored: StoredFile,
     path: VaultPath,
+    /// That of the page or the database that has it, and its name there, as in an export.
+    key: String,
 }
 
 struct Table {
@@ -113,10 +117,11 @@ struct Facts {
 }
 
 impl Account {
-    /// `time_zone` is that of the person, in which days begin.
+    /// `summary` and `stopped` are what [`Download::run`] answered. `time_zone` is that of the person, in which days begin.
     pub fn read(
         download: Download,
         summary: &Summary,
+        stopped: Option<notion_client::Error>,
         time_zone: TimeZone,
     ) -> Result<Self, notion_client::Error> {
         let read = |id: &Id| -> notion_client::Result<Option<(Id, Facts)>> {
@@ -134,16 +139,17 @@ impl Account {
         let mut account = Self {
             people: download.people()?,
             download,
+            stopped,
             time_zone,
             page_at: HashMap::new(),
             pages: Vec::new(),
             files: Vec::new(),
             file_at: HashMap::new(),
+            names: HashMap::new(),
             tables: Vec::new(),
             databases: Vec::new(),
             shown: HashMap::new(),
             folders: Vec::new(),
-            report: None,
             left_out: Vec::new(),
             findings: import::Findings::default(),
         };
@@ -197,10 +203,6 @@ impl Account {
             on_the_way: HashSet::new(),
             folders: HashSet::new(),
         };
-        if !self.tables.is_empty() {
-            let root = VaultPath::root();
-            self.report = places.names.take(&root, REPORT, &[".md"]);
-        }
         for index in 0..self.tables.len() {
             if plan.tables[index].is_database {
                 let note = places.table(index).map(|(_, note)| note);
@@ -226,7 +228,8 @@ impl Account {
         }
         for (table, files) in database_files {
             for file in files {
-                self.add_file(file, &plan.tables[table].name, |file| {
+                let database = self.databases[table].key.clone();
+                self.add_file(file, &plan.tables[table].name, &database, |file| {
                     let (folder, _) = places.table(table)?;
                     places.file(&folder, file)
                 });
@@ -237,7 +240,7 @@ impl Account {
                 continue;
             }
             for file in &facts.files {
-                self.add_file(file.clone(), &facts.title, |file| {
+                self.add_file(file.clone(), &facts.title, id.as_str(), |file| {
                     let folder = places.inside(id)?;
                     places.file(&folder, file)
                 });
@@ -259,6 +262,7 @@ impl Account {
         &mut self,
         stored: StoredFile,
         owner: &str,
+        owner_key: &str,
         place: impl FnOnce(&str) -> Option<VaultPath>,
     ) {
         // No note of this app can show it.
@@ -273,7 +277,8 @@ impl Account {
             FileState::Here(_) => match place(&stored.name) {
                 Some(path) => {
                     self.file_at.insert(key, self.files.len());
-                    self.files.push(File { stored, path });
+                    let key = self.key_of(owner_key, &stored.name);
+                    self.files.push(File { stored, path, key });
                     return;
                 }
                 None => LeftOutReason::UnsupportedName,
@@ -286,6 +291,18 @@ impl Account {
             path: format!("{} in {owner}", stored.name),
             reason,
         });
+    }
+
+    /// Notion gives the second file with the same name in a page a number.
+    fn key_of(&mut self, owner: &str, name: &str) -> String {
+        let key = format!("{owner}/{name}");
+        let count = self.names.entry(key.clone()).or_default();
+        *count += 1;
+        match (*count, name.rsplit_once('.')) {
+            (1, _) => key,
+            (count, Some((stem, ending))) => format!("{owner}/{stem} {}.{ending}", count - 1),
+            (count, None) => format!("{key} {}", count - 1),
+        }
     }
 
     /// Adds the databases with their properties, and answers the files of each.
@@ -474,6 +491,7 @@ impl Account {
             self.databases.push(Database {
                 name: planned.name.clone(),
                 note: None,
+                key: table_key(planned, &self.databases),
                 has_page: false,
                 row_count: planned.rows.len(),
                 shown: Vec::new(),
@@ -682,6 +700,16 @@ fn name_of(database: &Value, source: &Value, is_alone: bool) -> String {
         (database, _) if is_alone => database.to_owned(),
         (database, source) if database == source => source.to_owned(),
         (database, source) => format!("{database}: {source}"),
+    }
+}
+
+/// The id of the database, as in an export. Another table of the same database gets a number.
+fn table_key(table: &PlannedTable, before: &[Database]) -> String {
+    let id = table.database.as_ref().map_or("", Id::as_str);
+    let is_same = |other: &&Database| other.key.split('/').next() == Some(id);
+    match before.iter().filter(is_same).count() {
+        0 => id.to_owned(),
+        count => format!("{id}/{count}"),
     }
 }
 
