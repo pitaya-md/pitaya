@@ -77,7 +77,7 @@ pub struct TreeNode {
     /// `None` for a node that never holds others.
     pub is_expanded: Option<bool>,
     /// Whether the node opens as a page although it holds others, such as a database. It takes what
-    /// the user drops on it, and its icon stands in the place of the arrow.
+    /// the user drops on it, and has no arrow.
     pub is_page: bool,
 }
 
@@ -139,24 +139,36 @@ struct Gap {
 
 const ROW_PADDING: Pixels = px(10.0);
 const INDENT: Pixels = px(16.0);
-const CHEVRON_WIDTH: Pixels = px(16.0);
-const CHEVRON_GAP: Pixels = px(4.0);
+const COLUMN_WIDTH: Pixels = px(16.0);
+const COLUMN_GAP: Pixels = px(4.0);
 /// How large an icon is next to text of size 1.
 const ICON_SCALE: f32 = 16.0 / 13.0;
-const ICON_GAP: Pixels = px(6.0);
+
+/// The room before the labels, which every row of a tree has, so that the labels of one level are in
+/// line with an icon or without one.
+#[derive(Clone, Copy, Default)]
+struct Columns {
+    /// For the arrow, or for the icon of a node that has no arrow.
+    first: bool,
+    /// For the icons, where a theme has one for folders, which stands beside the arrow.
+    icons: bool,
+}
+
+impl Columns {
+    fn width(self, cx: &App) -> Pixels {
+        column_width(cx.theme()) * (usize::from(self.first) + usize::from(self.icons))
+    }
+}
 
 /// Where the label of a row starts.
-fn label_left(node: &TreeNode, has_folders: bool, cx: &App) -> Pixels {
-    let theme = cx.theme();
+fn label_left(node: &TreeNode, columns: Columns, cx: &App) -> Pixels {
+    let metrics = &cx.theme().metrics;
+    metrics.scaled(ROW_PADDING) + metrics.scaled(INDENT) * node.depth + columns.width(cx)
+}
+
+fn column_width(theme: &ActiveTheme) -> Pixels {
     let scaled = |size| theme.metrics.scaled(size);
-    let icon = node_icon(node, cx).filter(|_| !node.is_page);
-    let icon = icon.map_or(Pixels::ZERO, |_| icon_size(theme) + scaled(ICON_GAP));
-    let chevron = if has_folders {
-        scaled(CHEVRON_WIDTH) + scaled(CHEVRON_GAP)
-    } else {
-        Pixels::ZERO
-    };
-    scaled(ROW_PADDING) + scaled(INDENT) * node.depth + chevron + icon
+    scaled(COLUMN_WIDTH).max(icon_size(theme)) + scaled(COLUMN_GAP)
 }
 
 fn node_icon(node: &TreeNode, cx: &App) -> Option<Icon> {
@@ -187,9 +199,9 @@ pub struct Tree {
     label: SharedString,
     nodes: Arc<[TreeNode]>,
     places: Vec<Place>,
-    /// Whether a node can hold others. Then every row has room for a chevron before its label, or for
-    /// the icon of a page, so that the labels of one level are in line.
-    has_folders: bool,
+    has_arrows: bool,
+    /// Whether a node has an icon in every theme.
+    has_icons: bool,
     active: Option<SharedString>,
     cursor: Option<usize>,
     gap: Option<Gap>,
@@ -210,7 +222,8 @@ impl Tree {
             label: label.into(),
             nodes: Arc::default(),
             places: Vec::new(),
-            has_folders: false,
+            has_arrows: false,
+            has_icons: false,
             active: None,
             cursor: None,
             gap: None,
@@ -248,7 +261,11 @@ impl Tree {
             self.gap = None;
         }
         self.places = places(&nodes);
-        self.has_folders = nodes.iter().any(TreeNode::holds_others);
+        self.has_arrows = nodes.iter().any(|node| node.is_expanded.is_some());
+        self.has_icons = nodes.iter().any(|node| {
+            let icon = node.icon.as_ref();
+            icon.is_some_and(|icon| !matches!(icon, TreeIcon::Folder | TreeIcon::Note))
+        });
         self.start_motion(&nodes, cx);
         self.nodes = nodes;
         let edit = self.edit.take();
@@ -358,6 +375,15 @@ impl Tree {
                 window.focus(&self.focus, cx);
             }
             cx.notify();
+        }
+    }
+
+    fn columns(&self, cx: &App) -> Columns {
+        let themed = |icon: TreeIcon, is_expanded| icon.icon(is_expanded, cx).is_some();
+        Columns {
+            first: self.has_arrows || self.has_icons || themed(TreeIcon::Note, false),
+            icons: self.has_arrows
+                && (themed(TreeIcon::Folder, false) || themed(TreeIcon::Folder, true)),
         }
     }
 
@@ -695,17 +721,16 @@ impl Tree {
         };
         let icon = node_icon(node, cx).map(|icon| icon.size(icon_size(theme)));
         let dragged_icon = icon.clone();
-        let (page_icon, icon) = match node.is_page {
-            true => (icon, None),
-            false => (None, icon),
+        let columns = self.columns(cx);
+        let (first, second) = match columns.icons {
+            true => (None, icon),
+            false => (icon, None),
         };
-        let before_label = self.has_folders.then(|| {
-            div()
-                .flex_none()
-                .w(theme.metrics.scaled(CHEVRON_WIDTH + CHEVRON_GAP))
-                .children(chevron)
-                .children(page_icon)
-        });
+        let column = || div().flex_none().w(column_width(theme));
+        let first = columns
+            .first
+            .then(|| column().children(chevron).children(first));
+        let second = columns.icons.then(|| column().children(second));
         let is_edited = self.edit.as_ref().is_some_and(|edit| edit.id == node.id);
         let row = style
             .apply(div().id(node.id.clone()), window)
@@ -753,13 +778,8 @@ impl Tree {
                 styles.tree.drop_target.apply_rest(row)
             })
             .children(guides)
-            .children(before_label)
-            .children(icon.map(|icon| {
-                div()
-                    .flex_none()
-                    .pr(theme.metrics.scaled(ICON_GAP))
-                    .child(icon)
-            }))
+            .children(first)
+            .children(second)
             .when(!is_edited, |row| {
                 let label = Label::new(node.label.clone()).font_size(theme.sidebar_row.text_size);
                 row.child(div().flex_1().min_w_0().child(label))
@@ -874,7 +894,7 @@ impl Render for Tree {
             let index = self.index_of(&edit.id)?;
             Some(EditOverRow {
                 index,
-                left: label_left(&self.nodes[index], self.has_folders, cx),
+                left: label_left(&self.nodes[index], self.columns(cx), cx),
                 view: edit.view.clone(),
             })
         });

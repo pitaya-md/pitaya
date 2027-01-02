@@ -30,10 +30,12 @@ database_ui.workspace = true
 diagram_ui.workspace = true
 formula_ui.workspace = true
 canvas_ui.workspace = true
+graph.workspace = true
 graph_ui.workspace = true
 editor.workspace = true
 env_logger.workspace = true
 exchange_ui.workspace = true
+futures.workspace = true
 gpui.workspace = true
 history_ui.workspace = true
 gpui_platform.workspace = true
@@ -57,19 +59,24 @@ pdf_ui.workspace = true
 pip_ui.workspace = true
 plugin_ui.workspace = true
 properties_panel.workspace = true
+raw-window-handle.workspace = true
 secrets.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 settings_ui.workspace = true
 sharing_ui.workspace = true
+smallvec.workspace = true
 sync_client.workspace = true
 sync_engine.workspace = true
 sync_ui.workspace = true
+sysinfo.workspace = true
 tags_ui.workspace = true
 updates_ui.workspace = true
 tasks_ui.workspace = true
 teams_ui.workspace = true
+tempfile.workspace = true
 templates_ui.workspace = true
+thiserror.workspace = true
 ui.workspace = true
 vault.workspace = true
 word_count.workspace = true
@@ -81,6 +88,10 @@ only_app.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 end_signals.workspace = true
 heap_limits.workspace = true
+x11rb.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-graphics.workspace = true
 
 [build-dependencies]
 embed-resource.workspace = true
@@ -88,4 +99,3 @@ embed-resource.workspace = true
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 language = { workspace = true, features = ["test-support"] }
-tempfile.workspace = true
