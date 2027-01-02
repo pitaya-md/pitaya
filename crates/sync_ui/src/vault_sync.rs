@@ -58,6 +58,9 @@ const LOG_LINES_READ: usize = 100;
 const LOST_NOTICE_DELAY: Duration = Duration::from_secs(3);
 const FIRST_RETRY: Duration = Duration::from_secs(2);
 const LONGEST_RETRY: Duration = Duration::from_secs(60);
+/// Sync starts again by itself after its thread failed, but not more often than this in an hour.
+const RESTARTS_IN_AN_HOUR: usize = 3;
+const AN_HOUR: Duration = Duration::from_secs(60 * 60);
 /// How long someone without access waits before the server is asked whether that changed.
 const ACCESS_RETRY: Duration = Duration::from_secs(10 * 60);
 
@@ -119,6 +122,8 @@ pub struct VaultSync {
     run: Run,
     /// An engine that was told to stop. Only when its channel closes may another one start.
     ending: Option<Receiver<()>>,
+    /// When the thread of the engine failed since the person last asked to sync.
+    failures: Vec<Instant>,
     status: Status,
     conflicts: Vec<VaultPath>,
     activities: Vec<Activity>,
@@ -182,6 +187,10 @@ enum StartProblem {
     NoOfficialServer,
     Offline,
     Plan(SubscriptionBlock),
+    /// The engine failed again each time that it was started.
+    KeepsFailing,
+    /// Each look at the keychain can show a question of the system, so only the person looks again.
+    Keychain(SharedString),
     Other(SharedString),
 }
 
@@ -307,6 +316,7 @@ impl StartProblem {
             LinkError::Server(ServerError::Offline(_)) => Self::Offline,
             LinkError::Server(ServerError::PlanLimit(block)) => Self::Plan(block),
             LinkError::Server(ServerError::NoAccess(_)) => Self::NoAccess,
+            LinkError::Server(error @ ServerError::Secrets(_)) => Self::Keychain(sentence(&error)),
             error => Self::Other(sentence(&error)),
         }
     }
@@ -344,7 +354,15 @@ impl StartProblem {
                 };
                 Summary::new(text, IconName::CircleWarning)
             }
-            Self::Other(problem) => Summary {
+            Self::KeepsFailing => Summary {
+                detail: Some(
+                    "It failed several times in a row and does not start again by itself. Your \
+                     notes are safe on this computer. Press Sync Now to try again."
+                        .into(),
+                ),
+                ..Summary::new("Sync stopped", IconName::CircleWarning)
+            },
+            Self::Keychain(problem) | Self::Other(problem) => Summary {
                 detail: Some(problem.clone()),
                 ..Summary::new("Sync does not work", IconName::CircleWarning)
             },
@@ -372,16 +390,23 @@ pub fn sharing_problem(error: &ServerError) -> SharedString {
 /// An engine that did not start.
 struct Failed {
     problem: StartProblem,
-    is_temporary: bool,
 }
 
 impl Failed {
     /// How long to wait before the next try. Without one, only the person can help.
     fn pause(&self, next: Duration) -> Option<Duration> {
         match self.problem {
-            StartProblem::NoAccess => Some(ACCESS_RETRY),
-            StartProblem::WaitingForKey => Some(next),
-            _ => self.is_temporary.then_some(next),
+            StartProblem::NoAccess | StartProblem::Plan(_) => Some(ACCESS_RETRY),
+            StartProblem::WaitingForKey | StartProblem::Offline | StartProblem::Other(_) => {
+                Some(next)
+            }
+            StartProblem::SignedOut
+            | StartProblem::AccountDeleted
+            | StartProblem::KeysLocked
+            | StartProblem::KeyLost
+            | StartProblem::NoOfficialServer
+            | StartProblem::KeepsFailing
+            | StartProblem::Keychain(_) => None,
         }
     }
 }
@@ -389,7 +414,6 @@ impl Failed {
 impl From<LinkError> for Failed {
     fn from(error: LinkError) -> Self {
         Self {
-            is_temporary: matches!(&error, LinkError::Server(error) if error.is_temporary()),
             problem: StartProblem::of(error),
         }
     }
@@ -399,7 +423,6 @@ impl From<EngineError> for Failed {
     fn from(error: EngineError) -> Self {
         Self {
             problem: StartProblem::Other(sentence(&error)),
-            is_temporary: false,
         }
     }
 }
@@ -495,6 +518,7 @@ impl VaultSync {
             waits_for_accounts: false,
             run: Run::Off,
             ending: None,
+            failures: Vec::new(),
             status: Status::default(),
             conflicts: Vec::new(),
             activities: Vec::new(),
@@ -954,7 +978,11 @@ impl VaultSync {
     /// Set while the server refuses the vault because of the plan of the account.
     pub(crate) fn plan_block(&self) -> Option<SubscriptionBlock> {
         match &self.run {
-            Run::Stopped(StartProblem::Plan(block)) => Some(*block),
+            Run::Stopped(StartProblem::Plan(block))
+            | Run::Starting {
+                problem: Some(StartProblem::Plan(block)),
+                ..
+            } => Some(*block),
             Run::On { .. } => match &self.status.phase {
                 Phase::Interrupted {
                     problem: Problem::Plan(block),
@@ -1318,6 +1346,7 @@ impl VaultSync {
         match &self.run {
             Run::On { sync, .. } => sync.sync_now(),
             Run::Starting { .. } | Run::Stopped(_) => {
+                self.failures.clear();
                 self.stop();
                 self.start(cx);
             }
@@ -1532,7 +1561,7 @@ impl VaultSync {
                 AccountState::Unknown => return,
                 AccountState::Failed(problem) => {
                     self.waits_for_accounts = false;
-                    self.run = Run::Stopped(StartProblem::Other(problem.clone()));
+                    self.run = Run::Stopped(StartProblem::Keychain(problem.clone()));
                     return;
                 }
                 AccountState::SignedOut | AccountState::SignedIn(_) => {}
@@ -1717,6 +1746,17 @@ impl VaultSync {
         });
     }
 
+    fn start_later(&mut self, problem: StartProblem, cx: &mut Context<Self>) {
+        self.run = Run::Starting {
+            events: Vec::new(),
+            problem: Some(problem),
+        };
+        self.task = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LONGEST_RETRY).await;
+            this.update(cx, Self::start).ok();
+        });
+    }
+
     fn did_not_start(&mut self, failed: &Failed, cx: &mut Context<Self>) {
         log::warn!("sync does not start: {:?}", failed.problem);
         match &mut self.run {
@@ -1751,7 +1791,7 @@ impl VaultSync {
         let sync = match Sync::start(engine) {
             Ok(sync) => sync,
             Err(error) => {
-                self.run = Run::Stopped(StartProblem::Other(sentence(&error)));
+                self.start_later(StartProblem::Other(sentence(&error)), cx);
                 cx.notify();
                 return;
             }
@@ -1763,6 +1803,7 @@ impl VaultSync {
                     return;
                 }
             }
+            this.update(cx, Self::engine_failed).ok();
         });
         let run = Run::On {
             sync,
@@ -1777,6 +1818,21 @@ impl VaultSync {
         }
         self.read_status(cx);
         self.read_sharing(cx);
+    }
+
+    /// Only a panic ends an engine that nobody stopped.
+    fn engine_failed(&mut self, cx: &mut Context<Self>) {
+        self.stop();
+        self.failures.retain(|failure| failure.elapsed() < AN_HOUR);
+        self.failures.push(Instant::now());
+        let has_hope = self.failures.len() <= RESTARTS_IN_AN_HOUR;
+        log::error!("the sync engine failed, and starts again: {has_hope}");
+        if has_hope {
+            self.start(cx);
+        } else {
+            self.run = Run::Stopped(StartProblem::KeepsFailing);
+        }
+        cx.notify();
     }
 
     /// Asks the server again who shares the vault, because it does not tell every change.

@@ -464,6 +464,28 @@ fn an_action_on_held_notes_waits_for_a_note_that_cannot_be_saved(cx: &mut TestAp
 }
 
 #[gpui::test]
+fn a_note_is_saved_again_when_nobody_waits_for_the_action_that_held_it(cx: &mut TestAppContext) {
+    let vault = TestVault::new(&[("note.md", "old")], cx);
+    let note = vault.open("note.md", cx);
+    for steps in 0..6 {
+        let held = vault.vault.update(cx, |open, cx| {
+            let read = |vault: &vault::Vault| vault.read(&vault_path("note.md")).map(drop);
+            open.while_held(vec![vault_path("note.md")], read, cx)
+        });
+        for _ in 0..steps {
+            cx.executor().tick();
+        }
+        drop(held);
+        cx.run_until_parked();
+        let typed = format!("typed after {steps} steps");
+        replace_text(&note, &typed, cx);
+        cx.executor().advance_clock(SAVE_DELAY);
+        cx.run_until_parked();
+        assert_eq!(vault.on_disk("note.md").unwrap(), typed);
+    }
+}
+
+#[gpui::test]
 fn events_of_the_vault_come_after_the_files_follow_them(cx: &mut TestAppContext) {
     let vault = TestVault::new(&[("a.md", "")], cx);
     let seen = Rc::new(RefCell::new((false, false)));
