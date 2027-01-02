@@ -84,7 +84,7 @@ impl Part {
     fn row(&self) -> SettingsRow {
         let id = format!("sync.part-{}", self.name);
         let label = match self.name.strip_suffix(".md") {
-            _ if self.name == CONFIG => tr!("Settings and Comments"),
+            _ if self.name == CONFIG => tr!("Settings and Comments").as_str(),
             Some(note) if !self.is_folder => note,
             _ => &self.name,
         };

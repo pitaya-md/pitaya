@@ -73,7 +73,7 @@ impl SyncStatus {
 /// Whether the words make sense without `Sync` before them.
 fn says_sync(words: &str) -> bool {
     let words = words.to_lowercase();
-    words.contains("sync") || words.contains(&tr!("sync", context: "part of a word").to_lowercase())
+    words.contains("sync") || words.contains(tr!("sync", context: "part of a word").as_str())
 }
 
 fn command_item(id: &str, cx: &App) -> Option<MenuItem> {

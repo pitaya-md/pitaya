@@ -182,7 +182,7 @@ pub(crate) fn folder_name(vault: &RemoteVault) -> String {
         .take(LONGEST)
         .collect();
     let name = FileName::parse(name.trim_end_matches(['.', ' ']));
-    name.map_or_else(|_| UNTITLED.to_owned(), |name| name.as_str().to_owned())
+    name.map_or_else(|_| UNTITLED.to_string(), |name| name.as_str().to_owned())
 }
 
 /// A folder of this computer that belongs to a vault of a server.
@@ -857,10 +857,10 @@ mod tests {
     fn a_vault_of_someone_else_never_names_a_folder_that_a_system_refuses() {
         for (name, folder) in [
             ("Notes", "Notes"),
-            ("..", UNTITLED),
-            ("  ", UNTITLED),
+            ("..", UNTITLED.as_str()),
+            ("  ", UNTITLED.as_str()),
             ("../../etc", "-..-etc"),
-            ("con", UNTITLED),
+            ("con", UNTITLED.as_str()),
             ("Ideas: what now?", "Ideas- what now-"),
             ("Ends. ", "Ends"),
         ] {

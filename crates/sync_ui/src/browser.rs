@@ -324,7 +324,7 @@ impl BrowserSignInView {
                 "You sign in or create an account on a page in your browser. Pitaya goes on by \
                  itself after that."
             )
-            .to_owned();
+            .to_string();
         }
         let server = self.account.read(cx).server();
         match cx.global::<SyncServices>().official.as_ref() == Some(server) {

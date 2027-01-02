@@ -258,7 +258,7 @@ impl AccountLists {
         cx: &App,
     ) -> Option<VaultPlace> {
         if let Some((_, what)) = self.busy.as_ref().filter(|(busy, _)| busy == vault) {
-            return Some(VaultPlace::Busy(what));
+            return Some(VaultPlace::Busy(*what));
         }
         let server = account.read(cx).server().clone();
         if let Some(folder) = self.here.as_ref()?.get(&(server, vault.clone())) {
@@ -331,7 +331,8 @@ impl AccountLists {
                             .position(|group| group.team.as_ref() == Some(id));
                         let place = known.unwrap_or_else(|| {
                             let team = listed.teams.iter().find(|team| team.id == *id);
-                            let name = team.map_or(tr!("Team"), |team| &team.name).to_owned();
+                            let name = team.map_or(tr!("Team").as_str(), |team| &team.name);
+                            let name = name.to_owned();
                             teams.push(Group::new(name, Some(id.clone())));
                             teams.len() - 1
                         });

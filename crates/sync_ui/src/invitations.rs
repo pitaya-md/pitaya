@@ -598,7 +598,7 @@ impl Invitations {
                     log::warn!("a vault was joined and does not open: {error}");
                     tr!("It does not open yet: {error}. {wait}")
                 }
-                Ok(_) => wait.to_owned(),
+                Ok(_) => wait.to_string(),
             };
             self._resumed.extend(open.iter().map(|sync| {
                 cx.observe(sync, |this, sync, cx| {
@@ -800,7 +800,7 @@ impl Invitations {
                     "The link does not say which server it is from. Paste the whole address of \
                      the invitation instead."
                 )
-                .to_owned(),
+                .to_string(),
             };
             let go_on = Self::press(cx, |this, _, cx| this.go_on(cx));
             let go_on =

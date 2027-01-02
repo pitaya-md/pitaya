@@ -212,9 +212,9 @@ impl Render for KeyPrompt {
             .child(dialog::header(tr!("Enter Your Password"), cx))
             .child(dialog::note(
                 tr!(
-                    "The password of {unwrap_or_default}, or its recovery key, opens your \
+                    "The password of {email}, or its recovery key, opens your \
                      private vaults on this computer. You are asked once.",
-                    unwrap_or_default = email.unwrap_or_default()
+                    email = email.unwrap_or_default()
                 ),
                 cx,
             ))

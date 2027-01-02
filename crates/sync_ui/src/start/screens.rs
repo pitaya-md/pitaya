@@ -4,10 +4,10 @@ use gpui::{
     App, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Window, div, prelude::FluentBuilder, relative,
 };
-use jiff::Timestamp;
+use jiff::{Timestamp, Zoned, tz::TimeZone};
 use language::{Text, long_date, long_date_with_year, tr};
 use onboarding::pieces::{
-    TILE, WIDTH, day, field, form, frame, line, link, links, location, main_button, named, note,
+    TILE, WIDTH, field, form, frame, line, link, links, location, main_button, named, note,
     picture, question, screen, tile, way,
 };
 use onboarding::{
@@ -140,7 +140,7 @@ impl AccountStart {
         };
         let hint = match written.trim_start().starts_with("http://") {
             true => tr!("Without https, use it only in a network that you trust."),
-            false => "At home, use the address and the port, such as http://192.168.0.10:8080.",
+            false => tr!("At home, use the address and the port, such as http://192.168.0.10:8080."),
         };
         let is_ready = !self.is_busy && !written.trim().is_empty();
         let talk = match (self.is_busy, has_failed && self.problem.is_some()) {
