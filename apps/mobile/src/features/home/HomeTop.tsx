@@ -3,6 +3,7 @@ import { formatLastSyncedAt, useRemoteVaultStore, useSyncStore } from "@pitaya/c
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
+import { useSharedItems } from "@/features/capture/sharedItems"
 import { useVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { presentSheet } from "@/features/navigation/routes"
 import { useTodayBadge } from "@/features/navigation/useTodayBadge"
@@ -117,6 +118,7 @@ function HomeTile({
 
 export function HomeTop({ now }: { now: number }) {
 	const taskCount = useTodayBadge()
+	const waiting = useSharedItems((state) => state.items.length)
 	return (
 		<View style={styles.root}>
 			<VaultTitle />
@@ -134,6 +136,16 @@ export function HomeTop({ now }: { now: number }) {
 					onPress={() => executeCommand("navigate.daily-note", { source: "menu" })}
 				/>
 			</View>
+			{waiting > 0 ? (
+				<View style={styles.waiting}>
+					<HomeTile
+						count={String(waiting)}
+						icon={{ name: "download", sf: "square.and.arrow.down" }}
+						label="Shared, not saved yet"
+						onPress={() => presentSheet("save-shared")}
+					/>
+				</View>
+			) : null}
 		</View>
 	)
 }
@@ -183,6 +195,10 @@ const styles = StyleSheet.create({
 		fontSize: 34,
 		fontWeight: "700",
 		lineHeight: 41,
+	},
+	waiting: {
+		flexDirection: "row",
+		marginTop: 10,
 	},
 	titleRow: {
 		alignItems: "center",

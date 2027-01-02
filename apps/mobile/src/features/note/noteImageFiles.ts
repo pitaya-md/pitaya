@@ -2,7 +2,8 @@ import { getParentPath, getRelativePath, joinPath, useVaultStore } from "@pitaya
 import { getPlatform } from "@pitaya/platform"
 import { getSettings } from "@/platform/settingsState"
 
-function imageDirectory(filePath: string, vaultPath: string): string {
+/** Where pictures and files of a note go. */
+export function attachmentDirectory(filePath: string, vaultPath: string): string {
 	const editor = getSettings().editor
 	if (editor.imageStorageLocation === "root") return vaultPath
 	if (editor.imageStorageLocation === "custom") {
@@ -30,7 +31,7 @@ export async function writeNoteImage(
 	const vaultPath = useVaultStore.getState().vault?.path
 	if (!vaultPath) return null
 	const fileName = `image-${Date.now()}${extension}`
-	const targetPath = joinPath(imageDirectory(filePath, vaultPath), fileName)
+	const targetPath = joinPath(attachmentDirectory(filePath, vaultPath), fileName)
 	await getPlatform().fs.writeBinaryFile(targetPath, bytes)
 	const relativePath = getRelativePath(getParentPath(filePath), targetPath)
 	const link = relativePath.startsWith(".") ? relativePath : `./${relativePath}`

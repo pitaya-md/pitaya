@@ -232,6 +232,10 @@ which shows the Markdown itself.
 - Templates and daily notes are in the crate `templates`, which the desktop uses too. `platform/templates.ts`
   asks it, so screens never fill a value in themselves. `templatesStore.ts` keeps those of the vault and,
   only in memory, those of the team with their text. Read it again after each change.
+- What other apps share goes to the disk before the app starts: `ShareActivity` copies it, outside of any
+  vault, and only then opens the app. `features/capture` asks where it goes. An item leaves the disk only
+  after its note is read back from the disk, or when the person discards it. That activity is open to every
+  app, so names, types and addresses that come with an item are never trusted.
 - Bookmarks, comments and earlier versions are kept by the core, which takes them along when a note moves
   and drops the bookmark of a deleted one. `platform/{bookmarks,comments,noteVersions}.ts` ask it, and
   `features/{bookmarks,comments}` keep only what the screens show. `startComments.ts` tells about answers
