@@ -13,6 +13,7 @@ use krilla::{
     surface::Surface,
 };
 use krilla_svg::{SurfaceExt, SvgSettings};
+use language::tr;
 use system_fonts::system_fonts;
 use usvg::{ImageHrefResolver, ImageKind, Options, Tree};
 
@@ -60,7 +61,7 @@ impl Gallery {
     /// Nothing for a picture that is damaged, or whose format has no place in a PDF.
     pub fn read(&mut self, picture: &Picture) -> Option<Drawing> {
         let read = match picture.format {
-            PictureFormat::Avif => Err("AVIF is not supported".to_owned()),
+            PictureFormat::Avif => Err(tr!("AVIF is not supported").to_string()),
             PictureFormat::Svg => self.read_svg(&picture.bytes),
             format => read_pixels(format, &picture.bytes),
         };
@@ -150,7 +151,7 @@ fn read_pixels(format: PictureFormat, bytes: &[u8]) -> Result<Drawing, String> {
     } else {
         let (width, height) = decoder.dimensions();
         if u64::from(width) * u64::from(height) > MOST_PIXELS {
-            return Err(format!("{width} × {height} pixels are too many"));
+            return Err(tr!("{width} × {height} pixels are too many"));
         }
         // The PDF writer decodes only at the end, where a damaged picture would fail the whole file.
         let pixels = DynamicImage::from_decoder(decoder).map_err(failed)?;

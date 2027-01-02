@@ -9,6 +9,7 @@ use gpui::{
     SvgSize, SvgTextFont, Task, WeakEntity, Window, div, img, prelude::FluentBuilder, px, relative,
     size,
 };
+use language::{Language, Text, tr};
 use large_stack::with_large_stack;
 use markdown_ui::{LinkTarget, OpenLink};
 use mermaid::{Canceller, Look, Svg};
@@ -28,10 +29,10 @@ use crate::{
 };
 
 const MAX_HEIGHT: Pixels = px(480.);
-const DRAWING: &str = "Drawing";
-pub(crate) const DIAGRAM: &str = "Mermaid Diagram";
-const UNREADABLE: &str = "This picture cannot be read";
-pub(crate) const EMPTY: &str = "There is nothing in it yet";
+const DRAWING: Text = tr!("Drawing");
+pub(crate) const DIAGRAM: Text = tr!("Mermaid Diagram");
+const UNREADABLE: Text = tr!("This picture cannot be read");
+pub(crate) const EMPTY: Text = tr!("There is nothing in it yet");
 const PADDING: Pixels = px(12.);
 const MESSAGE_HEIGHT: Pixels = px(80.);
 /// How long the source has to stay the same before the picture follows it.
@@ -214,7 +215,7 @@ fn diagram_words(svg: &Svg) -> Option<String> {
     let told = told.ok()?;
     let words = told.words.into_iter().map(|it| (it.text, it.area));
     let about = told.description.as_deref();
-    Some(in_one_line(DIAGRAM, about, words.collect()))
+    Some(in_one_line(DIAGRAM.as_str(), about, words.collect()))
 }
 
 fn drawing_words(drawing: &Drawing) -> String {
@@ -222,11 +223,20 @@ fn drawing_words(drawing: &Drawing) -> String {
     in_one_line(&spoken_name(&drawing.title), None, words.collect())
 }
 
-/// The title of a drawing alone would not say that there is one.
 fn spoken_name(title: &str) -> String {
-    match title {
-        DRAWING | DIAGRAM => title.to_owned(),
-        title => format!("{DRAWING} {title}"),
+    match title == DIAGRAM.as_str() {
+        true => title.to_owned(),
+        false => spoken_title(title),
+    }
+}
+
+/// The title of a drawing alone would not say that there is one. A drawing without a title has the
+/// word for it in the language in which it was made.
+pub(crate) fn spoken_title(title: &str) -> String {
+    let mut words = Language::ALL.into_iter().map(|it| DRAWING.in_language(it));
+    match title.is_empty() || words.any(|word| word == title) {
+        true => DRAWING.to_string(),
+        false => tr!("Drawing {title}"),
     }
 }
 
@@ -503,22 +513,22 @@ impl DiagramView {
         let has_board = self.content.kind == Kind::Drawing
             && matches!(self.state, State::Ready(_) | State::Empty(_));
         let board = has_board.then(|| {
-            Button::new("diagram-edit", "Edit")
+            Button::new("diagram-edit", tr!("Edit"))
                 .size(ControlSize::Mini)
                 .variant(ButtonVariant::Secondary)
                 .on_click(cx.listener(|this, _, window, cx| this.open_board(false, window, cx)))
         });
         let is_diagram = matches!(&self.state, State::Ready(parsed) if parsed.diagram.is_some());
         let enlarge = is_diagram.then(|| {
-            Button::icon_only("diagram-enlarge", IconName::Expand, "Enlarge")
+            Button::icon_only("diagram-enlarge", IconName::Expand, tr!("Enlarge"))
                 .size(ControlSize::Mini)
                 .on_click(cx.listener(|this, _, window, cx| this.enlarge(window, cx)))
         });
         let tab = (has_board || is_diagram).then(|| {
             let label = if is_diagram {
-                "Open in Tab"
+                tr!("Open in Tab")
             } else {
-                "Edit in Tab"
+                tr!("Edit in Tab")
             };
             Button::icon_only("diagram-tab", IconName::ExternalLink, label)
                 .size(ControlSize::Mini)
@@ -531,7 +541,7 @@ impl DiagramView {
                 }))
         });
         let source = self.source.clone().map(|(editor, start)| {
-            Button::icon_only("diagram-source", IconName::Code, "Show Source")
+            Button::icon_only("diagram-source", IconName::Code, tr!("Show Source"))
                 .size(ControlSize::Mini)
                 .on_click(move |_, window, cx| {
                     editor.focus_handle(cx).focus(window, cx);
@@ -598,7 +608,7 @@ impl Render for DiagramView {
         };
         let body = match self.state.clone() {
             State::Waiting => {
-                let spinner = Spinner::new("diagram-reading", "Opening Picture");
+                let spinner = Spinner::new("diagram-reading", tr!("Opening Picture"));
                 div().h(MESSAGE_HEIGHT).flex().items_center().child(spinner)
             }
             State::Empty(_) => message(EMPTY.into()),

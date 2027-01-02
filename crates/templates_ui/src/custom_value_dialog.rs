@@ -6,6 +6,7 @@ use gpui::{
 };
 use indexmap::IndexMap;
 use jiff::Zoned;
+use language::{Text, tr};
 use templates::{
     Context as Values, CustomValue, RenderError, Template, Transform, ValueSource,
     is_custom_value_name, render_value,
@@ -18,15 +19,17 @@ use ui::{
 const WIDTH: f32 = 420.;
 const DATE_FORMATS: [&str; 5] = ["yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-Www", "yyyy"];
 const TIME_FORMATS: [&str; 2] = ["HH:mm", "HH:mm:ss"];
-const SOURCES: [&str; 5] = [
-    "Today’s Date",
-    "Current Time",
-    "Note Name",
-    "Folder",
-    "Vault Name",
+const SOURCES: [Text; 5] = [
+    tr!("Today’s Date"),
+    tr!("Current Time"),
+    tr!("Note Name"),
+    tr!("Folder"),
+    tr!("Vault Name"),
 ];
-const HINT: &str = "Values like note.title or now, and filters like date(\"yyyy\"), slug, upper or \
-                    default(\"text\").";
+const HINT: Text = tr!(
+    "Values like note.title or now, and filters like date(\"yyyy\"), slug, upper or \
+     default(\"text\")."
+);
 
 /// The values that only one template has: the expression of each name.
 pub(crate) type CustomValues = IndexMap<String, String>;
@@ -47,8 +50,8 @@ impl Example {
             vault_name: &self.vault_name,
             vault_path: "",
             template_name: &self.template.name,
-            note_title: "New note",
-            note_file_name: "New note.md",
+            note_title: tr!("New note").as_str(),
+            note_file_name: tr!("New note.md").as_str(),
             note_folder: &self.template.target_folder_pattern,
             custom: Some(custom),
         };
@@ -96,9 +99,13 @@ impl CustomValueDialog {
             field.update(cx, |field, cx| field.set_text(text, cx));
             field
         };
-        let name = field("Name", "dueDate", current.unwrap_or_default());
-        let fallback = field("If it is empty, use", "Nothing", &value.fallback);
-        let expression = field("Expression", "note.title | slug", &written);
+        let name = field(tr!("Name").as_str(), "dueDate", current.unwrap_or_default());
+        let fallback = field(
+            tr!("If it is empty, use").as_str(),
+            tr!("Nothing").as_str(),
+            &value.fallback,
+        );
+        let expression = field(tr!("Expression").as_str(), "note.title | slug", &written);
         let subscriptions = [&name, &fallback, &expression].map(|field| {
             cx.subscribe_in(field, window, |this, _, event, window, cx| match event {
                 TextFieldEvent::Submitted => this.submit(window, cx),
@@ -135,10 +142,10 @@ impl CustomValueDialog {
     fn value(&self, cx: &App) -> Result<(String, String, String), String> {
         let name = self.name.read(cx).text(cx).trim().to_owned();
         if !name.is_empty() && !is_custom_value_name(&name) {
-            return Err("Use letters, numbers, - or _, starting with a letter.".to_owned());
+            return Err(tr!("Use letters, numbers, - or _, starting with a letter.").to_string());
         }
         if self.others.contains_key(&name) {
-            return Err("Another value already has this name.".to_owned());
+            return Err(tr!("Another value already has this name.").to_string());
         }
         let expression = self.expression(cx);
         let mut values = self.others.clone();
@@ -186,11 +193,13 @@ impl CustomValueDialog {
             ValueSource::VaultName(_) => 4,
         };
         let dialog = cx.weak_entity();
-        PopUpButton::new("source", "Based on", SOURCES, index).on_select(move |index, _, cx| {
-            dialog
-                .update(cx, |dialog, cx| dialog.choose_source(index, cx))
-                .ok();
-        })
+        PopUpButton::new("source", tr!("Based on"), SOURCES, index).on_select(
+            move |index, _, cx| {
+                dialog
+                    .update(cx, |dialog, cx| dialog.choose_source(index, cx))
+                    .ok();
+            },
+        )
     }
 
     /// The formats of a date or a time, each as it looks now. One that the user wrote comes last.
@@ -218,19 +227,23 @@ impl CustomValueDialog {
             })
             .collect();
         let dialog = cx.weak_entity();
-        PopUpButton::new("format", "Format", labels, selected.unwrap_or_default()).on_select(
-            move |index, _, cx| {
-                let Some(format) = formats.get(index).cloned() else {
-                    return;
-                };
-                dialog
-                    .update(cx, |dialog, cx| {
-                        dialog.source = assign(format);
-                        cx.notify();
-                    })
-                    .ok();
-            },
+        PopUpButton::new(
+            "format",
+            tr!("Format"),
+            labels,
+            selected.unwrap_or_default(),
         )
+        .on_select(move |index, _, cx| {
+            let Some(format) = formats.get(index).cloned() else {
+                return;
+            };
+            dialog
+                .update(cx, |dialog, cx| {
+                    dialog.source = assign(format);
+                    cx.notify();
+                })
+                .ok();
+        })
     }
 
     fn transform_choice(
@@ -239,17 +252,17 @@ impl CustomValueDialog {
         cx: &Context<Self>,
     ) -> PopUpButton {
         let labels = Transform::ALL.map(|transform| match transform {
-            Transform::None => "As It Is",
-            Transform::Lower => "lowercase",
-            Transform::Upper => "UPPERCASE",
-            Transform::Title => "Title Case",
-            Transform::Slug => "slug-case",
+            Transform::None => tr!("As It Is"),
+            Transform::Lower => tr!("lowercase"),
+            Transform::Upper => tr!("UPPERCASE"),
+            Transform::Title => tr!("Title Case"),
+            Transform::Slug => tr!("slug-case"),
         });
         let selected = Transform::ALL.iter().position(|other| *other == current);
         let dialog = cx.weak_entity();
         PopUpButton::new(
             "transform",
-            "Write it as",
+            tr!("Write it as"),
             labels,
             selected.unwrap_or_default(),
         )
@@ -271,30 +284,33 @@ impl CustomValueDialog {
             ValueSource::Date { format } => {
                 let assign = |format| ValueSource::Date { format };
                 let choice = self.format_choice(format, &DATE_FORMATS, assign, cx);
-                ("Format", choice)
+                (tr!("Format"), choice)
             }
             ValueSource::Time { format } => {
                 let assign = |format| ValueSource::Time { format };
                 let choice = self.format_choice(format, &TIME_FORMATS, assign, cx);
-                ("Format", choice)
+                (tr!("Format"), choice)
             }
             ValueSource::NoteTitle(transform) => (
-                "Write It As",
+                tr!("Write It As"),
                 Self::transform_choice(*transform, ValueSource::NoteTitle, cx),
             ),
             ValueSource::NoteFolder(transform) => (
-                "Write It As",
+                tr!("Write It As"),
                 Self::transform_choice(*transform, ValueSource::NoteFolder, cx),
             ),
             ValueSource::VaultName(transform) => (
-                "Write It As",
+                tr!("Write It As"),
                 Self::transform_choice(*transform, ValueSource::VaultName, cx),
             ),
         };
         column(14.)
-            .child(labelled("Based On", self.source_choice(cx)))
-            .child(labelled(label, choice))
-            .child(labelled("If It Is Empty, Use", self.fallback.clone()))
+            .child(labelled(tr!("Based On").as_str(), self.source_choice(cx)))
+            .child(labelled(label.as_str(), choice))
+            .child(labelled(
+                tr!("If It Is Empty, Use").as_str(),
+                self.fallback.clone(),
+            ))
     }
 
     fn set_written(&mut self, is_written: bool, cx: &mut Context<Self>) {
@@ -340,30 +356,32 @@ impl Render for CustomValueDialog {
         let value = self.value(cx);
         let is_complete = value.as_ref().is_ok_and(|(name, _, _)| !name.is_empty());
         let result = match value {
-            Ok((_, _, text)) if text.is_empty() => small("Becomes nothing").tone(Tone::Muted),
-            Ok((_, _, text)) => small(format!("Becomes “{text}”")).tone(Tone::Muted),
+            Ok((_, _, text)) if text.is_empty() => small(tr!("Becomes nothing")).tone(Tone::Muted),
+            Ok((_, _, text)) => small(tr!("Becomes “{text}”")).tone(Tone::Muted),
             Err(problem) => small(problem).tone(Tone::Error),
         };
         let dialog = cx.weak_entity();
-        let written = Checkbox::new("written", "Write the expression", self.is_written).on_toggle(
-            move |is_written, _, cx| {
+        let written = Checkbox::new("written", tr!("Write the expression"), self.is_written)
+            .on_toggle(move |is_written, _, cx| {
                 dialog
                     .update(cx, |dialog, cx| dialog.set_written(is_written, cx))
                     .ok();
-            },
-        );
+            });
         let details = match self.is_written {
             true => column(4.)
-                .child(labelled("Expression", self.expression.clone()))
+                .child(labelled(
+                    tr!("Expression").as_str(),
+                    self.expression.clone(),
+                ))
                 .child(small(HINT).tone(Tone::Muted))
                 .into_any_element(),
             false => self.details(cx).into_any_element(),
         };
         let (heading, save) = match self.is_new {
-            true => ("New Value", "Add Value"),
-            false => ("Edit Value", "Save Value"),
+            true => (tr!("New Value"), tr!("Add Value")),
+            false => (tr!("Edit Value"), tr!("Save Value")),
         };
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let save = Button::new("save", save)
@@ -375,7 +393,7 @@ impl Render for CustomValueDialog {
             .max_w_full()
             .p(rems_from_px(20.))
             .child(Label::new(heading).size(LabelSize::Large))
-            .child(labelled("Name", self.name.clone()))
+            .child(labelled(tr!("Name").as_str(), self.name.clone()))
             .child(details)
             .child(written)
             .child(result)

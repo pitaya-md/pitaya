@@ -1,13 +1,14 @@
 use gpui::{App, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div, px};
+use language::{Text, tr};
 use markdown::ConflictSide;
 use note_text::conflict::KeptSides;
 use std::rc::Rc;
 use ui::{Button, ButtonVariant, ControlSize};
 
-pub(crate) fn conflict_side_name(side: ConflictSide) -> &'static str {
+pub(crate) fn conflict_side_name(side: ConflictSide) -> Text {
     match side {
-        ConflictSide::Local => "This Computer",
-        ConflictSide::Remote => "Other Device",
+        ConflictSide::Local => tr!("This Computer"),
+        ConflictSide::Remote => tr!("Other Device"),
     }
 }
 
@@ -19,7 +20,7 @@ pub(crate) fn conflict_buttons(
     keep: impl Fn(KeptSides, &mut App) + 'static,
 ) -> impl IntoElement {
     let keep = Rc::new(keep);
-    let button = |id: &'static str, label: &'static str, kept: KeptSides| {
+    let button = |id: &'static str, label: Text, kept: KeptSides| {
         let keep = keep.clone();
         let button = Button::new(id, label)
             .size(ControlSize::Small)
@@ -29,8 +30,8 @@ pub(crate) fn conflict_buttons(
             .debug_selector(move || format!("{id} {side:?}"))
             .child(button)
     };
-    let both =
-        (side == ConflictSide::Local).then(|| button("keep-both", "Keep Both", KeptSides::Both));
+    let both = (side == ConflictSide::Local)
+        .then(|| button("keep-both", tr!("Keep Both"), KeptSides::Both));
     let buttons = div()
         .absolute()
         .right(px(0.))
@@ -39,7 +40,7 @@ pub(crate) fn conflict_buttons(
         .items_center()
         .gap(px(4.))
         .children(both)
-        .child(button("keep-this", "Keep This", KeptSides::One(side)));
+        .child(button("keep-this", tr!("Keep This"), KeptSides::One(side)));
     div()
         .relative()
         .w(px(0.))

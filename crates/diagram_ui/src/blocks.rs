@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, AppContext, Context, Empty, Entity, InteractiveElement, IntoElement,
     ParentElement, Styled, Subscription, Window, div, px, size,
 };
+use language::tr;
 use ui::IconName;
 use workspace::ShownNote;
 
@@ -31,7 +32,7 @@ impl Diagrams {
     pub(crate) fn attach(note: ShownNote, _: &mut Window, cx: &mut App) -> Entity<Self> {
         let workspace = note.workspace.clone();
         note.writing.update(cx, |writing, _| {
-            writing.add_insertion("Drawing", IconName::Pencil, move |window, cx| {
+            writing.add_insertion(tr!("Drawing"), IconName::Pencil, move |window, cx| {
                 if let Some(workspace) = workspace.upgrade() {
                     workspace.update(cx, |workspace, cx| insert_drawing(workspace, window, cx));
                 }

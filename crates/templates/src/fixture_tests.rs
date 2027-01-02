@@ -133,7 +133,7 @@ fn menus() {
                         "example": option.example,
                     })
                 });
-                json!({ "label": group.label, "options": options.collect::<Vec<_>>() })
+                json!({ "label": group.label.as_str(), "options": options.collect::<Vec<_>>() })
             });
         let labels = labels.iter().map(|text| value_label(text));
         let names = names.iter().map(|name| is_custom_value_name(name));
@@ -246,7 +246,7 @@ fn groups() {
             let ids = group.templates.iter().map(|template| &template.id);
             json!({
                 "id": format!("{:?}", group.kind).to_lowercase(),
-                "label": group.label,
+                "label": group.label.as_str(),
                 "templates": ids.collect::<Vec<_>>(),
             })
         });

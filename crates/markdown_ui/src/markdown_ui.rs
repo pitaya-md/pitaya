@@ -29,3 +29,5 @@ pub use slash_commands::SlashCommands;
 pub use style::MarkdownStyle;
 pub use suggest::{Accept, Suggestion, SuggestionSource, Suggestions};
 pub use text_menu::MenuSource;
+
+language::translations!();

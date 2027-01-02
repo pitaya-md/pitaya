@@ -5,6 +5,7 @@ use gpui::{
     Focusable, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity,
     Window, div,
 };
+use language::tr;
 use live_index::title;
 use notes_index::RenameReport;
 use row_list::{Row, RowList, RowListEvent, RowPlace};
@@ -26,10 +27,15 @@ pub struct LeftLink {
 
 pub(crate) fn left_links(report: &RenameReport) -> Vec<LeftLink> {
     let failed = report.failed.iter();
-    let failed = failed.map(|failed| (&failed.path, format!("Not written: {}", failed.reason)));
+    let failed = failed.map(|failed| {
+        (
+            &failed.path,
+            tr!("Not written: {reason}", reason = failed.reason),
+        )
+    });
     let unwritable = report.unwritable.iter();
     let unwritable = unwritable.map(|link| {
-        let reason = format!("{} cannot name the file", link.text);
+        let reason = tr!("{text} cannot name the file", text = link.text);
         (&link.path, reason)
     });
     let left = failed.chain(unwritable).enumerate();
@@ -75,7 +81,7 @@ impl RenameReportView {
     ) -> Self {
         let count = left.len();
         let list = cx.new(|cx| {
-            let mut list = RowList::new("Links that were left", cx).with_details();
+            let mut list = RowList::new(tr!("Links that were left"), cx).with_details();
             list.set_rows(left, "", cx);
             list
         });
@@ -125,8 +131,8 @@ impl Focusable for RenameReportView {
 impl Render for RenameReportView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = match self.count {
-            1 => "One link still has the old name.".to_owned(),
-            count => format!("{count} links still have the old name."),
+            1 => tr!("One link still has the old name.").to_string(),
+            count => tr!("{count} links still have the old name."),
         };
         let shown = self.count.min(MOST_ROWS_SHOWN) as f32;
         let height = ui::ListRow::height(true, cx) * shown;
@@ -149,7 +155,7 @@ impl Render for RenameReportView {
                     .justify_end()
                     .gap(rems_from_px(8.))
                     .children(self.undo.clone().map(|undo| {
-                        Button::new("undo", "Undo Rename")
+                        Button::new("undo", tr!("Undo Rename"))
                             .variant(ButtonVariant::Secondary)
                             .on_click(cx.listener(move |_, _, window, cx| {
                                 cx.emit(DismissEvent);
@@ -158,7 +164,7 @@ impl Render for RenameReportView {
                             }))
                     }))
                     .child(
-                        Button::new("done", "Done")
+                        Button::new("done", tr!("Done"))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                     ),
             )

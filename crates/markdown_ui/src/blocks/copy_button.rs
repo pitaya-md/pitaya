@@ -3,6 +3,7 @@ use gpui::{
     AnyElement, App, InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString,
     Size, StatefulInteractiveElement, Styled, Task, Window, div, px,
 };
+use language::tr;
 use std::time::Duration;
 
 /// How long the check mark stays after a click.
@@ -22,14 +23,18 @@ pub(crate) fn copy_button(
     let confirmation = window.use_keyed_state("copied", cx, |_, _| None::<Task<()>>);
     let is_copied = confirmation.read(cx).is_some();
     let language = match is_copied {
-        true => "Copied".into(),
+        true => tr!("Copied").into(),
         false => language,
     };
-    let action = if is_copied { "Copied" } else { "Copy" };
+    let action = if is_copied {
+        tr!("Copied")
+    } else {
+        tr!("Copy")
+    };
     let button = div()
         .id("copy")
         .role(Role::Button)
-        .aria_label("Copy code")
+        .aria_label(tr!("Copy code"))
         .group(GROUP)
         .relative()
         .flex()
@@ -67,7 +72,7 @@ pub(crate) fn copy_button(
                 .right_0()
                 .invisible()
                 .group_hover(GROUP, |action| action.visible())
-                .child(action),
+                .child(action.as_str()),
         );
     div()
         .relative()

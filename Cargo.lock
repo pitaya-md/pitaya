@@ -2019,6 +2019,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "large_stack",
  "log",
  "markdown",
@@ -2283,6 +2284,7 @@ version = "0.1.0"
 dependencies = [
  "emoji",
  "gpui",
+ "language",
  "rand 0.9.5",
  "ui",
 ]
@@ -2494,6 +2496,7 @@ dependencies = [
  "jiff",
  "krilla",
  "krilla-svg",
+ "language",
  "large_stack",
  "log",
  "markdown",
@@ -4287,6 +4290,7 @@ name = "image_viewer"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "language",
  "markdown",
  "picture_limits",
  "thiserror 2.0.24",
@@ -4890,6 +4894,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gpui",
+ "language",
  "live_index",
  "log",
  "note_edit",
@@ -5068,6 +5073,7 @@ dependencies = [
  "futures",
  "gpui",
  "gpui_platform",
+ "language",
  "log",
  "markdown",
  "native_ui",
@@ -6969,6 +6975,7 @@ dependencies = [
  "editor",
  "gpui",
  "image",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -9774,6 +9781,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "jiff",
+ "language",
  "log",
  "markdown",
  "pretty_assertions",
@@ -9795,6 +9803,7 @@ dependencies = [
  "gpui",
  "indexmap",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",

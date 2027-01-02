@@ -11,12 +11,15 @@ use gpui::{
     Render, Role, ScrollStrategy, SharedString, StatefulInteractiveElement, Styled, Subscription,
     UniformListScrollHandle, Window, actions, div, prelude::FluentBuilder, uniform_list,
 };
+use language::tr;
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, Label, LabelSize, Scrollbar, SelectNext,
     SelectPrevious, TextField, TextFieldEvent, ThemeContext, Tone, Tooltip, rems_from_px, spoken,
 };
 
-use drawn::{icon, newest_here};
+use drawn::{icon, newest_here, title_name};
+
+language::translations!();
 
 actions!(
     emoji_picker,
@@ -118,8 +121,9 @@ impl EmojiPicker {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let field =
-            cx.new(|cx| TextField::search("Filter emoji", window, cx).placeholder("Filter…"));
+        let field = cx.new(|cx| {
+            TextField::search(tr!("Filter emoji"), window, cx).placeholder(tr!("Filter…"))
+        });
         let field_events = cx.subscribe(&field, |this, _, event, cx| match event {
             TextFieldEvent::Changed => this.filter(cx),
             TextFieldEvent::Submitted => this.pick_selected(cx),
@@ -342,7 +346,7 @@ impl EmojiPicker {
                 .items_center()
                 .pl(rems_from_px(6.))
                 .child(
-                    Label::new(*title)
+                    Label::new(title_name(title))
                         .size(LabelSize::Small)
                         .weight(FontWeight::MEDIUM)
                         .tone(Tone::Muted),
@@ -371,7 +375,7 @@ impl EmojiPicker {
             .child(rows.track_scroll(&self.scroll).size_full())
             .child(Scrollbar::new("emoji-scrollbar", handle))
             .when(is_empty, |grid| {
-                let text = Label::new("No emoji found")
+                let text = Label::new(tr!("No emoji found"))
                     .size(LabelSize::Small)
                     .tone(Tone::Muted);
                 grid.child(
@@ -405,7 +409,7 @@ impl EmojiPicker {
         let recent = (!self.recent.is_empty()).then_some((RECENT, IconName::Clock));
         let groups = emoji::groups(self.newest).map(|(title, _)| (title, icon(title)));
         let button = |(title, icon): (&'static str, IconName)| {
-            Button::icon_only(title, icon, title)
+            Button::icon_only(title, icon, title_name(title))
                 .size(ControlSize::Mini)
                 .pressed(shown == Some(title))
                 .on_click(cx.listener(move |this, _, window, cx| this.go_to(title, window, cx)))
@@ -419,7 +423,7 @@ impl EmojiPicker {
             .border_color(cx.theme().colors.border)
             .children(recent.into_iter().chain(groups).map(button))
             .child(
-                Button::icon_only("shuffle", IconName::Shuffle, "Random Emoji")
+                Button::icon_only("shuffle", IconName::Shuffle, tr!("Random Emoji"))
                     .size(ControlSize::Mini)
                     .on_click(cx.listener(|this, _, _, cx| this.shuffle(cx))),
             )
@@ -449,7 +453,7 @@ impl Render for EmojiPicker {
         let words = self.selected.and_then(|cell| self.cells.get(cell));
         let words = words.map(|cell| cell.name.clone()).unwrap_or_default();
         let remove = self.has_emoji.then(|| {
-            Button::new("remove", "Remove")
+            Button::new("remove", tr!("Remove"))
                 .variant(ButtonVariant::Ghost)
                 .on_click(cx.listener(|_, _, _, cx| {
                     Self::finish(EmojiPickerEvent::Removed, cx);
@@ -459,7 +463,7 @@ impl Render for EmojiPicker {
             .id("emoji-picker")
             .key_context(CONTEXT)
             .role(Role::Group)
-            .aria_label("Emoji")
+            .aria_label(tr!("Emoji"))
             .flex()
             .flex_col()
             .gap(rems_from_px(6.))
