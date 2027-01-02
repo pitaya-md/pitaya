@@ -11,6 +11,7 @@ use serde_json::{Map, Value};
 use crate::{
     DeviceSettings, Error, Result,
     file::{SettingsFile, read_object},
+    write_app_file,
 };
 
 /// The file of [`DeviceSettings`], in the folder where the app keeps its own files.
@@ -77,11 +78,8 @@ impl DeviceFile {
 
     /// Replaces the file in one step. A link to a file elsewhere stays a link.
     fn write(&self, stored: &Map<String, Value>) -> io::Result<()> {
-        fs::create_dir_all(self.folder())?;
         let location = fs::canonicalize(&self.location).unwrap_or_else(|_| self.location.clone());
-        let staged = location.with_extension("json.new");
-        fs::write(&staged, serde_json::to_vec_pretty(stored)?)?;
-        fs::rename(staged, location)
+        write_app_file(&location, &serde_json::to_vec_pretty(stored)?)
     }
 
     fn failed(&self, source: io::Error) -> Error {

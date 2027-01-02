@@ -4,6 +4,7 @@
 //! they follow the notes to every device. What belongs to one computer is in the app's own folder.
 //! `fixtures/settings` holds what the files of earlier versions look like.
 
+mod app_file;
 mod device;
 mod error;
 mod exclusions;
@@ -15,6 +16,7 @@ mod search;
 mod shortcut;
 mod value;
 
+pub use app_file::write_app_file;
 pub use device::{DeviceFile, Watcher};
 pub use error::{Error, Result};
 pub use exclusions::Exclusions;

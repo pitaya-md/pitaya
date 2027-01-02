@@ -8,6 +8,7 @@ use std::{
 use gpui::{App, AppContext, Bounds, Global, Pixels, Task, WindowBounds, point, px, size};
 use search::Note;
 use serde::{Deserialize, Serialize};
+use settings::write_app_file;
 use uuid::Uuid;
 use vault::compare_names;
 
@@ -363,9 +364,5 @@ impl AppStore {
 }
 
 fn write(file: &Path, state: &AppState) -> io::Result<()> {
-    let folder = file.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(folder)?;
-    let staged = file.with_extension("json.new");
-    fs::write(&staged, serde_json::to_vec_pretty(state)?)?;
-    fs::rename(staged, file)
+    write_app_file(file, &serde_json::to_vec_pretty(state)?)
 }
