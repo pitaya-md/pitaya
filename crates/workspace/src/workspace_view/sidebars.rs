@@ -113,7 +113,7 @@ impl ShownPanel {
         let title = self.kind.title();
         match self.badge.as_ref().and_then(|badge| badge.text(cx)) {
             Some(badge) => format!("{title}, {badge}").into(),
-            None => title.clone(),
+            None => title,
         }
     }
 }

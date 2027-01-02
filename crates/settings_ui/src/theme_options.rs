@@ -398,17 +398,19 @@ impl ThemeOptions {
         };
         let sections = shown.groups().into_iter().map(|(group, options)| {
             let Some(group) = group else {
-                let look = match shown.scheme {
-                    ColorScheme::Light => "light",
-                    ColorScheme::Dark => "dark",
+                let about_colors = match shown.scheme {
+                    ColorScheme::Light => {
+                        tr!("Colors are those of the light look. The other look has its own.")
+                    }
+                    ColorScheme::Dark => {
+                        tr!("Colors are those of the dark look. The other look has its own.")
+                    }
                 };
                 let section = SettingsSection::new(shown.title.clone())
                     .children(rows(&options))
                     .child(self.reset_row(&shown.theme, cx));
                 return section.when(!shown.colors.is_empty(), |section| {
-                    section.footer(tr!(
-                        "Colors are those of the {look} look. The other look has its own."
-                    ))
+                    section.footer(about_colors)
                 });
             };
             if !can_close {

@@ -519,7 +519,12 @@ impl PickerDelegate for TextDelegate {
     fn empty_text(&self, query: &str, cx: &App) -> SharedString {
         let waiting = self.index.read(cx).waiting();
         if waiting > 0 {
-            return tr!("{waiting} notes are not indexed yet").into();
+            return tr!(
+                waiting,
+                one: "{waiting} note is not indexed yet",
+                other: "{waiting} notes are not indexed yet"
+            )
+            .into();
         }
         if query.trim().is_empty() {
             return tr!("Your last searches will be here").into();
