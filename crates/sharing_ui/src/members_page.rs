@@ -398,13 +398,15 @@ impl MembersPage {
 
     /// The links end only after the member is gone, who could otherwise make them again.
     fn remove_now(&mut self, member: UserId, links: Vec<PublicLink>, cx: &mut Context<Self>) {
-        let this = cx.weak_entity();
+        self.link_problem = None;
+        let (this, public) = (cx.weak_entity(), self.public_links.clone());
         self.change.update(cx, |change, cx| {
             let remove =
                 move |files: &VaultFiles| files.client().remove_member(files.vault(), &member);
             let stop = move |(), cx: &mut App| {
-                this.update(cx, |this, cx| this.stop_publishing(links, cx))
-                    .ok();
+                if let Some(public) = public {
+                    Self::stop_links(&this, &public, links, cx);
+                }
             };
             change.run(remove, stop, cx);
         });
@@ -415,9 +417,21 @@ impl MembersPage {
             return;
         };
         self.link_problem = None;
+        Self::stop_links(&cx.weak_entity(), &public, links, cx);
+        cx.notify();
+    }
+
+    /// The links stop also when the page is gone, which only shows what did not work.
+    fn stop_links(
+        this: &WeakEntity<Self>,
+        public: &Entity<PublicLinks>,
+        links: Vec<PublicLink>,
+        cx: &mut App,
+    ) {
         for link in links {
             let stopped = public.update(cx, |public, cx| public.stop(&link, cx));
-            cx.spawn(async move |this, cx| {
+            let this = this.clone();
+            cx.spawn(async move |cx| {
                 if let Err(problem) = stopped.await {
                     this.update(cx, |this, cx| {
                         let name = note_name(&link.path);
@@ -430,7 +444,6 @@ impl MembersPage {
             })
             .detach();
         }
-        cx.notify();
     }
 
     /// The notes on the web whose pages wait for a decision.

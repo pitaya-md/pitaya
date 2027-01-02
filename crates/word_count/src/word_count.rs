@@ -8,12 +8,15 @@ use editor::{BufferEvent, Editor, EditorEvent, Snapshot};
 use gpui::{
     App, AppContext, Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window,
 };
+use language::tr;
 use ui::Label;
 use workspace::{
     ActiveItem, IdTaken, NoteView, StatusItem, StatusItemKind, StatusItemKinds, StatusPlace,
 };
 
 pub use count::Count;
+
+language::translations!();
 
 /// How long the user rests before the count follows.
 const DELAY: Duration = Duration::from_millis(200);
@@ -55,7 +58,7 @@ fn describe(text: &Snapshot, selected: &[Range<usize>]) -> String {
         .iter()
         .map(|range| Count::of(&text.slice(range.clone())));
     let count = counts.fold(Count::default(), |sum, count| sum + count);
-    format!("{count} selected")
+    tr!("{count} selected")
 }
 
 impl WordCount {
