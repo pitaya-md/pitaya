@@ -15,6 +15,7 @@ use std::{io, thread};
 
 use async_channel::Receiver;
 use gpui::{App, SharedString};
+use language::tr;
 use ui::IconName;
 use workspace::{Command, Commands, IdTaken, MenuName, PanelKinds, actions::ShowPanel};
 
@@ -23,17 +24,19 @@ pub use chat::{Chat, Problem};
 pub use chats::Chats;
 pub use panel::PipPanel;
 
+language::translations!();
+
 /// Adds the panel and its command. Call it after `agent_ui::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     if !cx.has_global::<PipServices>() {
         cx.set_global(PipServices::of_the_system());
     }
     PanelKinds::add(PipPanel::kind(), cx)?;
-    let show = Command::new("view.pip", "Show Pip", ShowPanel(PipPanel::ID.into()))
+    let show = Command::new("view.pip", tr!("Show Pip"), ShowPanel(PipPanel::ID.into()))
         .also_called(&["AI", "assistant", "chat", "ChatGPT", "Claude"])
         .icon(IconName::Pip)
         .menu(MenuName::View, 1);
-    Commands::register("View", [show], cx)
+    Commands::register(tr!("View"), [show], cx)
 }
 
 /// Work that can block for minutes, which would keep the threads of the app from their own.

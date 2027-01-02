@@ -6,6 +6,7 @@ use gpui::{
     Animation, AnimationExt, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
     ParentElement, Role, StatefulInteractiveElement, Styled, div, ease_out_quint, px,
 };
+use language::tr;
 use ui::{ThemeContext, rems_from_px};
 
 pub(crate) const ARRIVAL: Duration = Duration::from_millis(280);
@@ -48,7 +49,7 @@ pub(crate) fn thinking(cx: &App) -> impl IntoElement + use<> {
     div()
         .id("pip-thinking")
         .role(Role::ProgressIndicator)
-        .aria_label("Pip is thinking")
+        .aria_label(tr!("Pip is thinking"))
         .flex()
         .flex_none()
         .items_center()
@@ -76,7 +77,7 @@ pub(crate) fn breathing(id: impl Into<ElementId>, text: impl IntoElement) -> imp
     div()
         .id("pip-working")
         .role(Role::ProgressIndicator)
-        .aria_label("Pip is working")
+        .aria_label(tr!("Pip is working"))
         .child(text)
         .with_animation(id, breath, |text, time| {
             text.opacity(1. - 0.5 * wave(time, 0.))

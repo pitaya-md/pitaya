@@ -3,6 +3,7 @@ use agent::{
 };
 use futures::{FutureExt, future::Shared};
 use gpui::{App, AppContext, Context, Entity, SharedString, Subscription, Task, WeakEntity};
+use language::tr;
 use language_model::{Call, Item, ModelError};
 use vault::{Vault, VaultPath};
 use workspace::{Followed, OpenVaultEvent};
@@ -201,7 +202,9 @@ impl Chat {
         self.items = pip.conversation().items().to_vec();
         self.asks_for = pip.asks_for().map(|folder| folder.to_owned().into());
         if self.asks_for.is_none() && !self.run(None, cx) {
-            self.problem = Some(Problem::Paused("Pip can go on with your question.".into()));
+            self.problem = Some(Problem::Paused(
+                tr!("Pip can go on with your question.").into(),
+            ));
         }
         cx.notify();
     }
@@ -353,7 +356,11 @@ impl Chat {
         self.pip = Some(pip);
         self.turn = None;
         self.problem = match ended {
-            Ok(ended) => ended.notice().map(|text| Problem::Paused(text.into())),
+            Ok(Ended::Answered | Ended::Asks) => None,
+            Ok(Ended::Stopped) => Some(Problem::Paused(tr!("You stopped Pip.").into())),
+            Ok(Ended::Paused) => Some(Problem::Paused(
+                tr!("Pip used many steps and has no answer yet. Do you want it to go on?").into(),
+            )),
             Err(error) => {
                 if let TurnError::Model(error) = &error {
                     let account = PipAccount::of_the_app(cx);
