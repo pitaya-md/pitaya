@@ -78,7 +78,7 @@ impl Snapshot {
     ) -> Option<&VaultPath> {
         let id = match target.trim() {
             "" => self.id(source)?,
-            target => self.resolve(&Target::of(syntax, target, source)?)?.file,
+            target => self.find(syntax, target, source)?.file,
         };
         Some(&self.file(id)?.path)
     }
@@ -98,14 +98,13 @@ impl Snapshot {
                 continue;
             };
             let links = note.links().filter(|link| {
-                Target::of(link.syntax, link.target, source).is_some_and(|target| {
-                    self.resolve(&target).is_some_and(|found| found.file == id)
-                })
+                let found = self.find(link.syntax, link.target, source);
+                found.is_some_and(|found| found.file == id)
             });
-            found.push(Backlinks {
-                source,
-                links: links.collect(),
-            });
+            let links: Vec<_> = links.collect();
+            if !links.is_empty() {
+                found.push(Backlinks { source, links });
+            }
         }
         found.sort_by(|left, right| {
             (self.collation).compare_natural(left.source.as_str(), right.source.as_str())
@@ -168,7 +167,7 @@ impl Snapshot {
         let mut seen = BTreeSet::new();
         let missing = links.filter_map(|link| {
             let target = Target::of(link.syntax, link.target, source)?;
-            if self.resolve(&target).is_some() || link.is_embed {
+            if link.is_embed || self.resolve(&target).is_some() {
                 return None;
             }
             let path = new_note_path(link.syntax, link.target, source)?;
@@ -208,7 +207,8 @@ impl Snapshot {
 /// link from the folder of its note.
 pub fn new_note_path(syntax: LinkSyntax, target: &str, source: &VaultPath) -> Option<VaultPath> {
     let target = target.trim().replace('\\', "/");
-    let is_from_root = syntax == LinkSyntax::Wiki || target.starts_with('/');
+    let is_from_root =
+        matches!(syntax, LinkSyntax::Wiki | LinkSyntax::Card) || target.starts_with('/');
     let folder = match is_from_root {
         true => VaultPath::root(),
         false => source.parent()?,
@@ -223,7 +223,7 @@ pub fn new_note_path(syntax: LinkSyntax, target: &str, source: &VaultPath) -> Op
     let is_other_file = match (syntax, path.split_extension().1) {
         (_, None) => false,
         (LinkSyntax::Wiki, Some(extension)) => is_file_kind(extension),
-        (LinkSyntax::Markdown | LinkSyntax::Definition, Some(_)) => true,
+        (_, Some(_)) => true,
     };
     if is_other_file {
         return None;

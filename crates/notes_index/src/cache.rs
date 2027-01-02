@@ -176,6 +176,7 @@ impl Writer<'_> {
                 LinkSyntax::Wiki => 0u8,
                 LinkSyntax::Markdown => 1,
                 LinkSyntax::Definition => 2,
+                LinkSyntax::Card => 3,
             });
             to.number(link.is_embed);
             to.option(link.property, Self::slice);
@@ -413,6 +414,7 @@ impl<'a> Reader<'a> {
                 0 => LinkSyntax::Wiki,
                 1 => LinkSyntax::Markdown,
                 2 => LinkSyntax::Definition,
+                3 => LinkSyntax::Card,
                 _ => return None,
             },
             is_embed: self.flag()?,

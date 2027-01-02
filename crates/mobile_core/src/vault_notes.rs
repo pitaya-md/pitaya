@@ -74,6 +74,8 @@ impl OpenVault {
     pub fn backlinks(&self, path: &str) -> Result<Vec<Backlink>, CoreError> {
         let notes = self.notes()?;
         let found = notes.backlinks(&parse(path)?).into_iter();
+        // The phone cannot show a canvas yet.
+        let found = found.filter(|found| found.source.is_markdown());
         let found = found.map(|found| Backlink {
             path: found.source.as_str().to_owned(),
             title: found.source.split_extension().0.to_owned(),
