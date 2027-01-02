@@ -21,7 +21,7 @@ use crate::{Engine, ServerHistory, Status};
 /// The clock of a computer that sleeps does not tell a waiting thread, so it looks regularly.
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const LISTEN_AGAIN: Duration = Duration::from_secs(2);
-const LISTEN_AGAIN_AT_MOST: Duration = Duration::from_secs(5 * 60);
+const LISTEN_AGAIN_AT_MOST: Duration = Duration::from_secs(60);
 
 enum Message {
     Vault(VaultEvent),
@@ -92,6 +92,7 @@ impl Sync {
 
     /// Gets a message after the status changed, whatever number of times. It closes when the engine
     /// has ended, which after a drop can take as long as one request. The vault is free before.
+    /// Without a drop, the engine ended because it panicked.
     pub fn changes(&self) -> Receiver<()> {
         self.changes.clone()
     }

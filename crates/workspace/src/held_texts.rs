@@ -6,6 +6,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use settings::write_app_file;
 use vault::{Error, RecoveredId, Revision, Vault, VaultPath};
 
 /// The texts that a vault could not take, because its folder is gone or cannot be written. They stay
@@ -41,7 +42,6 @@ impl HeldTexts {
     fn keep(&self, previous: Option<&HeldId>, held: &HeldText) -> io::Result<HeldId> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
 
-        fs::create_dir_all(&self.folder)?;
         let id = previous.cloned().unwrap_or_else(|| {
             let time = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -50,9 +50,7 @@ impl HeldTexts {
             let number = NEXT.fetch_add(1, Ordering::Relaxed);
             HeldId(self.folder.join(format!("{time}-{number}.json")))
         });
-        let staged = id.0.with_extension("new");
-        fs::write(&staged, serde_json::to_vec(held)?)?;
-        fs::rename(staged, &id.0)?;
+        write_app_file(&id.0, &serde_json::to_vec(held)?)?;
         Ok(id)
     }
 
