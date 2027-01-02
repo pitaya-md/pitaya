@@ -13,6 +13,7 @@ workspace = true
 path = "src/plugin_vault.rs"
 
 [dependencies]
+language.workspace = true
 log.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
@@ -29,4 +30,5 @@ url.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true

@@ -1,5 +1,6 @@
 use std::{fmt, ops::BitOr};
 
+use language::{Text, tr};
 use serde::{Deserialize, Serialize};
 
 /// Something a plugin may do to the vault, the editor or the machine.
@@ -91,26 +92,26 @@ impl Permission {
     }
 
     /// What it lets a plugin do, for a person to read.
-    pub const fn words(self) -> &'static str {
+    pub const fn words(self) -> Text {
         match self {
-            Self::VaultRead => "Read vault files",
-            Self::VaultWrite => "Write vault files",
-            Self::VaultDelete => "Delete vault files",
-            Self::VaultWatch => "Watch vault changes",
-            Self::EditorRead => "Read active editor",
-            Self::EditorWrite => "Write editor content",
-            Self::WorkspaceTabs => "Open workspace tabs",
-            Self::ThemeRead => "Read active theme",
-            Self::BookmarksRead => "Read bookmarks",
-            Self::BookmarksWrite => "Update bookmarks",
-            Self::Data => "Store plugin data",
-            Self::Notifications => "Send notifications",
-            Self::Network => "Use the network",
-            Self::Clipboard => "Use the clipboard",
-            Self::External => "Open links in other apps",
-            Self::Secrets => "Store secrets of its own",
-            Self::PluginsRead => "See which other plugins are on",
-            Self::Workers => "Run its own code in the background",
+            Self::VaultRead => tr!("Read vault files"),
+            Self::VaultWrite => tr!("Write vault files"),
+            Self::VaultDelete => tr!("Delete vault files"),
+            Self::VaultWatch => tr!("Watch vault changes"),
+            Self::EditorRead => tr!("Read active editor"),
+            Self::EditorWrite => tr!("Write editor content"),
+            Self::WorkspaceTabs => tr!("Open workspace tabs"),
+            Self::ThemeRead => tr!("Read active theme"),
+            Self::BookmarksRead => tr!("Read bookmarks"),
+            Self::BookmarksWrite => tr!("Update bookmarks"),
+            Self::Data => tr!("Store plugin data"),
+            Self::Notifications => tr!("Send notifications"),
+            Self::Network => tr!("Use the network"),
+            Self::Clipboard => tr!("Use the clipboard"),
+            Self::External => tr!("Open links in other apps"),
+            Self::Secrets => tr!("Store secrets of its own"),
+            Self::PluginsRead => tr!("See which other plugins are on"),
+            Self::Workers => tr!("Run its own code in the background"),
         }
     }
 }

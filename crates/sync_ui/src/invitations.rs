@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Task, Window, div,
 };
+use language::{Text, tr};
 use rustc_hash::FxHashSet;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::{
@@ -110,18 +111,18 @@ impl Opened {
 /// What a person reads when an invitation cannot be used.
 pub(crate) fn invite_problem(error: &Error) -> SharedString {
     let code = match error {
-        Error::NotFound => return "This invitation does not exist any more".into(),
+        Error::NotFound => return tr!("This invitation does not exist any more").into(),
         Error::NoAccess(refused) | Error::Rejected(refused) => refused.code.as_deref(),
         _ => None,
     };
     match code {
-        Some("already_exists") => "This invitation was used already".into(),
-        Some("invite_expired") => "This invitation has expired. Ask for another one".into(),
-        Some("vault_access_denied") => "This invitation is for another account".into(),
-        Some("email_not_verified") => {
+        Some("already_exists") => tr!("This invitation was used already").into(),
+        Some("invite_expired") => tr!("This invitation has expired. Ask for another one").into(),
+        Some("vault_access_denied") => tr!("This invitation is for another account").into(),
+        Some("email_not_verified") => tr!(
             "Confirm your email address on this server first, or use the link of the invitation"
-                .into()
-        }
+        )
+        .into(),
         _ => sharing_problem(error),
     }
 }
@@ -131,14 +132,14 @@ fn refusal(error: &Error, is_still_open: impl FnOnce() -> bool) -> SharedString 
     let is_taken = matches!(error, Error::Rejected(refused)
         if refused.code.as_deref() == Some("already_exists"));
     if is_taken && is_still_open() {
-        return "You are in this vault already. The invitation was not used".into();
+        return tr!("You are in this vault already. The invitation was not used").into();
     }
     invite_problem(error)
 }
 
 pub(crate) fn vault_name(name: &str) -> SharedString {
     match name.trim() {
-        "" => "Untitled Vault".into(),
+        "" => tr!("Untitled Vault").into(),
         name => name.to_owned().into(),
     }
 }
@@ -155,10 +156,10 @@ fn about(
     let is_official = cx.global::<SyncServices>().official.as_ref() == Some(server);
     let facts = [
         Some(match inviter {
-            Some(name) => format!("{name} invites you as {}", role_name(role)),
-            None => format!("Invites you as {}", role_name(role)),
+            Some(name) => tr!("{name} invites you as {role}", role = role_name(role)),
+            None => tr!("Invites you as {role}", role = role_name(role)),
         }),
-        expires.map(|at| format!("until {}", time(at))),
+        expires.map(|at| tr!("until {date}", date = time(at))),
         (!is_official).then(|| server.to_string()),
     ];
     let facts: Vec<_> = facts.into_iter().flatten().collect();
@@ -192,7 +193,7 @@ fn join(
 impl Invitations {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let typed = cx.new(|cx| {
-            TextField::new("Invitation Link", window, cx)
+            TextField::new(tr!("Invitation Link"), window, cx)
                 .placeholder("https://sync.example.com/invite/…")
         });
         let subscriptions = [
@@ -579,21 +580,25 @@ impl Invitations {
         let is_here = !open.is_empty() || self.here.contains(&(server, vault.id.clone()));
         self._resumed.clear();
         if !matches!(can_open, Ok(true)) {
-            const WAIT_HERE: &str = "Its notes are on this computer and sync again after the owner or \
-                                     an admin gives you access. That happens by itself while one of \
-                                     them has Pitaya open.";
-            const WAIT: &str = "You can download it after the owner or an admin gives you access. That \
-                                happens by itself while one of them has Pitaya open.";
+            const WAIT_HERE: Text = tr!(
+                "Its notes are on this computer and sync again after the owner or an admin gives \
+                 you access. That happens by itself while one of them has Pitaya open."
+            );
+            const WAIT: Text = tr!(
+                "You can download it after the owner or an admin gives you access. That happens \
+                 by itself while one of them has Pitaya open."
+            );
             let wait = if is_here { WAIT_HERE } else { WAIT };
             let text = match &can_open {
                 Err(Error::KeysLocked) => {
-                    "It is a private vault, so it opens after you enter your password.".to_owned()
+                    tr!("It is a private vault, so it opens after you enter your password.")
+                        .to_string()
                 }
                 Err(error) => {
                     log::warn!("a vault was joined and does not open: {error}");
-                    format!("It does not open yet: {error}. {wait}")
+                    tr!("It does not open yet: {error}. {wait}")
                 }
-                Ok(_) => wait.to_owned(),
+                Ok(_) => wait.to_string(),
             };
             self._resumed.extend(open.iter().map(|sync| {
                 cx.observe(sync, |this, sync, cx| {
@@ -619,10 +624,12 @@ impl Invitations {
 
     fn decline(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let answer = confirm(
-            "Decline this invitation?",
-            "The server tells the person who invited you. To join later, you need another \
-             invitation.",
-            "Decline",
+            tr!("Decline this invitation?"),
+            tr!(
+                "The server tells the person who invited you. To join later, you need another \
+                 invitation."
+            ),
+            tr!("Decline"),
             window,
             cx,
         );
@@ -691,16 +698,20 @@ impl Invitations {
     fn typed_row(&self, cx: &Context<Self>) -> SettingsRow {
         let is_empty = self.typed.read(cx).text(cx).trim().is_empty();
         let show = Self::press(cx, |this, _, cx| this.use_typed(cx));
-        field("vaults.invite-link", "Invitation Link", self.typed.clone())
-            .description("Paste a link to see what it invites you to")
-            .problem(self.typed_problem.clone())
-            .child(button(
-                "vaults.show-invite",
-                "Show Invitation",
-                false,
-                is_empty,
-                show,
-            ))
+        field(
+            "vaults.invite-link",
+            tr!("Invitation Link"),
+            self.typed.clone(),
+        )
+        .description(tr!("Paste a link to see what it invites you to"))
+        .problem(self.typed_problem.clone())
+        .child(button(
+            "vaults.show-invite",
+            tr!("Show Invitation"),
+            false,
+            is_empty,
+            show,
+        ))
     }
 
     fn received_row(
@@ -724,7 +735,8 @@ impl Invitations {
         if let Some(email) = known.email()
             && signed_in_beside(&account, cx).len() > 1
         {
-            text.push_str(&format!(" · for {email}"));
+            text.push_str(" · ");
+            text.push_str(&tr!("for {email}"));
         }
         let accept = Self::press(cx, move |this, window, cx| {
             this.accept(&account, &id, window, cx);
@@ -734,7 +746,7 @@ impl Invitations {
             .problem(problem.map(|(_, problem)| problem.clone()))
             .child(button(
                 format!("vaults.accept-{name}"),
-                "Accept",
+                tr!("Accept"),
                 true,
                 self.is_busy,
                 accept,
@@ -746,13 +758,11 @@ impl Invitations {
         let account = received.account.clone();
         let again = Self::press(cx, move |this, _, cx| this.confirm_again(&account, cx));
         let id = format!("vaults.unconfirmed-{}", received.account.read(cx).key());
-        let row = SettingsRow::new(id, "There may be invitations for you");
+        let row = SettingsRow::new(id, tr!("There may be invitations for you"));
         let (text, problem) = match &received.confirmation {
-            Confirmation::Sent => (format!("The link is on its way to {email}."), None),
+            Confirmation::Sent => (tr!("The link is on its way to {email}."), None),
             state => (
-                format!(
-                    "To see them here, confirm {email}: open the link in the email that you got."
-                ),
+                tr!("To see them here, confirm {email}: open the link in the email that you got."),
                 match state {
                     Confirmation::Failed(problem) => Some(problem.clone()),
                     _ => None,
@@ -761,7 +771,7 @@ impl Invitations {
         };
         Some(row.description(text).problem(problem).child(button(
             "vaults.confirm-again",
-            "Send Link Again",
+            tr!("Send Link Again"),
             false,
             matches!(received.confirmation, Confirmation::Asking { .. }),
             again,
@@ -777,44 +787,47 @@ impl Invitations {
         let Some(account) = &link.account else {
             let asks = link.invite.asks(cx);
             let text = match (&link.invite.server, &asks) {
-                (Some(server), _) => format!(
-                    "It is from {server}. Pitaya asks that server about it only when you go on. Do \
-                     that only if you know the server."
+                (Some(server), _) => tr!(
+                    "It is from {server}. Pitaya asks that server about it only when you go on. \
+                     Do that only if you know the server."
                 ),
-                (None, Some(official)) => format!(
+                (None, Some(official)) => tr!(
                     "The link does not say which server it is from. If you go on, Pitaya asks \
                      {official}. If it is from another one, paste the whole address of the \
                      invitation instead."
                 ),
-                (None, None) => "The link does not say which server it is from. Paste the whole \
-                                 address of the invitation instead."
-                    .to_owned(),
+                (None, None) => tr!(
+                    "The link does not say which server it is from. Paste the whole address of \
+                     the invitation instead."
+                )
+                .to_string(),
             };
             let go_on = Self::press(cx, |this, _, cx| this.go_on(cx));
-            let go_on = asks.map(|_| button("vaults.open-invite", "Go On", true, false, go_on));
+            let go_on =
+                asks.map(|_| button("vaults.open-invite", tr!("Go On"), true, false, go_on));
             return vec![
-                row("You opened an invitation".into()).description(text),
+                row(tr!("You opened an invitation").into()).description(text),
                 buttons(
                     "vaults.invite-row",
                     None,
-                    [ignore("Ignore")].into_iter().chain(go_on),
+                    [ignore(tr!("Ignore"))].into_iter().chain(go_on),
                 ),
             ];
         };
         let preview = match &link.preview {
             None => {
-                let wait = Spinner::new("vaults.invite-wait", "Loading the invitation");
-                return vec![row("Invitation".into()).child(wait)];
+                let wait = Spinner::new("vaults.invite-wait", tr!("Loading the invitation"));
+                return vec![row(tr!("Invitation").into()).child(wait)];
             }
             Some(Err(problem)) => {
                 let retry = Self::press(cx, |this, _, cx| this.go_on(cx));
                 return vec![
-                    row("The invitation cannot be shown".into())
+                    row(tr!("The invitation cannot be shown").into())
                         .problem(Some(problem.clone()))
-                        .child(ignore("Close"))
+                        .child(ignore(tr!("Close")))
                         .child(button(
                             "vaults.retry-invite",
-                            "Try Again",
+                            tr!("Try Again"),
                             false,
                             false,
                             retry,
@@ -836,8 +849,8 @@ impl Invitations {
         };
         let accounts = signed_in_beside(account, cx);
         let id = "vaults.invite-account";
-        let choice = account_choice(id, "Join As", accounts, account, choose, cx);
-        let choice = choice.map(|choice| SettingsRow::new(id, "Join As").child(choice));
+        let choice = account_choice(id, tr!("Join As"), accounts, account, choose, cx);
+        let choice = choice.map(|choice| SettingsRow::new(id, tr!("Join As")).child(choice));
         let account = account.read(cx);
         let mut text = about(
             preview.inviter_name.as_deref(),
@@ -847,34 +860,42 @@ impl Invitations {
             cx,
         );
         if link.invite.secrets.key.is_none() {
+            text.push('\n');
             text.push_str(
-                "\nThe link comes without the key of the notes, so a member has to give you \
-                 access after you join.",
+                tr!(
+                    "The link comes without the key of the notes, so a member has to give you \
+                     access after you join."
+                )
+                .as_str(),
             );
         }
         let signed_in = account.signed_in();
-        text.push_str(&match signed_in {
-            Some(_) if choice.is_some() => String::new(),
-            Some(account) => format!("\nYou join as {}.", account.email),
-            None => "\nSign in below to accept it.".to_owned(),
-        });
+        let joins_as = match signed_in {
+            Some(_) if choice.is_some() => None,
+            Some(account) => Some(tr!("You join as {email}.", email = account.email)),
+            None => Some(tr!("Sign in below to accept it.").to_string()),
+        };
+        if let Some(joins_as) = joins_as {
+            text.push('\n');
+            text.push_str(&joins_as);
+        }
         let problem = self.problem.as_ref();
         let problem = problem.filter(|(id, _)| id.is_none());
         let problem = problem.map(|(_, problem)| problem);
         let decline = Self::press(cx, Self::decline);
         let accept = Self::press(cx, |this, window, cx| this.accept_link(window, cx));
         let actions = [
-            ignore("Not Now"),
+            ignore(tr!("Not Now")),
             button(
                 "vaults.decline-invite",
-                "Decline…",
+                tr!("Decline…"),
                 false,
                 self.is_busy,
                 decline,
             ),
             button(
                 "vaults.accept-invite",
-                "Accept",
+                tr!("Accept"),
                 true,
                 self.is_busy || signed_in.is_none() || account.is_busy(),
                 accept,
@@ -892,13 +913,13 @@ impl Render for Invitations {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.prepare_sign_in(window, cx);
         let link = self.link.as_ref();
-        let section = SettingsSection::new("Invitations");
+        let section = SettingsSection::new(tr!("Invitations"));
         let section = match link {
             Some(link) => section.children(self.link_rows(link, cx)),
             None => section.child(self.typed_row(cx)),
         };
         let section = section.children(self.waits_for_key.as_ref().map(|(name, text)| {
-            SettingsRow::new("vaults.waits-for-key", format!("You joined “{name}”"))
+            SettingsRow::new("vaults.waits-for-key", tr!("You joined “{name}”"))
                 .description(text.clone())
         }));
         let received = self.received.iter().flat_map(|received| {
@@ -910,7 +931,7 @@ impl Render for Invitations {
                 let key = received.account.read(cx).key();
                 SettingsRow::new(
                     format!("vaults.invites-of-{key}"),
-                    "The invitations did not load",
+                    tr!("The invitations did not load"),
                 )
                 .problem(Some(problem))
             });
@@ -921,7 +942,9 @@ impl Render for Invitations {
         let section = section.children(received);
         let has_received = self.received.iter().any(|known| !known.invites.is_empty());
         let section = if has_received {
-            section.footer("To decline an invitation, open the link that came with it.")
+            section.footer(tr!(
+                "To decline an invitation, open the link that came with it."
+            ))
         } else {
             section
         };

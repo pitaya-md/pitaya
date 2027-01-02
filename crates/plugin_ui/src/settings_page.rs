@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled,
     Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use plugin_host::PluginId;
 use plugin_vault::{InstalledPlugin, Unaccepted, list};
 use settings::{Entry, Field, Page};
@@ -21,8 +22,10 @@ use crate::{
     plugins::{PluginState, Plugins},
 };
 
-const WARNING: &str = "Plugins are code that other people wrote, and Pitaya cannot promise what \
-                       they do. Only turn on plugins that you trust.";
+const WARNING: Text = tr!(
+    "Plugins are code that other people wrote, and Pitaya cannot promise what they do. Only turn \
+     on plugins that you trust."
+);
 
 const OPEN_MARKETPLACE: &str = "marketplace.open";
 
@@ -68,11 +71,11 @@ fn question(title: String, message: String) -> Alert {
         message: message.into(),
         buttons: vec![
             AlertButton {
-                label: "Turn On".into(),
+                label: tr!("Turn On").into(),
                 role: ButtonRole::Default,
             },
             AlertButton {
-                label: "Cancel".into(),
+                label: tr!("Cancel").into(),
                 role: ButtonRole::Cancel,
             },
         ],
@@ -112,14 +115,17 @@ pub fn ask_to_turn_on(
     let unaccepted = plugins.read(cx).unaccepted(plugin).filter(|_| is_on);
     let (title, words) = match unaccepted {
         Some(Unaccepted::More(permissions)) => (
-            format!("Let {name} do more?"),
-            format!("It now also asks for:{}", list(permissions)),
+            tr!("Let {name} do more?"),
+            tr!(
+                "It now also asks for:{permissions}",
+                permissions = list(permissions)
+            ),
         ),
-        _ => (format!("Turn on {name}?"), plugin.permission_words()),
+        _ => (tr!("Turn on {name}?"), plugin.permission_words()),
     };
     let alert = question(
         title,
-        format!("{words}\n\nOnly turn on plugins that you trust."),
+        format!("{words}\n\n{}", tr!("Only turn on plugins that you trust.")),
     );
     let (plugins, id, accepted) = (
         plugins.clone(),
@@ -155,8 +161,11 @@ impl PluginsPage {
                 if !is_on {
                     return allow(false, cx);
                 }
-                let message = format!("{WARNING} Each one stays off until you turn it on.");
-                let alert = question("Allow plugins from other people?".to_owned(), message);
+                let message = format!(
+                    "{WARNING} {}",
+                    tr!("Each one stays off until you turn it on.")
+                );
+                let alert = question(tr!("Allow plugins from other people?").to_string(), message);
                 ask(&alert, |cx| allow(true, cx), window, cx);
             });
         let row = SettingsRow::new(info.id, info.label).description(WARNING);
@@ -171,23 +180,20 @@ impl PluginsPage {
         let blocked = blocked_reason(plugin, cx);
         let is_blocked = blocked.is_some();
         let (problem, remedy) = match (waiting, all.state(&id)) {
-            _ if is_blocked => (
-                blocked.map(|reason| format!("It was blocked: {reason}")),
-                None,
-            ),
+            _ if is_blocked => (blocked.map(|reason| tr!("It was blocked: {reason}")), None),
             (Some(Unaccepted::Everything), _) => {
-                let problem = "It starts after you agree to what it can do.".to_owned();
-                (Some(problem), Some("Review"))
+                let problem = tr!("It starts after you agree to what it can do.").to_string();
+                (Some(problem), Some(tr!("Review")))
             }
             (Some(Unaccepted::More(permissions)), _) => {
-                let problem = format!(
-                    "It waits, because it now also asks for:{}",
-                    list(permissions)
+                let problem = tr!(
+                    "It waits, because it now also asks for:{permissions}",
+                    permissions = list(permissions)
                 );
-                (Some(problem), Some("Review"))
+                (Some(problem), Some(tr!("Review")))
             }
             (None, Some(PluginState::Failed(reason))) => {
-                (Some(format!("It stopped: {reason}")), Some("Start Again"))
+                (Some(tr!("It stopped: {reason}")), Some(tr!("Start Again")))
             }
             (None, _) => (None, None),
         };
@@ -222,10 +228,10 @@ impl PluginsPage {
                 }
             }
         });
-        let mut about = format!("Version {}", manifest.version);
+        let mut about = tr!("Version {version}", version = manifest.version);
         let author = manifest.author.split('<').next().unwrap_or_default().trim();
         if !author.is_empty() {
-            about = format!("{about} by {author}");
+            about = tr!("{about} by {author}");
         }
         let row = SettingsRow::new(row_id(&id), manifest.name.clone())
             .icon(IconName::Puzzle)
@@ -255,17 +261,23 @@ impl PluginsPage {
         let rows: Vec<_> = rows.chain(broken).collect();
         let look_again = {
             let plugins = plugins.clone();
-            Button::new("look-again", "Look Again")
+            Button::new("look-again", tr!("Look Again"))
                 .variant(ButtonVariant::Secondary)
                 .on_click(move |_, _, cx| plugins.update(cx, Plugins::look_for_plugins))
         };
-        let count = match rows.len() {
-            0 => "This vault has no plugins".to_owned(),
-            1 => "1 plugin in this vault".to_owned(),
-            count => format!("{count} plugins in this vault"),
+        let count = rows.len();
+        let count = match count {
+            0 => tr!("This vault has no plugins").to_string(),
+            _ => tr!(
+                count,
+                one: "{count} plugin in this vault",
+                other: "{count} plugins in this vault",
+            ),
         };
         let folders = SettingsRow::new("plugins.folders", count)
-            .description("Pitaya looks in the folders .pitaya/plugins and .obsidian/plugins.")
+            .description(tr!(
+                "Pitaya looks in the folders .pitaya/plugins and .obsidian/plugins."
+            ))
             .child(look_again);
         section.children(rows).child(folders)
     }
@@ -280,7 +292,7 @@ impl Render for PluginsPage {
             .child(Self::restricted_mode(cx))
             .child(self.installed(cx))
             .when(has_command(OPEN_MARKETPLACE, cx), |page| {
-                let open = Button::new("open-marketplace", "Open Marketplace")
+                let open = Button::new("open-marketplace", tr!("Open Marketplace"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(|_, _, cx| run_command(OPEN_MARKETPLACE, cx));
                 page.child(div().flex().child(open))

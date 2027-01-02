@@ -91,15 +91,19 @@ pub fn follow(updates: Updates, cx: &mut App) -> Result<(), IdTaken> {
         cx.new(|cx| UpdatesPage::new(Shows::All, window, cx))
     });
     let entries = |_: &App| {
-        vec![Entry {
-            id: STATUS_ROW.into(),
-            section: SECTION.into(),
-            label: tr!("Check for updates").into(),
-            description: tr!("Looks for a new version of Pitaya.").into(),
-            keywords: ["version", "release", "what's new", "changelog", "restart"]
-                .map(Into::into)
-                .into(),
-        }]
+        vec![Entry::new(
+            STATUS_ROW,
+            SECTION,
+            tr!("Check for updates"),
+            Some(tr!("Looks for a new version of Pitaya.")),
+            &[
+                tr!("version"),
+                tr!("release"),
+                tr!("what's new"),
+                tr!("changelog"),
+                tr!("restart"),
+            ],
+        )]
     };
     SettingsPages::register([page.entries(entries).without_vault()], cx);
     let section = Field::CheckForUpdates.info().section;
@@ -120,15 +124,13 @@ pub fn follow(updates: Updates, cx: &mut App) -> Result<(), IdTaken> {
 /// it stays as it is.
 pub fn say_unavailable(cx: &mut App) {
     let entries = |_: &App| {
-        vec![Entry {
-            id: STATUS_ROW.into(),
-            section: SECTION.into(),
-            label: tr!("Version").into(),
-            description: unavailable::REASON.into(),
-            keywords: ["update", "release", "check for updates"]
-                .map(Into::into)
-                .into(),
-        }]
+        vec![Entry::new(
+            STATUS_ROW,
+            SECTION,
+            tr!("Version"),
+            Some(unavailable::REASON),
+            &[tr!("update"), tr!("release"), tr!("check for updates")],
+        )]
     };
     let page = SettingsPage::new(PAGE, SECTION, IconName::History, |_, cx| {
         cx.new(|_| Unavailable { is_page: true })

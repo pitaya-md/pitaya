@@ -1,6 +1,7 @@
 //! Tells a person what became of restricted folders and notes that traded names with open ones.
 
 use gpui::{App, AsyncApp, Context, Entity, EventEmitter, SharedString, WeakEntity, Window};
+use language::tr;
 use rustc_hash::FxHashSet;
 use sync::{PathRule, wire::VaultOverview};
 use sync_client::VaultFiles;
@@ -100,7 +101,7 @@ fn show_closed(
     sync: &Entity<VaultSync>,
     cx: &mut Context<Workspace>,
 ) {
-    let title = format!("“{}” is restricted now", name(&closed.path));
+    let title = tr!("“{name}” is restricted now", name = name(&closed.path));
     let toast = Toast::new(ToastKind::Error, title);
     let toast = match closed.reopen.clone() {
         Some(rule) => {
@@ -109,24 +110,24 @@ fn show_closed(
             let reopening = Reopening::new(rule.clone(), overview, workspace.vault().read(cx));
             let (sync, workspace) = (sync.downgrade(), cx.weak_entity());
             let reason = if rule.path == closed.path {
-                "It has the name that a restricted folder had before.".to_owned()
+                tr!("It has the name that a restricted folder had before.").to_string()
             } else {
-                format!("It traded names with “{folder}”, so both are restricted.")
+                tr!("It traded names with “{folder}”, so both are restricted.")
             };
             toast
-                .description(format!(
+                .description(tr!(
                     "{reason} The notes in “{folder}” go to Deleted Notes on the computers of \
                      everyone without access. They come back when you open the folder."
                 ))
-                .action(format!("Open “{folder}”…"), move |window, cx| {
+                .action(tr!("Open “{folder}”…"), move |window, cx| {
                     let (sync, workspace) = (sync.clone(), workspace.clone());
                     reopen(reopening.clone(), sync, workspace, window, cx);
                 })
         }
-        None => toast.description(
+        None => toast.description(tr!(
             "It traded places with something restricted, and its text stays with the people who \
-             had access. You can change that under Access.",
-        ),
+             had access. You can change that under Access."
+        )),
     };
     workspace.show_toast(toast, cx);
 }
@@ -145,21 +146,22 @@ fn reopen(
     let Ok(arrivals) = arrivals else {
         return;
     };
-    let mut message = format!(
+    let mut message = tr!(
         "Everyone who could read these notes before gets them back. They can also read the \
          earlier versions of notes that were deleted in “{folder}” while it was restricted."
     );
     if arrivals > 0 {
-        let files = match arrivals {
-            1 => "1 file that was".to_owned(),
-            _ => format!("{arrivals} files that were"),
-        };
-        message = format!("This also opens {files} not there when the notice came. {message}");
+        let opens = tr!(
+            arrivals,
+            one: "This also opens {arrivals} file that was not there when the notice came.",
+            other: "This also opens {arrivals} files that were not there when the notice came.",
+        );
+        message = format!("{opens} {message}");
     }
     let answer = confirm(
-        format!("Open “{folder}” again?"),
+        tr!("Open “{folder}” again?"),
         message,
-        "Open Folder",
+        tr!("Open Folder"),
         window,
         cx,
     );
@@ -187,13 +189,14 @@ fn reopen(
         match changed.await {
             Ok(true) => {}
             Ok(false) => {
-                let title = format!("“{folder}” was not opened");
-                let reason = "Its access changed after the notice. Choose who can open it under \
-                              Access.";
+                let title = tr!("“{folder}” was not opened");
+                let reason = tr!(
+                    "Its access changed after the notice. Choose who can open it under Access."
+                );
                 show_problem(title, reason.into(), &workspace, cx);
             }
             Err(problem) => {
-                let title = format!("“{folder}” is still restricted");
+                let title = tr!("“{folder}” is still restricted");
                 show_problem(title, problem, &workspace, cx);
             }
         }
@@ -217,18 +220,19 @@ fn show_problem(
 
 fn show_held(held: &[Held], workspace: &Workspace, cx: &mut Context<Workspace>) {
     let [first] = held else {
-        let toast = Toast::new(ToastKind::Error, "Some new names did not sync").description(
-            "Restricted notes traded names with others, and more people would read them. Ask \
-             someone who manages the vault to restrict the new places, or undo the change.",
-        );
+        let toast =
+            Toast::new(ToastKind::Error, tr!("Some new names did not sync")).description(tr!(
+                "Restricted notes traded names with others, and more people would read them. Ask \
+                 someone who manages the vault to restrict the new places, or undo the change."
+            ));
         workspace.show_toast(toast, cx);
         return;
     };
     let (from, to) = (name(&first.from).to_owned(), name(&first.to).to_owned());
-    let title = format!("“{from}” and “{to}” traded names");
-    let toast = Toast::new(ToastKind::Error, title).description(format!(
-        "More people would read what was restricted, so this did not sync. Ask someone who manages \
-         the vault to restrict “{to}”, or undo the change."
+    let title = tr!("“{from}” and “{to}” traded names");
+    let toast = Toast::new(ToastKind::Error, title).description(tr!(
+        "More people would read what was restricted, so this did not sync. Ask someone who \
+         manages the vault to restrict “{to}”, or undo the change."
     ));
     let paths = VaultPath::parse(first.from.trim_end_matches('/'))
         .ok()
@@ -237,12 +241,12 @@ fn show_held(held: &[Held], workspace: &Workspace, cx: &mut Context<Workspace>) 
     let toast = match paths {
         Some((one, other)) => {
             let (vault, workspace) = (workspace.vault().downgrade(), cx.weak_entity());
-            toast.action("Undo", move |_, cx| {
+            toast.action(tr!("Undo"), move |_, cx| {
                 let (vault, workspace) = (vault.clone(), workspace.clone());
                 let paths = (one.clone(), other.clone());
                 cx.spawn(async move |cx| {
                     if let Err(problem) = trade_back(paths, vault, cx).await {
-                        let title = "The names are not as they were".to_owned();
+                        let title = tr!("The names are not as they were").to_string();
                         show_problem(title, problem.to_string().into(), &workspace, cx);
                     }
                 })

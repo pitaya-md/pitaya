@@ -22,6 +22,7 @@ async-channel.workspace = true
 gpui.workspace = true
 history_ui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 onboarding.workspace = true
 parking_lot.workspace = true
@@ -46,6 +47,7 @@ rustix = { workspace = true, features = ["system"] }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 sync_test_server.workspace = true
 tempfile.workspace = true

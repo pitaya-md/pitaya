@@ -1,0 +1,16 @@
+{
+	"Copy Text": "Copiar texto",
+	"No live editing": "Sem edição ao vivo",
+	"Others changed it while you were not connected. Your text is in the history.": "Outras pessoas mudaram a nota enquanto você estava sem conexão. O seu texto está no histórico.",
+	"Others changed the note, and its history could not be written.": "Outras pessoas mudaram a nota, e não foi possível escrever no histórico dela.",
+	"Reconnecting…": "Reconectando…",
+	"Show History": "Mostrar histórico",
+	"What you write goes to the others when the connection is back.": "O que você escrever chega às outras pessoas quando a conexão voltar.",
+	"You do not see others write in this note. It syncs as usual.": "Você não vê outras pessoas escrevendo nesta nota. Ela sincroniza como sempre.",
+	"You have too many notes open for live editing. Close one of them to see others write here. Until then, this note syncs as usual.": "Você tem notas demais abertas para edição ao vivo. Feche uma delas para ver outras pessoas escrevendo aqui. Até lá, esta nota sincroniza como sempre.",
+	"Your text of “{note}” is not saved": "O seu texto de “{note}” não foi salvo",
+	"{name} (can view)": "{name} (pode ver)",
+	"{name} is in this note": "{name} está nesta nota",
+	"{name} left this note": "{name} saiu desta nota",
+	"“{note}” has another version": "“{note}” tem outra versão"
+}

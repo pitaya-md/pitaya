@@ -328,7 +328,7 @@ impl ShareTemplateView {
         let answer = confirm(
             tr!("Stop sharing this template?"),
             tr!("Nobody else can get it any more. Copies that people made and notes from it stay."),
-            tr!("Stop Sharing").as_str(),
+            tr!("Stop Sharing"),
             window,
             cx,
         );

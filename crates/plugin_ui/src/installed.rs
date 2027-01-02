@@ -4,6 +4,7 @@ use std::{collections::HashSet, mem, rc::Rc};
 
 use futures::{FutureExt, future::Shared};
 use gpui::{App, AppContext, Context, Global, Task};
+use language::tr;
 use plugin_host::{Permissions, PluginId, PluginKind};
 use plugin_vault::{BrokenPlugin, Found, InstalledPlugin, Switch, Switches, Unaccepted};
 use settings_ui::DeviceConfig;
@@ -124,9 +125,9 @@ impl Plugins {
                 this.follow_switches(cx);
                 let waiting = this.waiting(cx);
                 if waiting.iter().any(|name| !waited.contains(name)) {
-                    let text = format!(
-                        "Waiting for your permission in Settings, Plugins: {}",
-                        waiting.join(", ")
+                    let text = tr!(
+                        "Waiting for your permission in Settings, Plugins: {waiting}",
+                        waiting = waiting.join(", ")
                     );
                     this.show_toast(Toast::new(ToastKind::Info, text), cx);
                 }
@@ -146,7 +147,7 @@ impl Plugins {
         for broken in new {
             let name = broken.folder.name();
             if are_allowed(cx) && switches.is_on(name) {
-                let title = format!("{name} does not run");
+                let title = tr!("{name} does not run");
                 let toast = Toast::new(ToastKind::Error, title).description(broken.reason.clone());
                 self.show_toast(toast, cx);
             }
@@ -193,7 +194,10 @@ impl Plugins {
         if self.workspace.is_none() || !self.installed.told_blocked.insert(id) {
             return;
         }
-        let title = format!("{} was blocked and does not run", plugin.manifest.name);
+        let title = tr!(
+            "{name} was blocked and does not run",
+            name = plugin.manifest.name
+        );
         self.show_toast(Toast::new(ToastKind::Error, title).description(reason), cx);
     }
 
@@ -223,7 +227,7 @@ impl Plugins {
                 match package {
                     Ok(package) => this.start(package, cx),
                     Err(error) => {
-                        let text = format!("{name} did not start: {error}");
+                        let text = tr!("{name} did not start: {error}");
                         this.show_toast(Toast::new(ToastKind::Error, text), cx);
                     }
                 }
@@ -280,7 +284,7 @@ impl Plugins {
             let saved = cx.background_spawn(async move { switch.save(&vault) });
             if let Err(error) = saved.await {
                 this.update(cx, |this, cx| {
-                    let text = format!("The vault did not keep which plugins are on: {error}");
+                    let text = tr!("The vault did not keep which plugins are on: {error}");
                     this.show_toast(Toast::new(ToastKind::Error, text), cx);
                 })
                 .ok();

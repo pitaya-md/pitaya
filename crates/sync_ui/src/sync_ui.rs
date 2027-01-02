@@ -44,6 +44,7 @@ use std::fmt::Display;
 
 use gpui::{App, SharedString};
 use history_ui::RemoteHistory;
+use language::tr;
 use settings_ui::open_settings;
 use sync::{TeamId, wire::Member};
 use ui::IconName;
@@ -68,6 +69,8 @@ pub use sync_engine::{UnknownAccess, follow_known_access};
 pub use tree_row::TreeRow;
 pub use vault_sync::{ReachAsked, RemoteChoice, Summary, TextSetAside, VaultSync, sharing_problem};
 
+language::translations!();
+
 /// Adds sync to every vault that opens. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     if !cx.has_global::<SyncServices>() {
@@ -85,24 +88,28 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     excluded::register(cx)?;
     status_item::register(cx)?;
     let commands = [
-        Command::in_workspace("sync.now", "Sync Now", |workspace, _, cx| {
+        Command::in_workspace("sync.now", tr!("Sync Now"), |workspace, _, cx| {
             VaultSync::of(workspace.vault(), cx).update(cx, VaultSync::sync_now);
         })
         .icon(IconName::Reload),
-        Command::in_workspace("sync.pause", "Pause or Resume Sync", |workspace, _, cx| {
-            VaultSync::of(workspace.vault(), cx).update(cx, VaultSync::toggle_paused);
-        }),
+        Command::in_workspace(
+            "sync.pause",
+            tr!("Pause or Resume Sync"),
+            |workspace, _, cx| {
+                VaultSync::of(workspace.vault(), cx).update(cx, VaultSync::toggle_paused);
+            },
+        ),
         Command::in_workspace(
             "sync.conflicts",
-            "Resolve Sync Conflicts…",
+            tr!("Resolve Sync Conflicts…"),
             |workspace, window, cx| ConflictView::open(None, workspace, window, cx),
         ),
-        Command::in_workspace("sync.log", "Sync Log…", LogView::open),
-        Command::in_workspace("sync.settings", "Open Sync Settings", |_, _, cx| {
+        Command::in_workspace("sync.log", tr!("Sync Log…"), LogView::open),
+        Command::in_workspace("sync.settings", tr!("Open Sync Settings"), |_, _, cx| {
             open_settings(Some(page::PAGE), cx);
         }),
     ];
-    Commands::register("Sync", commands, cx)
+    Commands::register(tr!("Sync"), commands, cx)
 }
 
 /// The page of a team in the settings.

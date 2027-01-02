@@ -1,0 +1,20 @@
+{
+	"Delete vault files": "Apagar arquivos do cofre",
+	"Open links in other apps": "Abrir links em outros apps",
+	"Open workspace tabs": "Abrir abas",
+	"Read active editor": "Ler o editor ativo",
+	"Read active theme": "Ler o tema ativo",
+	"Read bookmarks": "Ler as notas fixadas",
+	"Read vault files": "Ler os arquivos do cofre",
+	"Run its own code in the background": "Rodar código próprio em segundo plano",
+	"See which other plugins are on": "Ver quais outros plugins estão ligados",
+	"Send notifications": "Enviar notificações",
+	"Store plugin data": "Guardar dados do plugin",
+	"Store secrets of its own": "Guardar segredos próprios",
+	"Update bookmarks": "Mudar as notas fixadas",
+	"Use the clipboard": "Usar a área de transferência",
+	"Use the network": "Usar a rede",
+	"Watch vault changes": "Acompanhar as mudanças do cofre",
+	"Write editor content": "Escrever no editor",
+	"Write vault files": "Escrever nos arquivos do cofre"
+}
