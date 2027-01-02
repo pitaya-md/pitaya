@@ -12,6 +12,7 @@ use gpui::{
     App, AppContext, AsyncApp, AsyncWindowContext, Context, Entity, EntityId, Global, Task,
     WeakEntity, Window,
 };
+use language::{Text, tr};
 use live_index::{LiveIndex, LiveIndexEvent, title};
 use note_edit::{MOST_TRIES, Progress, save_open_notes};
 use notes_index::{Moves, RenameError, RenamePlan, RenameReport, interrupted_moves};
@@ -21,6 +22,8 @@ use workspace::{Command, Commands, FileMover, HeldError, IdTaken, MenuName, Open
 
 use report::Undo;
 pub use report::{LeftLink, RenameReportView};
+
+language::translations!();
 
 /// Has every rename in the app keep links right. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
@@ -49,10 +52,10 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         .detach();
     })
     .detach();
-    let undo = Command::in_workspace("file.undo-rename", "Undo Rename", |_, window, cx| {
+    let undo = Command::in_workspace("file.undo-rename", tr!("Undo Rename"), |_, window, cx| {
         undo(window, cx);
     });
-    Commands::register("File", [undo.menu(MenuName::File, 4)], cx)
+    Commands::register(tr!("File"), [undo.menu(MenuName::File, 4)], cx)
 }
 
 #[derive(Default)]
@@ -164,8 +167,8 @@ impl Rename {
     fn start(self, window: &mut Window, cx: &mut Context<Workspace>) -> Task<bool> {
         if std::mem::replace(&mut cx.default_global::<Renames>().is_running, true) {
             cx.defer_in(window, |workspace, _, cx| {
-                let reason = "another rename is not finished yet";
-                workspace.report("The file was not renamed", &reason, cx);
+                let reason = tr!("another rename is not finished yet");
+                workspace.report(tr!("The file was not renamed").as_str(), &reason, cx);
             });
             return Task::ready(false);
         }
@@ -183,11 +186,13 @@ impl Rename {
             AsyncApp::update(cx, finish);
             result.unwrap_or_else(|error| {
                 let failure = match self.is_move() {
-                    true => "The file was not moved",
-                    false => "The file was not renamed",
+                    true => tr!("The file was not moved"),
+                    false => tr!("The file was not renamed"),
                 };
                 workspace
-                    .update(cx, |workspace, cx| workspace.report(failure, &error, cx))
+                    .update(cx, |workspace, cx| {
+                        workspace.report(failure.as_str(), &error, cx)
+                    })
                     .ok();
                 false
             })
@@ -196,7 +201,7 @@ impl Rename {
 
     /// Says whether the file moved.
     async fn run(&self, workspace: &Handle, cx: &mut AsyncWindowContext) -> Result<bool> {
-        let progress = Progress::open("Looking for links…", workspace, cx)?;
+        let progress = Progress::open(tr!("Looking for links…").as_str(), workspace, cx)?;
         let plan = self.plan(workspace, cx).await;
         let is_cancelled = progress.close(cx);
         if is_cancelled {
@@ -266,7 +271,7 @@ impl Rename {
         cx: &mut AsyncWindowContext,
     ) -> Result<RenameReport> {
         let edits = plan.edits();
-        let progress = Progress::open("Updating links…", workspace, cx)?;
+        let progress = Progress::open(tr!("Updating links…").as_str(), workspace, cx)?;
         let on_progress = progress.steps(edits.len(), cx);
         let others = edits.iter().map(|edit| edit.path());
         let others = others.filter(|path| !path.is_within(&self.to)).cloned();
@@ -310,10 +315,10 @@ impl Rename {
         self.from.parent() != self.to.parent()
     }
 
-    fn only(&self) -> &'static str {
+    fn only(&self) -> Text {
         match self.is_move() {
-            true => "Move Only",
-            false => "Rename Only",
+            true => tr!("Move Only"),
+            false => tr!("Rename Only"),
         }
     }
 
@@ -321,41 +326,50 @@ impl Rename {
     fn outcome(&self) -> String {
         let name = title(&self.from);
         if !self.is_move() {
-            return format!("“{name}” is now “{}”", title(&self.to));
+            return tr!("“{name}” is now “{to}”", to = title(&self.to));
         }
         let folder = self.to.parent().filter(|folder| !folder.is_root());
         match folder {
-            Some(folder) => format!("“{name}” is now in “{}”", folder.name()),
-            None => format!("“{name}” is now at the top of the vault"),
+            Some(folder) => tr!("“{name}” is now in “{folder}”", folder = folder.name()),
+            None => tr!("“{name}” is now at the top of the vault"),
         }
     }
 
     async fn ask(&self, plan: &RenamePlan, cx: &mut AsyncWindowContext) -> Result<Answer> {
         let name = title(&self.from);
-        let unwritable = match plan.unwritable().len() {
+        let broken = match plan.unwritable().len() {
             0 => String::new(),
-            1 => "One link cannot be written for the new name and will lead nowhere.".to_owned(),
+            1 => tr!("One link cannot be written for the new name and will lead nowhere.")
+                .to_string(),
             count => {
-                format!("{count} links cannot be written for the new name and will lead nowhere.")
+                tr!("{count} links cannot be written for the new name and will lead nowhere.")
             }
         };
         let (alert, answers) = match plan.edits().len() {
             0 => (
                 Alert {
-                    title: format!("Links to “{name}” will break").into(),
-                    message: unwritable.into(),
-                    buttons: buttons(&[self.only(), "Cancel"]),
+                    title: tr!("Links to “{name}” will break").into(),
+                    message: broken.into(),
+                    buttons: buttons(&[self.only(), tr!("Cancel")]),
                 },
                 [Answer::KeepLinks, Answer::Cancel, Answer::Cancel],
             ),
             count => (
                 Alert {
-                    title: format!("Update links in {}?", notes(count)).into(),
-                    message: format!("They will still lead to the right note. {unwritable}")
-                        .trim_end()
-                        .to_owned()
-                        .into(),
-                    buttons: buttons(&["Update Links", self.only(), "Cancel"]),
+                    title: tr!(
+                        count,
+                        one: "Update links in {count} note?",
+                        other: "Update links in {count} notes?"
+                    )
+                    .into(),
+                    message: format!(
+                        "{} {broken}",
+                        tr!("They will still lead to the right note.")
+                    )
+                    .trim_end()
+                    .to_owned()
+                    .into(),
+                    buttons: buttons(&[tr!("Update Links"), self.only(), tr!("Cancel")]),
                 },
                 [Answer::UpdateLinks, Answer::KeepLinks, Answer::Cancel],
             ),
@@ -370,9 +384,9 @@ impl Rename {
     ) -> Result<Answer> {
         let name = title(&self.from);
         let alert = Alert {
-            title: format!("The links to “{name}” cannot be updated now").into(),
+            title: tr!("The links to “{name}” cannot be updated now").into(),
             message: format!("{error}.").into(),
-            buttons: buttons(&[self.only(), "Cancel"]),
+            buttons: buttons(&[self.only(), tr!("Cancel")]),
         };
         let answers = [Answer::KeepLinks, Answer::Cancel, Answer::Cancel];
         answer(&alert, answers, cx).await
@@ -399,13 +413,24 @@ impl Rename {
         if !left.is_empty() {
             let handle = cx.weak_entity();
             let view = cx.new(|cx| RenameReportView::new(self.outcome(), left, undo, handle, cx));
-            workspace.open_modal(ModalKind::Dialog, "Links that were left", view, window, cx);
+            workspace.open_modal(
+                ModalKind::Dialog,
+                tr!("Links that were left"),
+                view,
+                window,
+                cx,
+            );
             return;
         }
-        let updated = format!("Links in {} are updated", notes(report.updated.len()));
+        let updated = report.updated.len();
+        let updated = tr!(
+            updated,
+            one: "Links in {updated} note are updated",
+            other: "Links in {updated} notes are updated"
+        );
         let toast = Toast::new(ToastKind::Success, self.outcome()).description(updated);
         let toast = match undo {
-            Some(undo) => toast.action("Undo", move |window, cx| undo(window, cx)),
+            Some(undo) => toast.action(tr!("Undo"), move |window, cx| undo(window, cx)),
             None => toast,
         };
         workspace.show_toast(toast, cx);
@@ -427,15 +452,8 @@ fn is_unsaved(error: &anyhow::Error) -> bool {
     )
 }
 
-fn notes(count: usize) -> String {
-    match count {
-        1 => "1 note".to_owned(),
-        count => format!("{count} notes"),
-    }
-}
-
 /// The first one is for `enter` and the last one for `escape`.
-fn buttons(labels: &[&'static str]) -> Vec<AlertButton> {
+fn buttons(labels: &[Text]) -> Vec<AlertButton> {
     let last = labels.len() - 1;
     let buttons = labels.iter().enumerate().map(|(index, label)| AlertButton {
         label: (*label).into(),
@@ -465,12 +483,18 @@ fn show_resumed(
     cx: &mut Context<Workspace>,
 ) {
     let left = report::left_links(report);
-    let outcome = "A rename that was interrupted is finished";
+    let outcome = tr!("A rename that was interrupted is finished");
     if left.is_empty() {
         workspace.show_toast(Toast::new(ToastKind::Success, outcome), cx);
         return;
     }
     let handle = cx.weak_entity();
-    let view = cx.new(|cx| RenameReportView::new(outcome.to_owned(), left, None, handle, cx));
-    workspace.open_modal(ModalKind::Dialog, "Links that were left", view, window, cx);
+    let view = cx.new(|cx| RenameReportView::new(outcome.to_string(), left, None, handle, cx));
+    workspace.open_modal(
+        ModalKind::Dialog,
+        tr!("Links that were left"),
+        view,
+        window,
+        cx,
+    );
 }

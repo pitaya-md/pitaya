@@ -4,6 +4,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div,
 };
 use jiff::Zoned;
+use language::{Text, tr};
 use settings_ui::{ChoiceCard, DialogHeader};
 use templates::{Library, NewTemplate, Template, TemplateError};
 use ui::{Button, ButtonVariant, Label, LabelSize, TextField, TextFieldEvent, Tone, rems_from_px};
@@ -51,11 +52,13 @@ impl NewTemplateDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let field = cx.new(|cx| {
-            TextField::new("Template name", window, cx).placeholder("Name of the template")
+            TextField::new(tr!("Template name"), window, cx)
+                .placeholder(tr!("Name of the template"))
         });
         field.update(cx, |field, cx| field.set_text(name, cx));
-        let folder =
-            cx.new(|cx| TextField::new("Folder", window, cx).placeholder("The vault folder"));
+        let folder = cx.new(|cx| {
+            TextField::new(tr!("Folder"), window, cx).placeholder(tr!("The vault folder"))
+        });
         let subscriptions = [&field, &folder].map(|field| {
             cx.subscribe_in(field, window, |this, _, event, window, cx| match event {
                 TextFieldEvent::Submitted => this.submit(window, cx),
@@ -113,7 +116,7 @@ impl NewTemplateDialog {
                         move |library: &Library| create(name, folder, note, copied, library);
                     then(
                         with_library(workspace, create, cx),
-                        "The template was not made",
+                        tr!("The template was not made"),
                         window,
                         cx,
                         |template, workspace, window, cx| {
@@ -136,7 +139,7 @@ impl NewTemplateDialog {
         start: Start,
         id: &'static str,
         title: impl Into<SharedString>,
-        description: &'static str,
+        description: Text,
         cx: &Context<Self>,
     ) -> ChoiceCard {
         let this = cx.weak_entity();
@@ -192,41 +195,41 @@ impl Render for NewTemplateDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let is_complete = !self.name.read(cx).text(cx).trim().is_empty();
         let this = cx.weak_entity();
-        let header = DialogHeader::new("New Template", move |_, cx| {
+        let header = DialogHeader::new(tr!("New Template"), move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
-        let create = Button::new("confirm", "Create Template")
+        let create = Button::new("confirm", tr!("Create Template"))
             .disabled(!is_complete)
             .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx)));
         let note = self.note.as_ref().map(|note| {
             self.choice(
                 Start::Note,
                 "start-note",
-                format!("This note: {}", note.name),
-                "Keeps the headings and the properties. The text you wrote stays out.",
+                tr!("This note: {name}", name = note.name),
+                tr!("Keeps the headings and the properties. The text you wrote stays out."),
                 cx,
             )
         });
         let blank = self.choice(
             Start::Blank,
             "start-blank",
-            "A blank page",
-            "Only the title and nothing else.",
+            tr!("A blank page"),
+            tr!("Only the title and nothing else."),
             cx,
         );
         let copied = self.copied.as_ref().map(|copied| {
             self.choice(
                 Start::Copy,
                 "start-copy",
-                format!("A copy of {}", copied.name),
-                "Duplicates a template you have, for you to change.",
+                tr!("A copy of {name}", name = copied.name),
+                tr!("Duplicates a template you have, for you to change."),
                 cx,
             )
         });
-        let small = |text: &'static str| {
+        let small = |text: Text| {
             Label::new(text)
                 .size(LabelSize::Small)
                 .tone(Tone::Secondary)
@@ -248,7 +251,7 @@ impl Render for NewTemplateDialog {
                     .flex()
                     .flex_col()
                     .gap(rems_from_px(8.))
-                    .child(small("Start from"))
+                    .child(small(tr!("Start from")))
                     .children(note)
                     .child(blank)
                     .children(copied),
@@ -259,7 +262,7 @@ impl Render for NewTemplateDialog {
                     .items_center()
                     .justify_between()
                     .gap(rems_from_px(16.))
-                    .child(Label::new("Notes go to"))
+                    .child(Label::new(tr!("Notes go to")))
                     .child(div().w(rems_from_px(220.)).child(self.folder.clone())),
             )
             .child(
@@ -271,7 +274,7 @@ impl Render for NewTemplateDialog {
                     .child(
                         div()
                             .flex_1()
-                            .child(small("You can change all of it later.")),
+                            .child(small(tr!("You can change all of it later."))),
                     )
                     .child(cancel)
                     .child(create),

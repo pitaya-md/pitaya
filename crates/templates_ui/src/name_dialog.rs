@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div,
 };
+use language::{Text, tr};
 use ui::{Button, ButtonVariant, Label, LabelSize, TextField, TextFieldEvent, Tone, rems_from_px};
 
 const WIDTH: f32 = 380.;
@@ -39,8 +40,9 @@ impl NameDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let placeholder = placeholder.into();
-        let name = cx.new(|cx| TextField::new("Name", window, cx).placeholder(placeholder));
-        let folder = cx.new(|cx| TextField::new("Folder", window, cx).placeholder("Vault folder"));
+        let name = cx.new(|cx| TextField::new(tr!("Name"), window, cx).placeholder(placeholder));
+        let folder =
+            cx.new(|cx| TextField::new(tr!("Folder"), window, cx).placeholder(tr!("Vault folder")));
         let subscriptions = [&name, &folder].map(|field| {
             cx.subscribe_in(field, window, |this, _, event, window, cx| match event {
                 TextFieldEvent::Submitted => this.submit(window, cx),
@@ -109,7 +111,7 @@ impl Focusable for NameDialog {
     }
 }
 
-fn labelled(label: &'static str, field: Entity<TextField>) -> impl IntoElement {
+fn labelled(label: Text, field: Entity<TextField>) -> impl IntoElement {
     let label = Label::new(label).size(LabelSize::Small).tone(Tone::Muted);
     div()
         .flex()
@@ -121,7 +123,7 @@ fn labelled(label: &'static str, field: Entity<TextField>) -> impl IntoElement {
 
 impl Render for NameDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let confirm = Button::new("confirm", self.confirm.clone())
@@ -129,7 +131,7 @@ impl Render for NameDialog {
             .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx)));
         let folder = self
             .has_folder
-            .then(|| labelled("Folder", self.folder.clone()));
+            .then(|| labelled(tr!("Folder"), self.folder.clone()));
         let buttons = div().flex().justify_end().gap(rems_from_px(8.));
         div()
             .w(rems_from_px(WIDTH))
@@ -139,7 +141,7 @@ impl Render for NameDialog {
             .flex_col()
             .gap(rems_from_px(14.))
             .child(Label::new(self.heading.clone()).size(LabelSize::Large))
-            .child(labelled("Name", self.name.clone()))
+            .child(labelled(tr!("Name"), self.name.clone()))
             .children(folder)
             .child(buttons.child(cancel).child(confirm))
     }

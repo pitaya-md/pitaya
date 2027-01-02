@@ -18,6 +18,8 @@ pub use board::DrawingBoard;
 pub use view::{DiagramView, State};
 pub use viewer::DiagramViewer;
 
+language::translations!();
+
 /// Adds the pictures to notes, the board that changes drawings, and the tab of a diagram. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     board::init(cx)?;

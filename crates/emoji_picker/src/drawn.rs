@@ -1,5 +1,6 @@
 use emoji::{Emoji, Version};
 use gpui::{App, Global, Window};
+use language::tr;
 use ui::IconName;
 
 /// The newest version of emoji that the fonts here can draw.
@@ -41,4 +42,20 @@ pub(crate) fn icon(title: &str) -> IconName {
         "Flags" => IconName::Flag,
         _ => IconName::FaceSmile,
     }
+}
+
+pub(crate) fn title_name(title: &'static str) -> &'static str {
+    let name = match title {
+        "Recently Used" => tr!("Recently Used"),
+        "Smileys & People" => tr!("Smileys & People"),
+        "Animals & Nature" => tr!("Animals & Nature"),
+        "Food & Drink" => tr!("Food & Drink"),
+        "Travel & Places" => tr!("Travel & Places"),
+        "Activities" => tr!("Activities"),
+        "Objects" => tr!("Objects"),
+        "Symbols" => tr!("Symbols"),
+        "Flags" => tr!("Flags"),
+        _ => return title,
+    };
+    name.as_str()
 }

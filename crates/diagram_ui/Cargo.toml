@@ -17,6 +17,7 @@ drawing.workspace = true
 editor.workspace = true
 gpui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 large_stack.workspace = true
 log.workspace = true
 markdown.workspace = true
@@ -33,4 +34,5 @@ workspace.workspace = true
 [dev-dependencies]
 css.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 test_window.workspace = true

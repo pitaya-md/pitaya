@@ -1,3 +1,5 @@
+use language::{Text, tr};
+
 use crate::render::{
     BUILT_IN, Context, Filter, ISO_DATE, is_name, placeholders, render_value, split_outside_syntax,
 };
@@ -5,7 +7,7 @@ use crate::render::{
 /// The part of the menu of values that an entry belongs to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ValueGroup {
-    pub label: &'static str,
+    pub label: Text,
     pub options: Vec<ValueOption>,
 }
 
@@ -26,20 +28,20 @@ pub enum Segment<'a> {
     Value(String),
 }
 
-const DATES: &str = "Dates";
-const NEW_NOTE: &str = "The new note";
-const VAULT: &str = "Vault";
-const CUSTOM: &str = "Custom";
+const DATES: Text = tr!("Dates");
+const NEW_NOTE: Text = tr!("The new note");
+const VAULT: Text = tr!("Vault");
+const CUSTOM: Text = tr!("Custom");
 
 /// The values in the menu: the group, the expression and the label.
-const MENU: [(&str, &str, &str); 7] = [
-    (DATES, "date.today", "Today"),
-    (DATES, "date.week", "Week number"),
-    (DATES, "date.year", "Year"),
-    (DATES, "now | date(\"HH:mm\")", "Time now"),
-    (NEW_NOTE, "note.title", "Note name"),
-    (NEW_NOTE, "note.folder", "Folder"),
-    (VAULT, "vault.name", "Vault name"),
+const MENU: [(Text, &str, Text); 7] = [
+    (DATES, "date.today", tr!("Today")),
+    (DATES, "date.week", tr!("Week number")),
+    (DATES, "date.year", tr!("Year")),
+    (DATES, "now | date(\"HH:mm\")", tr!("Time now")),
+    (NEW_NOTE, "note.title", tr!("Note name")),
+    (NEW_NOTE, "note.folder", tr!("Folder")),
+    (VAULT, "vault.name", tr!("Vault name")),
 ];
 
 /// One blank between words and around `|`.
@@ -59,16 +61,16 @@ pub fn value_label(expression: &str) -> String {
     let entry = MENU.iter().find(|(_, other, _)| *other == expression);
     let label = entry.map(|(_, _, label)| *label).or_else(|| {
         Some(match expression.as_str() {
-            "now" => "Now",
-            "date.month" => "Month",
-            "date.day" => "Day",
-            "note.fileName" => "File name",
-            "vault.path" => "Vault path",
-            "template.name" => "Template name",
+            "now" => tr!("Now"),
+            "date.month" => tr!("Month"),
+            "date.day" => tr!("Day"),
+            "note.fileName" => tr!("File name"),
+            "vault.path" => tr!("Vault path"),
+            "template.name" => tr!("Template name"),
             _ => return None,
         })
     });
-    label.map_or(expression, str::to_owned)
+    label.map_or(expression, String::from)
 }
 
 /// The menu of values. The custom values of the template come last.
@@ -85,7 +87,7 @@ pub fn value_groups(context: &Context<'_>) -> Vec<ValueGroup> {
             options: MENU
                 .iter()
                 .filter(|(group, _, _)| *group == label)
-                .map(|(_, expression, label)| option(expression, label))
+                .map(|(_, expression, label)| option(expression, label.as_str()))
                 .collect(),
         })
         .collect();

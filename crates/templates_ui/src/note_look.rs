@@ -3,6 +3,7 @@ use gpui::{
     Render, Role, SharedString, StatefulInteractiveElement, Styled, Window, div,
     prelude::FluentBuilder, relative,
 };
+use language::tr;
 use markdown::Frontmatter;
 use markdown_ui::ReadingText;
 use properties::{PropertyMap, to_json};
@@ -52,8 +53,8 @@ impl NoteLook {
 fn plain(value: &Json) -> String {
     match value {
         Json::Null => String::new(),
-        Json::Bool(true) => "Yes".to_owned(),
-        Json::Bool(false) => "No".to_owned(),
+        Json::Bool(true) => tr!("Yes").to_string(),
+        Json::Bool(false) => tr!("No").to_string(),
         Json::String(text) => text.trim().to_owned(),
         Json::Array(values) => values.iter().map(plain).collect::<Vec<_>>().join(", "),
         value => value.to_string(),
@@ -65,7 +66,7 @@ impl Render for NoteLook {
         let theme = cx.theme();
         let rows = self.properties.iter().map(|(name, value)| {
             let value = match value.is_empty() {
-                true => Label::new("Empty").tone(Tone::Muted),
+                true => Label::new(tr!("Empty")).tone(Tone::Muted),
                 false => Label::new(value.clone()),
             };
             div()
@@ -106,7 +107,7 @@ impl Render for NoteLook {
             .map(|look| match &self.text {
                 Some(text) => look.child(text.clone()),
                 None if self.properties.is_empty() => look.child(
-                    Label::new("The note starts empty")
+                    Label::new(tr!("The note starts empty"))
                         .size(LabelSize::Small)
                         .tone(Tone::Muted),
                 ),

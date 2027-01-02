@@ -15,6 +15,7 @@ path = "src/link_rename.rs"
 [dependencies]
 anyhow.workspace = true
 gpui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 note_edit.workspace = true
@@ -26,6 +27,7 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true
 test_window.workspace = true

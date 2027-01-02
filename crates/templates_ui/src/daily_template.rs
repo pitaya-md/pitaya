@@ -1,6 +1,7 @@
 use gpui::{
     AppContext, Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window,
 };
+use language::tr;
 use settings::{Field, VaultSettings};
 use settings_ui::{SettingsStore, VaultConfig};
 use templates::Library;
@@ -69,7 +70,7 @@ impl Render for DailyTemplate {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let current = self.settings.read(cx).get().daily_notes.template.clone();
         let mut ids = vec![String::new()];
-        let mut labels = vec![SharedString::from("None")];
+        let mut labels = vec![SharedString::from(tr!("None"))];
         for (id, name) in self.templates.iter().flatten() {
             ids.push(id.clone());
             labels.push(name.clone());
@@ -77,8 +78,8 @@ impl Render for DailyTemplate {
         if !ids.iter().any(|id| **id == *current) {
             ids.push(current.to_string());
             labels.push(match self.templates {
-                Some(_) => "Not found".into(),
-                None => "Reading…".into(),
+                Some(_) => tr!("Not found").into(),
+                None => tr!("Reading…").into(),
             });
         }
         let selected = ids.iter().position(|id| **id == *current);

@@ -5,6 +5,7 @@ use gpui::{
     prelude::FluentBuilder, relative,
 };
 use jiff::{Timestamp, Zoned, tz::TimeZone};
+use language::{Text, long_date, tr};
 use live_index::title;
 use row_list::{FilterChanged, FilteredList, Row, RowList, RowListEvent, RowPlace, RowTitle};
 use serde_json::{Value, json};
@@ -129,7 +130,7 @@ impl TemplatesPage {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Templates", open).icon(IconName::LayoutTemplate)
+        ItemKind::new(Self::ID, tr!("Templates"), open).icon(IconName::LayoutTemplate)
     }
 
     fn new(request: OpenItem, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -138,8 +139,9 @@ impl TemplatesPage {
             vault,
             workspace,
         } = request;
-        let list = cx.new(|cx| RowList::new("Templates", cx));
-        let filtered = cx.new(|cx| FilteredList::new("Find a Template", list.clone(), window, cx));
+        let list = cx.new(|cx| RowList::new(tr!("Templates"), cx));
+        let filtered =
+            cx.new(|cx| FilteredList::new(tr!("Find a Template"), list.clone(), window, cx));
         let store = VaultTemplates::of(&vault, cx);
         let mut page = Self {
             _subscriptions: [
@@ -211,7 +213,9 @@ impl TemplatesPage {
             let read = read.await;
             this.update_in(cx, |this, window, cx| match read {
                 Ok(templates) => this.loaded(templates, window, cx),
-                Err(error) => this.report("The templates could not be read", &error, cx),
+                Err(error) => {
+                    this.report(tr!("The templates could not be read").as_str(), &error, cx)
+                }
             })
             .ok();
         });
@@ -290,7 +294,7 @@ impl TemplatesPage {
                 Ok(body) => this.show_form(template, &body, window, cx),
                 Err(error) => {
                     this.wanted = None;
-                    this.report("The template could not be read", &error, cx);
+                    this.report(tr!("The template could not be read").as_str(), &error, cx);
                 }
             })
             .ok();
@@ -352,7 +356,7 @@ impl TemplatesPage {
                 this.look = match preview {
                     Ok(preview) => {
                         let folder = preview.path.parent().filter(|folder| !folder.is_root());
-                        let folder = folder.map_or("The vault folder".into(), |folder| {
+                        let folder = folder.map_or(tr!("The vault folder").into(), |folder| {
                             SharedString::from(folder.to_string())
                         });
                         let file_name = title(&preview.path).to_owned();
@@ -392,8 +396,8 @@ impl TemplatesPage {
         });
         let rows: Vec<_> = rows.collect();
         let empty_text = match query.is_empty() {
-            true => "No templates yet",
-            false => "No template has this name",
+            true => tr!("No templates yet"),
+            false => tr!("No template has this name"),
         };
         let list = self.filtered.read(cx).list().clone();
         list.update(cx, |list, cx| list.set_rows(rows, empty_text, cx));
@@ -403,7 +407,7 @@ impl TemplatesPage {
     /// Runs a change of the library and reads the templates again.
     fn change<R: Send + 'static>(
         &mut self,
-        failure: &'static str,
+        failure: Text,
         action: impl FnOnce(&Library) -> Result<R, TemplateError> + Send + 'static,
         window: &Window,
         cx: &mut Context<Self>,
@@ -423,7 +427,7 @@ impl TemplatesPage {
                         .update(cx, |store, cx| store.report(TemplatesEvent::Changed, cx));
                     this.reload(window, cx);
                 }
-                Err(error) => this.report(failure, &error, cx),
+                Err(error) => this.report(failure.as_str(), &error, cx),
             })
             .ok();
         })
@@ -435,7 +439,7 @@ impl TemplatesPage {
             return;
         };
         let copy = move |library: &Library| library.duplicate(&template.id, &Zoned::now());
-        let failure = "The template was not copied";
+        let failure = tr!("The template was not copied");
         self.change(failure, copy, window, cx, |this, copy, _| {
             this.wanted = Some(copy.id);
         });
@@ -446,12 +450,15 @@ impl TemplatesPage {
             return;
         };
         let delete = move |library: &Library| library.delete(&template.id);
-        let failure = "The template was not deleted";
+        let failure = tr!("The template was not deleted");
         self.change(failure, delete, window, cx, |this, (template, body), cx| {
             this.form = None;
             let page = cx.weak_entity();
-            let toast = Toast::new(ToastKind::Success, format!("Deleted “{}”", template.name));
-            let toast = toast.action("Undo", move |window, cx| {
+            let toast = Toast::new(
+                ToastKind::Success,
+                tr!("Deleted “{name}”", name = template.name),
+            );
+            let toast = toast.action(tr!("Undo"), move |window, cx| {
                 let (template, body) = (template.clone(), body.clone());
                 page.update(cx, |page, cx| page.restore(template, body, window, cx))
                     .ok();
@@ -472,7 +479,7 @@ impl TemplatesPage {
     ) {
         let id = template.id.clone();
         let restore = move |library: &Library| library.restore(&template, &body);
-        let failure = "The template did not come back";
+        let failure = tr!("The template did not come back");
         self.change(failure, restore, window, cx, |this, (), _| {
             this.wanted = Some(id);
         });
@@ -520,7 +527,7 @@ impl TemplatesPage {
     }
 
     fn render_list(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let new = Button::new("new", "New")
+        let new = Button::new("new", tr!("New"))
             .icon(IconName::Plus)
             .size(ControlSize::Small)
             .on_click(cx.listener(|this, _, window, cx| this.new_template(window, cx)));
@@ -533,7 +540,7 @@ impl TemplatesPage {
             .text_size(rems_from_px(20.))
             .font_weight(FontWeight::MEDIUM)
             .role(Role::Heading)
-            .child("Templates");
+            .child(tr!("Templates").as_str());
         div()
             .size_full()
             .flex()
@@ -548,14 +555,14 @@ impl TemplatesPage {
     fn render_more(&self, is_team: bool, cx: &Context<Self>) -> Popover {
         let share = Commands::get(SHARE_TEMPLATE, cx).map(|command| command.action().boxed_clone());
         let page = cx.weak_entity();
-        let more = Button::icon_only("more", IconName::MoreHorizontal, "More Actions");
+        let more = Button::icon_only("more", IconName::MoreHorizontal, tr!("More Actions"));
         Popover::menu(more, move |menu, _, _| {
             let (copied, deleted) = (page.clone(), page.clone());
             let share = share.as_ref().map(|action| {
-                MenuItem::action("Share…", action.boxed_clone()).icon(IconName::User)
+                MenuItem::action(tr!("Share…"), action.boxed_clone()).icon(IconName::User)
             });
             let menu = menu.item(
-                MenuItem::new("Duplicate", move |window, cx| {
+                MenuItem::new(tr!("Duplicate"), move |window, cx| {
                     copied
                         .update(cx, |page, cx| page.duplicate(window, cx))
                         .ok();
@@ -567,7 +574,7 @@ impl TemplatesPage {
                 return menu;
             }
             menu.separator().item(
-                MenuItem::new("Delete", move |window, cx| {
+                MenuItem::new(tr!("Delete"), move |window, cx| {
                     deleted.update(cx, |page, cx| page.delete(window, cx)).ok();
                 })
                 .icon(IconName::Trash)
@@ -579,10 +586,10 @@ impl TemplatesPage {
     fn render_look(&self, template: &Template, cx: &Context<Self>) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let is_team = template.source == Some(Origin::Team);
-        let use_it = Button::new("use", "Use")
+        let use_it = Button::new("use", tr!("Use"))
             .on_click(cx.listener(|this, _, window, cx| this.use_shown(window, cx)));
         let edit = (!is_team).then(|| {
-            Button::new("edit", "Edit")
+            Button::new("edit", tr!("Edit"))
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, window, cx| this.edit(window, cx)))
         });
@@ -626,8 +633,8 @@ impl TemplatesPage {
         let look = self.look.as_ref();
         let facts = look.into_iter().flat_map(|look| {
             [
-                fact("Notes go to", look.folder.clone()),
-                fact("Named", look.file_name.clone()),
+                fact(tr!("Notes go to"), look.folder.clone()),
+                fact(tr!("Named"), look.file_name.clone()),
             ]
         });
         let used = match is_team {
@@ -655,7 +662,7 @@ impl TemplatesPage {
                 .flex_col()
                 .gap(rems_from_px(12.))
                 .child(
-                    Label::new("A new note starts like this")
+                    Label::new(tr!("A new note starts like this"))
                         .size(LabelSize::Small)
                         .weight(FontWeight::MEDIUM)
                         .tone(Tone::Secondary),
@@ -678,7 +685,7 @@ impl TemplatesPage {
         cx: &Context<Self>,
     ) -> AnyElement {
         let Some(template) = template else {
-            let new = Button::new("first", "New Template")
+            let new = Button::new("first", tr!("New Template"))
                 .variant(ButtonVariant::Secondary)
                 .on_click(cx.listener(|this, _, window, cx| this.new_template(window, cx)));
             return div()
@@ -691,14 +698,16 @@ impl TemplatesPage {
                 .p(rems_from_px(20.))
                 .text_center()
                 .child(
-                    Label::new("A template is how a new note starts, such as for a meeting.")
-                        .tone(Tone::Secondary),
+                    Label::new(tr!(
+                        "A template is how a new note starts, such as for a meeting."
+                    ))
+                    .tone(Tone::Secondary),
                 )
                 .child(new)
                 .into_any_element();
         };
         let back = is_narrow.then(|| {
-            let back = Button::new("templates-back", "Templates")
+            let back = Button::new("templates-back", tr!("Templates"))
                 .variant(ButtonVariant::Ghost)
                 .icon(IconName::ChevronLeft)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -726,7 +735,7 @@ impl TemplatesPage {
     }
 }
 
-fn fact(name: &'static str, value: SharedString) -> impl IntoElement {
+fn fact(name: Text, value: SharedString) -> impl IntoElement {
     let small = |label: Label| label.size(LabelSize::Small);
     div()
         .flex()
@@ -741,9 +750,10 @@ fn last_use(template: &Template) -> SharedString {
     match time {
         Some(time) => {
             let day = time.to_zoned(TimeZone::system());
-            format!("Last used on {}", day.strftime("%B %-d")).into()
+            let day = long_date(day.month().unsigned_abs(), day.day().unsigned_abs());
+            tr!("Last used on {day}").into()
         }
-        None => "Not used yet".into(),
+        None => tr!("Not used yet").into(),
     }
 }
 
@@ -765,12 +775,12 @@ fn team_origin(template: &Template) -> String {
     let owner = remote.and_then(|remote| remote.shared_by.as_deref());
     let group = remote.and_then(|remote| remote.group.as_deref());
     let origin = match (owner, group) {
-        (Some(owner), Some(group)) => format!("Shared by {owner} with {group}"),
-        (Some(owner), None) => format!("Shared by {owner}"),
-        (None, Some(group)) => format!("Shared with {group}"),
-        (None, None) => "Shared with your team".to_owned(),
+        (Some(owner), Some(group)) => tr!("Shared by {owner} with {group}"),
+        (Some(owner), None) => tr!("Shared by {owner}"),
+        (None, Some(group)) => tr!("Shared with {group}"),
+        (None, None) => tr!("Shared with your team").to_string(),
     };
-    format!("{origin}. Duplicate it to change it.")
+    tr!("{origin}. Duplicate it to change it.")
 }
 
 impl EventEmitter<ItemEvent> for TemplatesPage {}
@@ -783,7 +793,7 @@ impl Focusable for TemplatesPage {
 
 impl Item for TemplatesPage {
     fn title(&self, _: &App) -> SharedString {
-        "Templates".into()
+        tr!("Templates").into()
     }
 
     fn activated(&mut self, cx: &mut Context<Self>) {

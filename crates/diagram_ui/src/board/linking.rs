@@ -5,6 +5,7 @@ use gpui::{
     AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, MouseButton,
     ParentElement, SharedString, StatefulInteractiveElement, Styled, Subscription, Window, div, px,
 };
+use language::tr;
 use markdown_ui::{LinkTarget, OpenLink};
 use ui::{Button, ControlSize, Icon, IconName, TextField, TextFieldEvent, ThemeContext, Tooltip};
 
@@ -43,8 +44,8 @@ impl DrawingBoard {
         };
         let link = self.sheet.link(&id).unwrap_or_default().to_owned();
         let field = cx.new(|cx| {
-            let field = TextField::new("Link", window, cx);
-            let mut field = field.placeholder("https://example.com or Note.md");
+            let field = TextField::new(tr!("Link"), window, cx);
+            let mut field = field.placeholder(tr!("https://example.com or Note.md"));
             field.set_text(&link, cx);
             field
         });
@@ -59,7 +60,7 @@ impl DrawingBoard {
         }
         let title = self.sheet.title().to_owned();
         let field = cx.new(|cx| {
-            let mut field = TextField::new("Drawing Title", window, cx);
+            let mut field = TextField::new(tr!("Drawing Title"), window, cx);
             field.set_text(&title, cx);
             field.select(0..title.len(), cx);
             field
@@ -148,7 +149,7 @@ impl DrawingBoard {
                 .child(Icon::new(icon))
                 .child(div().flex_1().min_w_0().child(linking.field.clone()))
                 .child(
-                    Button::new("drawing-link-done", "Done")
+                    Button::new("drawing-link-done", tr!("Done"))
                         .size(ControlSize::Small)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.finish_linking(cx);

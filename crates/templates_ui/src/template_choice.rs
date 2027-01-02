@@ -3,6 +3,7 @@ use gpui::{
     SharedString, Styled, Task, WeakEntity, Window, div,
 };
 use jiff::Zoned;
+use language::tr;
 use templates::{Library, NoteRequest, Template, TemplateError, group_templates};
 use ui::{ListRow, ModalKind, ThemeContext, rems_from_px};
 use workspace::{Picker, PickerDelegate, Workspace};
@@ -100,16 +101,18 @@ impl PickerDelegate for TemplateChoice {
 
     fn placeholder(&self) -> SharedString {
         match self.purpose {
-            Purpose::NewNote => "New note from a template",
-            Purpose::Insert => "Insert a template",
+            Purpose::NewNote => tr!("New note from a template"),
+            Purpose::Insert => tr!("Insert a template"),
         }
         .into()
     }
 
     fn empty_text(&self, query: &str, _: &App) -> SharedString {
         match query {
-            "" => "There is no template yet. Save Note as Template makes one from the open note",
-            _ => "No template has this name",
+            "" => {
+                tr!("There is no template yet. Save Note as Template makes one from the open note")
+            }
+            _ => tr!("No template has this name"),
         }
         .into()
     }
@@ -125,9 +128,11 @@ impl PickerDelegate for TemplateChoice {
         cx.spawn(async move |_, cx| match found.await {
             Ok(found) => found,
             Err(error) => {
-                let failure = "The templates could not be read";
+                let failure = tr!("The templates could not be read");
                 workspace
-                    .update(cx, |workspace, cx| workspace.report(failure, &error, cx))
+                    .update(cx, |workspace, cx| {
+                        workspace.report(failure.as_str(), &error, cx)
+                    })
                     .ok();
                 Vec::new()
             }

@@ -14,10 +14,14 @@ use gpui::{
     div,
     prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use ui::spoken;
 
 use super::{DrawingBoard, Tool, bar::tool_name};
-use crate::words::{clean, sort_as_read};
+use crate::{
+    view::spoken_title,
+    words::{clean, sort_as_read},
+};
 
 /// What a screen reader hears of one version of the drawing.
 pub(super) struct Told {
@@ -36,18 +40,18 @@ struct Part {
     area: [f64; 4],
 }
 
-fn name(kind: PartKind) -> &'static str {
+fn name(kind: PartKind) -> Text {
     match kind {
-        PartKind::Rectangle => "Rectangle",
-        PartKind::Diamond => "Diamond",
-        PartKind::Ellipse => "Ellipse",
-        PartKind::Line => "Line",
-        PartKind::Arrow => "Arrow",
-        PartKind::Freehand => "Freehand line",
-        PartKind::Text => "Text",
-        PartKind::Picture => "Picture",
-        PartKind::Frame => "Frame",
-        PartKind::WebPage => "Web page",
+        PartKind::Rectangle => tr!("Rectangle"),
+        PartKind::Diamond => tr!("Diamond"),
+        PartKind::Ellipse => tr!("Ellipse"),
+        PartKind::Line => tr!("Line"),
+        PartKind::Arrow => tr!("Arrow"),
+        PartKind::Freehand => tr!("Freehand line"),
+        PartKind::Text => tr!("Text"),
+        PartKind::Picture => tr!("Picture"),
+        PartKind::Frame => tr!("Frame"),
+        PartKind::WebPage => tr!("Web page"),
     }
 }
 
@@ -56,21 +60,22 @@ fn tell(sheet: &Sheet, board: EntityId) -> Vec<Part> {
     sort_as_read(&mut described, |part| part.area);
     let names: HashMap<_, _> = described
         .iter()
-        .map(|part| (part.id, part.text.unwrap_or(name(part.kind))))
+        .map(|part| (part.id, part.text.unwrap_or(name(part.kind).as_str())))
         .collect();
     let parts = described.iter().map(|part| {
-        let mut words = name(part.kind).to_owned();
-        for (side, end) in ["from", "to"].into_iter().zip(part.ends) {
-            if let Some(end) = end.and_then(|end| names.get(end)) {
-                words.extend([" ", side, " ", end]);
-            }
-        }
+        let shape = name(part.kind);
+        let mut words = match part.ends.map(|end| names.get(end?)) {
+            [Some(start), Some(end)] => tr!("{shape} from {start} to {end}"),
+            [Some(start), None] => tr!("{shape} from {start}"),
+            [None, Some(end)] => tr!("{shape} to {end}"),
+            [None, None] => shape.to_string(),
+        };
         if let Some(text) = part.text {
             words.extend([": ", text]);
         }
         let mut words = clean(&words);
         if part.is_locked {
-            words.push_str(", locked");
+            words = tr!("{words}, locked");
         }
         let mut node = DefaultHasher::new();
         (board, part.id).hash(&mut node);
@@ -88,10 +93,7 @@ fn tell(sheet: &Sheet, board: EntityId) -> Vec<Part> {
 impl DrawingBoard {
     /// How the board is called. Its title alone would not say what it is.
     pub(super) fn spoken_name(&self) -> SharedString {
-        match self.sheet.title() {
-            "" | "Drawing" => "Drawing".into(),
-            title => clean(&format!("Drawing {title}")).into(),
-        }
+        clean(&spoken_title(self.sheet.title())).into()
     }
 
     /// The shapes in their places, where nobody sees them and the pointer goes through. A reader
@@ -172,7 +174,7 @@ impl DrawingBoard {
             .absolute()
             .size_full()
             .role(Role::ListBox)
-            .aria_label("Shapes")
+            .aria_label(tr!("Shapes"))
             .a11y_synthetic_children(move |builder| {
                 for (index, part) in parts.iter().enumerate() {
                     if real[index] {
@@ -199,7 +201,7 @@ impl DrawingBoard {
                 }
             })
             .children(items);
-        let selection = (count > 1).then(|| spoken("selection", format!("{count} selected")));
+        let selection = (count > 1).then(|| spoken("selection", tr!("{count} selected")));
         // Back at Select, the new shape is selected and told.
         let tool = tool_name(self.tool).filter(|_| self.tool != Tool::Select);
         let told = div().absolute().size_full().child(list);
