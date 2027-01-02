@@ -305,7 +305,7 @@ impl DatabasePage {
 
     fn follow_moved_row(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.view_kind(cx) {
-            Some(ViewKind::Board) => self.follow_moved_card(window, cx),
+            Some(ViewKind::Board) => {}
             Some(ViewKind::Calendar) => self.follow_moved_entry(window, cx),
             _ => self.follow_moved_line(window, cx),
         }
@@ -476,7 +476,8 @@ impl DatabasePage {
         }
     }
 
-    pub(crate) fn add_row(&self, new: NewRow, window: &Window, cx: &mut Context<Self>) {
+    pub(crate) fn add_row(&mut self, new: NewRow, window: &Window, cx: &mut Context<Self>) {
+        self.board.motions.awaits_card = self.view_kind(cx) == Some(ViewKind::Board);
         let rows = self.rows.clone();
         let created = rows.update(cx, |rows, cx| rows.add_row(new, cx));
         cx.spawn_in(window, async move |this, cx| {
@@ -487,6 +488,7 @@ impl DatabasePage {
                     this.rows_changed(window, cx);
                 }
                 Err(error) => {
+                    this.board.motions.awaits_card = false;
                     this.report(
                         tr!("The note was not made"),
                         Task::ready(Err::<(), _>(error)),
@@ -793,9 +795,9 @@ impl DatabasePage {
         self.show_view(&id, cx);
     }
 
-    fn body(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         match self.view_kind(cx) {
-            Some(ViewKind::Board) => self.board_view(cx),
+            Some(ViewKind::Board) => self.board_view(window, cx),
             Some(ViewKind::Calendar) => match self.calendar_view(window, cx) {
                 Some(calendar) => calendar,
                 None => div().into_any_element(),

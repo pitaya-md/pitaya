@@ -499,6 +499,11 @@ impl ActiveTheme {
         &self.elevations.card
     }
 
+    /// The shadow of what floats, such as a menu or a card that the mouse holds.
+    pub fn menu_shadow(&self) -> &[BoxShadow] {
+        &self.elevations.menu
+    }
+
     /// The shadow of what lies over the content of a page.
     pub fn modal_shadow(&self) -> &[BoxShadow] {
         &self.elevations.modal

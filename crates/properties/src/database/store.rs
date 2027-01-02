@@ -4,8 +4,8 @@ use markdown::{Date, Value};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
-    DatabaseConfig, Environment, Evaluation, FilterOperator, GroupKey, IsoDay, Row, RowTemplate,
-    View, ViewKind,
+    DatabaseConfig, Entries, Environment, Evaluation, FilterOperator, GroupKey, IsoDay, Row,
+    RowTemplate, View, ViewKind,
 };
 use crate::{
     BaseType, PropertyMap, ResolvedProperty, is_empty,
@@ -467,5 +467,32 @@ impl Database {
             self.config.view(view)?.clone(),
             search,
         ))
+    }
+
+    /// The manual order of a view after a person drops one row right before or after another. The
+    /// rows that a filter or a search hides keep their place. Returns nothing when a row is missing
+    /// or the two are the same.
+    pub fn moved_order(
+        &self,
+        view: &View,
+        dragged: &str,
+        target: &str,
+        is_after: bool,
+    ) -> Option<Vec<String>> {
+        let title = |path: &str| Some(&self.row(self.id(path)?)?.title);
+        let (dragged, target) = (title(dragged)?, title(target)?);
+        let whole = View {
+            filters: Entries::default(),
+            ..view.clone()
+        };
+        let whole = Evaluation::new(self, whole, "");
+        let rows = whole.rows().iter().filter_map(|id| self.row(*id));
+        let mut titles: Vec<_> = rows
+            .map(|row| row.title.clone())
+            .filter(|title| title != dragged)
+            .collect();
+        let index = titles.iter().position(|title| title == target)?;
+        titles.insert(index + usize::from(is_after), dragged.clone());
+        Some(titles)
     }
 }

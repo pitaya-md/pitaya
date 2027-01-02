@@ -174,6 +174,9 @@ impl DatabasePage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.return_card(window, cx) {
+            return;
+        }
         let Some(row) = self.peek.as_ref().map(|peek| peek.row.clone()) else {
             return cx.propagate();
         };

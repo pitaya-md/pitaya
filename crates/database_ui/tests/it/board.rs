@@ -1,8 +1,8 @@
-use gpui::TestAppContext;
+use gpui::{Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext, point, px};
 use pretty_assertions::assert_eq;
 use test_window::TestWindow;
 
-use crate::common::{DONE, OPEN, books, keys, ready};
+use crate::common::{DONE, OPEN, SETTINGS, books, draw, keys, ready};
 
 const BOARD: &str = "  views:
     - id: board
@@ -38,4 +38,55 @@ fn a_card_goes_to_the_next_group_with_the_focus(cx: &mut TestAppContext) {
     keys("shift-enter", &window, cx);
     window.typed("x", cx);
     assert!(window.text(cx).ends_with("sand"));
+}
+
+/// Takes the card of Dune by its corner and holds it this far from the card of Emma.
+fn hold_dune(
+    from_emma: Point<Pixels>,
+    window: &TestWindow,
+    cx: &mut TestAppContext,
+) -> Point<Pixels> {
+    draw(window, cx);
+    let mut visual = VisualTestContext::from_window(window.shell.into(), cx);
+    let corner = |card, visual: &mut VisualTestContext| {
+        visual.debug_bounds(card).unwrap().origin + point(px(8.), px(8.))
+    };
+    let dune = corner("card-Books/Dune.md", &mut visual);
+    let place = corner("card-Books/Emma.md", &mut visual) + from_emma;
+    visual.simulate_mouse_down(dune, MouseButton::Left, Modifiers::none());
+    for position in [dune + point(px(10.), px(0.)), place, place] {
+        visual.simulate_mouse_move(position, MouseButton::Left, Modifiers::none());
+    }
+    place
+}
+
+fn let_go(at: Point<Pixels>, window: &TestWindow, cx: &mut TestAppContext) {
+    let mut visual = VisualTestContext::from_window(window.shell.into(), cx);
+    visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    draw(window, cx);
+}
+
+#[gpui::test]
+fn a_dragged_card_keeps_the_place_where_it_was_dropped(cx: &mut TestAppContext) {
+    let window = books(BOARD, cx);
+    let place = hold_dune(point(px(0.), px(40.)), &window, cx);
+    let_go(place, &window, cx);
+    assert_eq!(columns(&window, cx)[1], ["Emma", "Dune"]);
+    assert!(window.on_disk("Books/Dune.md").unwrap().contains(DONE));
+
+    let place = hold_dune(point(px(0.), px(-4.)), &window, cx);
+    let_go(place, &window, cx);
+    assert_eq!(columns(&window, cx)[1], ["Dune", "Emma"]);
+}
+
+#[gpui::test]
+fn escape_gives_a_held_card_back(cx: &mut TestAppContext) {
+    let window = books(BOARD, cx);
+    let settings = window.on_disk(SETTINGS);
+    let place = hold_dune(point(px(0.), px(40.)), &window, cx);
+    keys("escape", &window, cx);
+    let_go(place, &window, cx);
+    assert_eq!(columns(&window, cx), [["Dune"], ["Emma"], ["Ivanhoe"]]);
+    assert!(window.on_disk("Books/Dune.md").unwrap().contains(OPEN));
+    assert_eq!(window.on_disk(SETTINGS), settings);
 }
