@@ -858,8 +858,12 @@ tr!(count, one: "{count} note", other: "{count} notes")
   `tr!` and on a translation that nothing uses. What is the same in every language, such as a name, is in
   `languages/same.json`.
 - Write whole sentences. One that is put together from pieces cannot be translated.
-- The error log, `Display` of errors, commands for a terminal, what agents read, and what the app writes
-  into files of a vault stay in English. An error that a person sees gets its text from `tr!`.
+- The messages of errors are in `tr!` too: `#[error("{}", tr!("the vault is closed"))]`. No decision may
+  depend on the text of an error, and what keeps one in a file has to know it in every language
+  (`language::in_every_language`).
+- The error log, commands for a terminal, what agents and plugins get, and what the app writes into files
+  of a vault stay in English. Whoever passes an error there makes its text inside of
+  `language::in_english`, as the log does. Log an error before it is a text for the person.
 - Nothing changes the language yet: the setting comes when every crate has its translations.
 
 ## Language models

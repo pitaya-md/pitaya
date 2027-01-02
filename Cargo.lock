@@ -2095,7 +2095,6 @@ dependencies = [
  "smallvec",
  "taffy",
  "theme",
- "thiserror 2.0.24",
  "ui",
 ]
 
@@ -5969,7 +5968,6 @@ dependencies = [
  "gpui",
  "language",
  "live_index",
- "log",
  "markdown_ui",
  "notes_index",
  "pretty_assertions",
@@ -6101,7 +6099,6 @@ dependencies = [
 name = "notion"
 version = "0.1.0"
 dependencies = [
- "flate2",
  "html_markdown",
  "import",
  "jiff",
@@ -7704,7 +7701,6 @@ dependencies = [
  "gpui",
  "jiff",
  "language",
- "live_index",
  "log",
  "markdown_ui",
  "pretty_assertions",
@@ -9603,7 +9599,6 @@ dependencies = [
  "notes_index",
  "pretty_assertions",
  "row_list",
- "serde",
  "serde_json",
  "tags",
  "test_window",
@@ -11845,7 +11840,6 @@ dependencies = [
  "picture_limits",
  "pretty_assertions",
  "properties",
- "proptest",
  "rand 0.9.5",
  "rustc-hash 2.1.5",
  "search",
@@ -11857,7 +11851,6 @@ dependencies = [
  "theme",
  "thiserror 2.0.24",
  "ui",
- "unicode-segmentation",
  "url",
  "uuid",
  "vault",
