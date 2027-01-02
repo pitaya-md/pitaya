@@ -1,3 +1,8 @@
+#![allow(
+    clippy::unwrap_used,
+    reason = "helpers outside #[test] functions unwrap too"
+)]
+
 use json_canvas::{Area, Canvas, Change, Color, Content, Preset, Side, edits};
 
 const FILE: &str = r##"{
