@@ -125,7 +125,7 @@ impl Source {
     fn text(&self, path: &str) -> Option<Arc<str>> {
         let note = self.vault.read(&VaultPath::parse(path).ok()?);
         let note = note.inspect_err(|error| log::debug!("left out of a search: {error}"));
-        Some(note.ok()?.text)
+        Some(notes_index::SearchText::of(&note.ok()?).text)
     }
 }
 

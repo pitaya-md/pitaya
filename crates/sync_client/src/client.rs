@@ -19,7 +19,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     Clock, Error, Method, Request, Response, Result, ServerUrl, Transport, TransportError,
-    session::{DeletedAccount, Session, Stored, expires_soon},
+    session::{DeletedAccount, Session, Stored, expires_soon, seconds_ahead},
     slot::AccountSlot,
 };
 use secrets::{Secret, SecretStore};
@@ -70,6 +70,9 @@ struct Shared {
     is_closing: AtomicBool,
     /// Whether the last request got no answer.
     is_offline: AtomicBool,
+    /// How many seconds the clock of this computer is ahead of the server. With a wrong clock, every
+    /// new token would look like one that has ended.
+    ahead: Mutex<f64>,
 }
 
 /// A request without what is the same in all requests.
@@ -161,6 +164,7 @@ impl Client {
                 renewal: Mutex::new(()),
                 is_closing: AtomicBool::new(false),
                 is_offline: AtomicBool::new(false),
+                ahead: Mutex::new(0.),
             }),
             person: None,
         }
@@ -271,7 +275,8 @@ impl Client {
     /// For a request that something else sends in the name of the account.
     pub fn access_token(&self) -> Result<Secret> {
         let session = self.session()?;
-        if !expires_soon(&session.access_token, self.clock().now()) {
+        let ahead = *self.shared.ahead.lock();
+        if !expires_soon(&session.access_token, self.clock().now(), ahead) {
             return Ok(session.access_token);
         }
         match self.renew(&session.access_token) {
@@ -317,6 +322,7 @@ impl Client {
             };
             let tokens = Tokens::parse(&answer)?;
             let access_token = tokens.access_token.clone();
+            *self.shared.ahead.lock() = seconds_ahead(&access_token, self.clock().now());
             let saved = self.update_stored(|stored| {
                 if let Some(session) = &mut stored.session {
                     session.access_token = tokens.access_token;

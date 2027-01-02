@@ -26,7 +26,7 @@ impl Target {
     /// The text is as [`Link::target`](crate::Link::target) has it.
     pub fn of(syntax: LinkSyntax, text: &str, source: &VaultPath) -> Option<Self> {
         match syntax {
-            LinkSyntax::Wiki => Self::wiki(text),
+            LinkSyntax::Wiki | LinkSyntax::Card => Self::wiki(text),
             LinkSyntax::Markdown | LinkSyntax::Definition => Self::markdown(text, source),
         }
     }

@@ -19,6 +19,7 @@ harness = false
 
 [dependencies]
 imbl.workspace = true
+json_canvas.workspace = true
 log.workspace = true
 markdown.workspace = true
 percent-encoding.workspace = true

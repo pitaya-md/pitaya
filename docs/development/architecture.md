@@ -38,7 +38,7 @@ the library root. The binary crate is `pitaya`.
 | `mcp_server` | the Model Context Protocol over standard input and output, for agents of other programs | `agent_tools`, `memory` |
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
 | `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | `markdown` |
-| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
+| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, and the links of its canvases, completion, renaming without breaking links. A rename replaces single texts of a canvas and keeps the rest byte for byte | `json_canvas`, `markdown`, `properties`, `search`, `vault` |
 | `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, what is near one note, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `graph_ui` | the tabs with the graph of the whole vault and of one note: their options, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
@@ -58,6 +58,7 @@ the library root. The binary crate is `pitaya`.
 | `heap_limits` | makes the allocator of Linux give memory back that the app no longer uses | |
 | `image_base` | where the running program begins in memory, so that an address in the error log fits the symbols of its release | |
 | `file_lock` | locks on a file between processes and threads, also on the storage that Android apps share | |
+| `large_stack` | runs one piece of work on a thread with room for functions that call themselves many times, such as those that read diagrams and SVG | |
 | `thread_clock` | the processor time that another thread has used | |
 | `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions. Phones get their Hermes from `scripts/plugin-engine` | `css`, `plugin_manifest`, `thread_clock` |
 | `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
@@ -104,12 +105,12 @@ the library root. The binary crate is `pitaya`.
 | `pdf` | reads PDF files in a process of their own: pages as pictures, text, links, outline | `hayro`, `sandbox` |
 | `pdf_ui` | PDF files in a tab, and their pages in notes | GPUI, `editor`, `markdown_ui`, `pdf`, `row_list`, `workspace` |
 | `image_viewer` | the pictures of the vault in tabs, with zoom | GPUI, `markdown`, `picture_limits`, `workspace` |
-| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go. What it does not know it leaves out, and one card with an error does not lose the others | |
+| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go and where in the file each card has its texts. What it does not know it leaves out, and one card with an error does not lose the others | |
 | `canvas_ui` | a canvas in a tab, which shows its cards, groups and arrows. It lays out only what is in view, and the text of a few cards in each frame. Links to the web are never loaded | GPUI, `json_canvas`, `markdown_ui`, `tags`, `thumbnails`, `workspace` |
 | `system_fonts` | the fonts of the device, read once, for the SVG that is drawn without GPUI | |
-| `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `system_fonts` |
-| `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `merman`, `usvg` |
-| `diagram_ui` | drawings and Mermaid diagrams in notes, in place of their code blocks, the window that shows a diagram large, and the board that changes a drawing | GPUI, `drawing`, `editor`, `markdown`, `markdown_ui`, `mermaid`, `workspace` |
+| `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `large_stack`, `system_fonts` |
+| `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `large_stack`, `merman`, `usvg` |
+| `diagram_ui` | drawings and Mermaid diagrams in notes, in place of their code blocks, the window that shows a diagram large, and the board that changes a drawing | GPUI, `drawing`, `editor`, `large_stack`, `markdown`, `markdown_ui`, `mermaid`, `workspace` |
 | `formula_ui` | drawn formulas in notes, in place of their source until the caret goes there. Each is laid out once per note and painted once per size and color | GPUI, `editor`, `formula`, `markdown`, `workspace` |
 | `history_ui` | earlier versions of a note, here and on the server, and the deleted notes: a look into them, comparing, restoring, deleting for good | GPUI, `editor`, `markdown_ui`, `note_edit`, `row_list`, `text_changes`, `vault`, `workspace` |
 | `agent_ui` | the AI page of the settings, with what each agent may do and the dialog that connects it, the Memory tab with what agents suggest and remember, and how much waits in the status bar. It decides nothing about access: `memory` does | GPUI, `agent_setup`, `history_ui`, `markdown_ui`, `memory`, `property_ui`, `settings_ui`, `sync_ui`, `vault`, `workspace` |
@@ -118,8 +119,8 @@ the library root. The binary crate is `pitaya`.
 | `icon_files` | checks the icons that themes bring, and writes each again as an SVG with only its shapes | `usvg` |
 | `icons` | the one set of icons that the app, plugins and themes draw from, and the names of Lucide for them | |
 | `picture_files` | checks the background pictures that themes bring, before anything decodes them | `image`, `usvg` |
-| `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `ratex-*`, `ttf-parser` |
-| `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
+| `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `large_stack`, `ratex-*`, `ttf-parser` |
+| `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `large_stack`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
 | `import` | what every import from another app needs: a new folder that appears complete or not at all, its progress, what was different or stayed out, and properties of the vault for the columns of databases | `notes_index`, `properties`, `vault` |
 | `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, copies it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
 | `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a new folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |

@@ -5,6 +5,7 @@ use gpui::{
     Point, SharedString, Styled, Task, WeakEntity, Window, div, point, px,
 };
 use markdown::Frontmatter;
+use notes_index::SearchText;
 use rustc_hash::FxHashSet;
 use search::{CancelToken, FilterKey, Snippet, TextSearch};
 use serde::{Deserialize, Serialize};
@@ -293,7 +294,7 @@ pub(crate) fn find(
     let text = |path: &str| {
         let note = vault.read(&VaultPath::parse(path).ok()?);
         let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
-        Some(note.ok()?.text)
+        Some(SearchText::of(&note.ok()?).text)
     };
     let Ok(results) = search.run(index, most, text, cancel, compare) else {
         return Vec::new();
@@ -306,13 +307,18 @@ pub(crate) fn find(
         let path: &VaultPath = &paths[place];
         let note = vault.read(path);
         let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
-        Some(find_in_note(&search, path.clone(), &note.ok()?.text))
+        Some(find_in_note(
+            &search,
+            path.clone(),
+            &SearchText::of(&note.ok()?),
+        ))
     };
     let found = search::in_parallel(paths.len(), cancel, read);
     found.unwrap_or_default().into_iter().flatten().collect()
 }
 
-fn find_in_note(search: &TextSearch, path: VaultPath, text: &str) -> FoundNote {
+fn find_in_note(search: &TextSearch, path: VaultPath, shown: &SearchText) -> FoundNote {
+    let text = &*shown.text;
     let body_start = Frontmatter::read(text).map_or(0, |frontmatter| frontmatter.range().end);
     let body = &text[body_start..];
     let matches = search.matches(text, body_start, MOST_SNIPPETS);
@@ -340,6 +346,9 @@ fn find_in_note(search: &TextSearch, path: VaultPath, text: &str) -> FoundNote {
             snippet,
             range: first.map(|range| range.start + body_start..range.end + body_start),
         });
+    }
+    for place in &mut places {
+        place.range = place.range.take().map(|range| shown.place_in_file(range));
     }
     FoundNote {
         marked_title: search.highlights(title(&path)),

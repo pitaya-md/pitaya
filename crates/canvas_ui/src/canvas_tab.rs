@@ -3,7 +3,7 @@ mod page;
 mod paint;
 mod pointer;
 
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, ops::Range, time::Duration};
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, EntityId, EventEmitter, FocusHandle, Focusable,
@@ -47,6 +47,8 @@ pub struct CanvasTab {
     /// `None` while all of the canvas shows, also when the window gets another size.
     camera: Option<Camera>,
     view: Bounds<Pixels>,
+    /// A node to go to once the size of the view is known.
+    wanted: Option<String>,
     gesture: Option<Gesture>,
     hovered: Option<pointer::Hit>,
     /// The card whose text can be scrolled and selected.
@@ -109,6 +111,7 @@ impl CanvasTab {
             following: None,
             camera: camera.map(|(corner, zoom)| Camera { corner, zoom }),
             view: Bounds::default(),
+            wanted: None,
             gesture: None,
             hovered: None,
             active: None,
@@ -134,6 +137,11 @@ impl CanvasTab {
     /// The text of a card that is near the view. `None` until it was read, and for a card without.
     pub fn card_text(&self, id: &str) -> Option<&str> {
         self.cards.get(id)?.text()
+    }
+
+    /// The card whose text can be scrolled and selected.
+    pub fn active_card(&self) -> Option<&str> {
+        self.active.as_deref()
     }
 
     fn path<'a>(&self, cx: &'a App) -> &'a VaultPath {
@@ -189,6 +197,20 @@ impl CanvasTab {
         self.camera = camera;
         cx.emit(ItemEvent::Moved);
         cx.notify();
+    }
+
+    /// Shows one node in the middle, and its text can be scrolled and selected.
+    fn go_to(&mut self, id: String, cx: &mut Context<Self>) {
+        if self.view.size.width <= px(0.) {
+            self.wanted = Some(id);
+            return;
+        }
+        let Some(node) = self.canvas.nodes.iter().find(|node| node.id == id) else {
+            return;
+        };
+        let camera = Camera::around(node.area.sides(), self.view, LARGEST_AT_FIRST);
+        self.active = Some(id);
+        self.look(Some(camera), cx);
     }
 
     fn zoom_by(&mut self, factor: f64, fixed: Option<Point<Pixels>>, cx: &mut Context<Self>) {
@@ -320,6 +342,15 @@ impl Item for CanvasTab {
         match self.camera {
             Some(Camera { corner, zoom }) => json!({ "corner": corner, "zoom": zoom }),
             None => Value::Null,
+        }
+    }
+
+    fn show_range(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
+        let text = self.document.read(cx).buffer().read(cx).snapshot();
+        let cards = json_canvas::cards(&text.to_string()).unwrap_or_default();
+        let mut cards = cards.into_iter();
+        if let Some(card) = cards.find(|card| card.range.contains(&range.start)) {
+            self.go_to(card.id, cx);
         }
     }
 

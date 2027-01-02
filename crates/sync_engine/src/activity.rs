@@ -56,7 +56,8 @@ impl ActivityKind {
             | Self::LeftOpen
             | Self::ClosedTrade
             | Self::Waiting
-            | Self::Interrupted => true,
+            | Self::Interrupted
+            | Self::ServerWentBack => true,
             Self::Uploaded
             | Self::Downloaded
             | Self::Merged
@@ -93,6 +94,7 @@ kinds! {
     Lost "lost" "Moved to the trash of this computer, because you can no longer open it:",
     Waiting "waiting" "Cannot sync yet:",
     Interrupted "interrupted" "Sync was interrupted",
+    ServerWentBack "server-went-back" "The server went back to an earlier copy, so everything was compared again. Notes deleted since then can be back",
     Finished "finished" "Up to date with the server",
 }
 

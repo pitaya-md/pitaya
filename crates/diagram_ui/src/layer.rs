@@ -4,9 +4,8 @@ use gpui::{
     App, AppContext, Context, DevicePixels, IntoElement, ObjectFit, RenderImage, Styled,
     StyledImage, SvgRenderer, SvgSize, Task, img, size,
 };
+use large_stack::with_large_stack;
 use ui::Camera;
-
-use crate::roomy::roomy;
 
 /// Pictures larger than this do not fit on every graphics card.
 const MOST_PIXELS: f64 = 8192.;
@@ -43,7 +42,7 @@ impl Shot {
             let pixels = (length * self.scale).round().clamp(1., MOST_PIXELS);
             DevicePixels(pixels as i32)
         };
-        let painted = roomy(|| {
+        let painted = with_large_stack("diagram", || {
             let svg = renderer.parse_svg(markup.as_bytes())?;
             let size = size(pixels(right - left), pixels(bottom - top));
             renderer.render_parsed(&svg, SvgSize::Size(size))

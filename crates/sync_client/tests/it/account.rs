@@ -13,7 +13,7 @@ use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Secret, SecretStore};
 use sync::RecoveryKey;
 use sync_client::{Error, Request, Response, Transport, TransportError};
-use sync_test_server::{AccountChange, Faults, TestServer};
+use sync_test_server::{AccountChange, Faults, TestClock, TestServer};
 
 use crate::setup::{EMAIL, PASSWORD, Setup, client, new_vault, password};
 
@@ -297,4 +297,30 @@ fn an_answer_that_is_not_from_the_server_keeps_the_session() {
     }
     gate.status.store(0, Ordering::SeqCst);
     device.vaults().unwrap();
+}
+
+#[test]
+fn a_computer_with_a_wrong_clock_renews_its_session_only_when_it_ends() {
+    let setup = Setup::new();
+    let clock = Arc::new(TestClock::default());
+    clock.advance(Duration::from_secs(3 * 60 * 60));
+    let secrets = Arc::new(MemorySecrets::default());
+    let device = client(Arc::new(setup.server.clone()), secrets, clock.clone());
+    device.register(EMAIL, &password(PASSWORD), "Ada").unwrap();
+    let renewals = || {
+        let requests = setup.server.requests();
+        let renewals = requests
+            .iter()
+            .filter(|request| request.target.contains("/token/refresh"));
+        renewals.count()
+    };
+    for _ in 0..5 {
+        device.vaults().unwrap();
+    }
+    assert_eq!(renewals(), 1);
+    for clock in [&setup.clock, &clock] {
+        clock.advance(Duration::from_secs(60 * 60));
+    }
+    device.vaults().unwrap();
+    assert_eq!(renewals(), 2);
 }

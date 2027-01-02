@@ -6,6 +6,7 @@ use vault::VaultPath;
 use crate::{
     Note,
     file_ids::FileIds,
+    index::{is_canvas, is_indexed},
     snapshot::{File, FileId, ReadNote, Snapshot, TagViews},
     target::{self, FileName, Target, property_key},
 };
@@ -87,7 +88,8 @@ impl Snapshot {
         let Some(file) = self.displace(id) else {
             return;
         };
-        let note = file.note.clone().filter(|_| to.is_markdown());
+        let note = file.note.clone();
+        let note = note.filter(|_| is_indexed(to) && is_canvas(to) == is_canvas(&file.path));
         let moved = self.place(id, to.clone(), note);
         self.update_keys(id, &Keys::of(&file), &Keys::of(&moved));
     }

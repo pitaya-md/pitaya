@@ -10,7 +10,6 @@ mod pdf;
 mod plain_markdown;
 mod raw_html;
 mod read;
-mod roomy;
 
 pub use csv::{CsvRow, csv};
 pub use database::view_rows;
