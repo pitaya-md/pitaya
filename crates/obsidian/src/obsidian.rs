@@ -15,6 +15,7 @@ mod config;
 mod date_format;
 mod finding;
 mod graph;
+mod hotkeys;
 mod import;
 mod plugins;
 mod preferences;
@@ -25,6 +26,7 @@ pub use self::import::import;
 pub use apply::{add_properties, add_templates};
 pub use finding::Finding;
 pub use graph::{Graph, GraphGroup};
+pub use hotkeys::Hotkey;
 pub use plugins::{ObsidianPlugin, PLUGIN_FOLDER, PluginError, Trial};
 pub use preferences::{
     Appearance, Attachments, DailyNotes, Preferences, PropertyKind, Scheme, Template,

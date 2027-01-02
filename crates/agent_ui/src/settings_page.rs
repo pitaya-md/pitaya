@@ -151,6 +151,11 @@ impl AgentsPage {
                 cx.notify();
             })
         }));
+        subscriptions.extend(memory.as_ref().map(|memory| {
+            cx.subscribe(memory, |this, _, _: &AccessesChanged, cx| {
+                this.load_cloud(cx);
+            })
+        }));
         let mut this = Self {
             memory: memory.map(|memory| memory.downgrade()),
             folder,
@@ -221,17 +226,13 @@ impl AgentsPage {
             self.load_cloud(cx);
             return;
         };
-        let memory = memory.read(cx);
-        let Some(files) = memory.files(cx) else {
+        let Some(files) = memory.read(cx).files(cx) else {
             return;
         };
-        let memories = memory.settings().memory_folder().clone();
         let seen = access.clone();
         let dialog =
-            cx.new(|cx| CloudDialog::new(remote, known, access, files, memories, window, cx));
-        self.waits = vec![cx.subscribe(&dialog, |this, _, _: &AccessesChanged, cx| {
-            this.load_cloud(cx)
-        })];
+            cx.new(|cx| CloudDialog::new(remote, known, access, files, &memory, window, cx));
+        self.waits.clear();
         self.waits.extend(seen.map(|access| {
             cx.subscribe_in(
                 &dialog,

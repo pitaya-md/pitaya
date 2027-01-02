@@ -21,8 +21,10 @@ mod undo;
 
 use gpui::App;
 use language::tr;
-use ui::IconName;
-use workspace::{Command, Commands, IdTaken, ItemKinds};
+use ui::{IconName, Toast, ToastKind};
+use workspace::{Command, Commands, IdTaken, ItemKinds, Workspace};
+
+use cloud_dialog::NotChanged;
 
 pub use agent_memory::{AgentMemory, Inbox};
 pub use connection::AgentProgram;
@@ -36,6 +38,16 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     row_list::init(cx);
     settings_page::register(cx);
     status_item::register(cx)?;
+    cx.observe_new::<Workspace>(|workspace, _, cx| {
+        let memory = AgentMemory::of(workspace.vault(), cx);
+        cx.subscribe(&memory, |workspace, _, NotChanged(problem), cx| {
+            let title = tr!("The access of the agent did not change");
+            let toast = Toast::new(ToastKind::Error, title).description(problem.clone());
+            workspace.show_toast(toast, cx);
+        })
+        .detach();
+    })
+    .detach();
     ItemKinds::add(MemoryPage::kind(), cx)?;
     let review = Command::in_workspace(
         memory_page::COMMAND,

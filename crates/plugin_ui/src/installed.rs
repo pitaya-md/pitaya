@@ -286,6 +286,8 @@ impl Plugins {
                 .ok();
             }
         });
-        self.installed.saving = saving.shared();
+        let saving = saving.shared();
+        self.installed.saving = saving.clone();
+        cx.background_spawn(saving).detach();
     }
 }
