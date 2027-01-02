@@ -71,8 +71,22 @@ impl Storage {
     ) -> Result<Saved, Error> {
         match &self.place {
             Place::Vault(vault) => vault.save_typing(path, base, text),
-            Place::Outside(file) => file.save(base, text),
+            Place::Outside(file) => self.save_outside(file, base, text),
         }
+    }
+
+    /// The text stays with the data of the app while the file could lose it.
+    fn save_outside(&self, file: &OutsideFile, base: Revision, text: &str) -> Result<Saved, Error> {
+        let held = self.held.as_ref().ok_or(Error::Closed);
+        let saved = file.save(base, text, || {
+            held?.keep_while_writing(file.name(), base, text.to_owned())
+        });
+        if let Some(held) = self.held.as_ref().filter(|_| !file.is_broken())
+            && let Err(error) = held.discard_written()
+        {
+            log::warn!("the kept text of {} stays: {error}", file.name());
+        }
+        saved
     }
 
     pub fn create(&self, path: &VaultPath, text: &str) -> Result<Saved, Error> {
@@ -101,7 +115,9 @@ impl Storage {
         if let Some(previous) = previous {
             let saved = match &self.place {
                 Place::Vault(vault) => vault.save_typing(&previous.path, previous.revision, text),
-                Place::Outside(file) => file.beside(&previous.path).save(previous.revision, text),
+                Place::Outside(file) => {
+                    self.save_outside(&file.beside(&previous.path), previous.revision, text)
+                }
             };
             match saved {
                 Err(Error::Conflict { .. } | Error::NotFound(_)) => {}

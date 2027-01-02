@@ -66,6 +66,25 @@ impl HeldTexts {
         })
     }
 
+    /// Keeps a text until [`Self::discard_written`], while its file is being written.
+    pub fn keep_while_writing(
+        &self,
+        path: &VaultPath,
+        base: Revision,
+        text: String,
+    ) -> Result<(), Error> {
+        self.keep(path, Some(&self.being_written()), Some(base), text)?;
+        Ok(())
+    }
+
+    pub fn discard_written(&self) -> Result<(), Error> {
+        self.being_written().discard()
+    }
+
+    fn being_written(&self) -> HeldId {
+        HeldId(self.folder.join("being-written.json"))
+    }
+
     fn write(&self, previous: Option<&HeldId>, held: &HeldText) -> io::Result<HeldId> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -100,13 +119,24 @@ impl HeldTexts {
     /// Returns the new ones.
     pub fn give_back_to_file(&self, file: &OutsideFile) -> Vec<Saved> {
         let mut copies = Vec::new();
+        let mut copied = None;
         self.take_each(|held| {
             let HeldText { base, text, .. } = held;
-            let found = file.read()?;
-            let is_same = *found.text == *text;
-            let is_base = Some(found.revision.to_string()) == base;
-            if !is_same && !(is_base && file.save(found.revision, &text).is_ok()) {
+            let found = match file.read() {
+                Ok(found) => Some(found),
+                // A write that broke off can end in the middle of a character.
+                Err(Error::NotUtf8(_)) => None,
+                Err(error) => return Err(error),
+            };
+            let is_there = found.is_some_and(|found| {
+                let is_base = Some(found.revision.to_string()) == base;
+                // The held text goes away only after this.
+                *found.text == *text
+                    || is_base && file.save(found.revision, &text, || Ok(())).is_ok()
+            });
+            if !is_there && copied.as_ref() != Some(&text) {
                 copies.push(file.create_copy(&text)?);
+                copied = Some(text);
             }
             Ok(())
         });
@@ -154,5 +184,34 @@ impl HeldId {
             }),
             _ => Ok(()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pretty_assertions::assert_eq;
+
+    use super::*;
+
+    #[test]
+    fn a_write_that_the_app_did_not_survive_leaves_the_text_in_a_copy() {
+        let folder = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let location = folder.path().join("note.md");
+        fs::write(&location, "one").unwrap();
+        let file = OutsideFile::open(&location).unwrap();
+        let held = HeldTexts::of_file(data.path(), &file);
+        let (name, base) = (file.name(), file.read().unwrap().revision);
+        let text = "one and ação";
+        held.keep_while_writing(name, base, text.into()).unwrap();
+        held.keep(name, None, Some(base), text.into()).unwrap();
+        // It ends inside of a character.
+        fs::write(&location, &text.as_bytes()[..10]).unwrap();
+
+        let copies = held.give_back_to_file(&file);
+        assert_eq!(copies.len(), 1);
+        let copy = folder.path().join("note 2.md");
+        assert_eq!(fs::read_to_string(copy).unwrap(), text);
+        assert!(held.give_back_to_file(&file).is_empty());
     }
 }
