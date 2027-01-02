@@ -155,6 +155,12 @@ impl MarkdownStyle {
         Self::new(&note_style::for_interface(theme), cx)
     }
 
+    /// Notes `by` times as large, for a page with a zoom.
+    pub fn zoomed(theme: &Theme, by: f32, cx: &App) -> Self {
+        let fonts = InstalledFonts::new(cx);
+        Self::new(&note_style::zoomed(theme, &fonts, by), cx)
+    }
+
     pub fn new(theme: &Theme, cx: &App) -> Self {
         let fonts = InstalledFonts::new(cx);
         let note = NoteStyle::new(theme, &fonts, has_picture_behind_notes(theme, cx));

@@ -9,9 +9,13 @@ use gpui::{AppContext, DevicePixels, Entity, Size, TestAppContext, size};
 use image::{ImageFormat, Rgb, RgbImage};
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
-use thumbnails::{Picture, PictureError, Thumbnails};
+use thumbnails::{Fit, Picture, PictureError, Place, Thumbnails};
 
 const ROOM: Size<DevicePixels> = size(DevicePixels(100), DevicePixels(50));
+const PLACE: Place = Place {
+    size: ROOM,
+    fit: Fit::Cover,
+};
 /// One copy for the app and one for the graphics chip.
 const ONE: usize = 100 * 50 * 4 * 2;
 
@@ -32,8 +36,11 @@ fn picture(location: &Path) -> Picture {
 }
 
 fn show(thumbnails: &Entity<Thumbnails>, pictures: &[&Picture], cx: &mut TestAppContext) {
-    let pictures: Vec<_> = pictures.iter().map(|picture| (*picture).clone()).collect();
-    thumbnails.update(cx, |thumbnails, cx| thumbnails.show(pictures, ROOM, cx));
+    let pictures: Vec<_> = pictures
+        .iter()
+        .map(|picture| ((*picture).clone(), PLACE))
+        .collect();
+    thumbnails.update(cx, |thumbnails, cx| thumbnails.show(pictures, cx));
     cx.run_until_parked();
 }
 

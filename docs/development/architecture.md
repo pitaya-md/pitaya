@@ -101,6 +101,8 @@ the library root. The binary crate is `pitaya`.
 | `pdf` | reads PDF files in a process of their own: pages as pictures, text, links, outline | `hayro`, `sandbox` |
 | `pdf_ui` | PDF files in a tab, and their pages in notes | GPUI, `editor`, `markdown_ui`, `pdf`, `row_list`, `workspace` |
 | `image_viewer` | the pictures of the vault in tabs, with zoom | GPUI, `markdown`, `picture_limits`, `workspace` |
+| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go. What it does not know it leaves out, and one card with an error does not lose the others | |
+| `canvas_ui` | a canvas in a tab, which shows its cards, groups and arrows. It lays out only what is in view, and the text of a few cards in each frame. Links to the web are never loaded | GPUI, `json_canvas`, `markdown_ui`, `tags`, `thumbnails`, `workspace` |
 | `system_fonts` | the fonts of the device, read once, for the SVG that is drawn without GPUI | |
 | `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `system_fonts` |
 | `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `merman`, `usvg` |

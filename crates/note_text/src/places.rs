@@ -56,8 +56,14 @@ impl LinkedPlace {
 
 /// The place that `subpath` names in a note.
 pub fn find_place(text: &str, subpath: &Subpath) -> Option<Range<usize>> {
+    let start = find_section(text, subpath)?.start;
+    Some(start..start)
+}
+
+/// All that `subpath` names in a note: a heading with the text below it, or a block.
+pub fn find_section(text: &str, subpath: &Subpath) -> Option<Range<usize>> {
     let document = Document::parse(text).ok()?;
-    let start = match subpath {
+    match subpath {
         Subpath::Heading(heading) => {
             // `#One#Two` is a heading below another one.
             let heading = heading.rsplit('#').next().unwrap_or(heading).trim();
@@ -65,23 +71,24 @@ pub fn find_place(text: &str, subpath: &Subpath) -> Option<Range<usize>> {
             let slug = slug(heading);
             let find = |matches: &dyn Fn(&str) -> bool| {
                 let mut headings = document.headings();
-                headings.find_map(|heading| {
-                    let is_found = matches(&text[heading.resolve(heading.text)]);
-                    is_found.then(|| heading.resolve(heading.span).start)
-                })
+                headings.find(|heading| matches(&text[heading.resolve(heading.text)]))
             };
-            find(&is_equal).or_else(|| {
+            let found = find(&is_equal).or_else(|| {
                 let is_like = |known: &str| !slug.is_empty() && self::slug(known) == slug;
                 find(&is_like)
-            })?
+            })?;
+            let start = found.resolve(found.span).start;
+            let mut next = document.headings();
+            let next = next
+                .find(|next| next.level <= found.level && next.resolve(next.span).start > start);
+            Some(start..next.map_or(text.len(), |next| next.resolve(next.span).start))
         }
         Subpath::Block(id) => {
             let mut blocks = document.block_ids();
             let block = blocks.find(|block| text[block.id.clone()].eq_ignore_ascii_case(id))?;
-            block.target.start
+            Some(block.target)
         }
-    };
-    Some(start..start)
+    }
 }
 
 /// A heading as Markdown links write it: `Next steps!` is `next-steps`.
