@@ -1,7 +1,8 @@
 use std::{collections::BTreeSet, fs, path::Path};
 
 use import::{
-    Findings, Import, ImportError, LeftOutReason, Links, Target, Written, keep_times, tag_name,
+    Findings, Import, ImportError, LeftOutReason, Links, Target, Written, copy, keep_times,
+    tag_name,
 };
 use markdown::{PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
@@ -36,14 +37,8 @@ fn write(
 ) -> Written<Findings<Finding>> {
     let unreadable = |error: String| Ok(Err(LeftOutReason::Unreadable(error)));
     if !item.is_page {
-        if let Err(error) = fs::copy(&item.location, target) {
-            return match fs::File::open(&item.location) {
-                Err(error) => unreadable(error.to_string()),
-                Ok(_) => Err(ImportError::write(target, error)),
-            };
-        }
-        keep_times(&item.location, target);
-        return Ok(Ok((Findings::default(), Vec::new())));
+        let copied = copy(&item.location, target)?;
+        return Ok(copied.map(|()| (Findings::default(), Vec::new())));
     }
     let text = match fs::read(&item.location) {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
