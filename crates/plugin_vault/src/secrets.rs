@@ -30,7 +30,7 @@ impl Secrets {
 
     fn entry(&self, name: &str) -> HostResult<String> {
         let info = self.vault.info();
-        let info = info.map_err(|error| HostError::failed(error))?;
+        let info = info.map_err(HostError::failed)?;
         Ok(format!("{}/{name}", info.id))
     }
 

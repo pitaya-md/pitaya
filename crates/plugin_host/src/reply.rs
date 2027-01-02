@@ -82,7 +82,7 @@ impl<T> Drop for Reply<T> {
 }
 
 pub(crate) fn json_value<T: Serialize>(result: HostResult<T>) -> HostResult<Payload> {
-    let value = serde_json::to_value(result?).map_err(|error| HostError::failed(error))?;
+    let value = serde_json::to_value(result?).map_err(HostError::failed)?;
     Ok((value, None))
 }
 
