@@ -69,7 +69,7 @@ impl CanvasTab {
         let labels = self.labels(camera, &in_view, cx);
         let held = self.held_parts(camera, cx);
         let writing = self.writing_field(camera, cx);
-        let naming = self.naming_field(camera, &in_view);
+        let naming = self.naming_field(camera, &in_view, cx);
         let count = self.canvas.nodes.len();
         let hint = (count == 0 && writing.is_none() && self.may_edit(cx)).then(|| {
             div()

@@ -10,7 +10,7 @@ use json_canvas::{Area, Change, Color, Content, Preset};
 use language::{Language, Text, tr};
 use ui::{
     Button, ButtonVariant, Camera, ColorWell, ControlSize, Icon, IconName, IconSize, Popover,
-    TextField, TextFieldEvent, Tooltip,
+    TextField, TextFieldEvent, ThemeContext, Tooltip,
 };
 
 use super::{CanvasTab, edit::new_id};
@@ -229,7 +229,12 @@ impl CanvasTab {
         }
     }
 
-    pub(super) fn naming_field(&self, camera: Camera, in_view: &[usize]) -> Option<AnyElement> {
+    pub(super) fn naming_field(
+        &self,
+        camera: Camera,
+        in_view: &[usize],
+        cx: &App,
+    ) -> Option<AnyElement> {
         let Naming { id, field, .. } = self.naming.as_ref()?;
         let (width, height) = NAME_FIELD;
         let nodes = &self.canvas.nodes;
@@ -254,6 +259,8 @@ impl CanvasTab {
             .left(left)
             .top(top)
             .w(px(width))
+            .rounded_full()
+            .bg(cx.theme().colors.background_elevated)
             .occlude()
             .child(field.clone());
         Some(field.into_any_element())
