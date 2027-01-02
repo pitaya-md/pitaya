@@ -2,6 +2,7 @@ use std::{ops::Range, sync::Arc, time::SystemTime};
 
 use futures::{FutureExt, future::Shared};
 use gpui::{AnyElement, App, AppContext, Context, SharedString, Task, WeakEntity, Window};
+use language::{Text, tr};
 use rustc_hash::{FxHashMap, FxHashSet};
 use search::{CancelToken, Candidate, FuzzySet, Snippet};
 use settings::Exclusions;
@@ -64,7 +65,7 @@ pub enum NoteMatch {
         folder: Vec<Range<usize>>,
         changed: Option<SystemTime>,
         /// Set for the first one of a group.
-        heading: Option<&'static str>,
+        heading: Option<Text>,
     },
     /// No note has this name yet.
     New(VaultPath),
@@ -185,8 +186,8 @@ impl Notes {
                     folder,
                     changed: self.changed[found.index],
                     heading: match place {
-                        0 if recent > 0 => Some("Recent"),
-                        _ if place == recent && recent > 0 => Some("Other Notes"),
+                        0 if recent > 0 => Some(tr!("Recent")),
+                        _ if place == recent && recent > 0 => Some(tr!("Other Notes")),
                         _ => None,
                     },
                 }
@@ -244,12 +245,12 @@ fn age(time: SystemTime, now: SystemTime) -> String {
     const DAY: u64 = 24 * HOUR;
     let seconds = now.duration_since(time).unwrap_or_default().as_secs();
     match seconds {
-        ..MINUTE => "now".to_owned(),
-        MINUTE..HOUR => format!("{}m", seconds / MINUTE),
+        ..MINUTE => tr!("now").to_string(),
+        MINUTE..HOUR => tr!("{minutes}m", minutes = seconds / MINUTE),
         HOUR..DAY => format!("{}h", seconds / HOUR),
         _ if seconds < 30 * DAY => format!("{}d", seconds / DAY),
-        _ if seconds < 365 * DAY => format!("{}mo", seconds / (30 * DAY)),
-        _ => format!("{}y", seconds / (365 * DAY)),
+        _ if seconds < 365 * DAY => tr!("{months}mo", months = seconds / (30 * DAY)),
+        _ => tr!("{years}y", years = seconds / (365 * DAY)),
     }
 }
 
@@ -310,19 +311,19 @@ impl PickerDelegate for NoteDelegate {
     type Match = NoteMatch;
 
     fn placeholder(&self) -> SharedString {
-        "Find a note, or type > for commands".into()
+        tr!("Find a note, or type > for commands").into()
     }
 
     fn verb(&self) -> SharedString {
-        "Open".into()
+        tr!("Open").into()
     }
 
     fn verb_aside(&self) -> Option<SharedString> {
-        Some("Open to the Side".into())
+        Some(tr!("Open to the Side").into())
     }
 
     fn verb_new(&self) -> Option<SharedString> {
-        Some("New Note".into())
+        Some(tr!("New Note").into())
     }
 
     fn heading(&self, found: &NoteMatch) -> Option<SharedString> {
@@ -333,7 +334,7 @@ impl PickerDelegate for NoteDelegate {
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
-        "There are no notes yet. Type a name to make one".into()
+        tr!("There are no notes yet. Type a name to make one").into()
     }
 
     fn search(&mut self, query: String, cx: &mut Context<Picker<Self>>) -> Task<Vec<NoteMatch>> {
@@ -370,7 +371,7 @@ impl PickerDelegate for NoteDelegate {
             NoteMatch::Text(found) => ListRow::new(index, title(path).to_owned())
                 .detail(found.snippet.text.clone(), found.snippet.highlights.clone())
                 .end(quiet(folder.to_string())),
-            NoteMatch::New(_) => ListRow::new(index, format!("New note “{}”", title(path)))
+            NoteMatch::New(_) => ListRow::new(index, tr!("New note “{path}”", path = title(path)))
                 .detail(folder, Vec::new()),
         };
         match self.icons.get(path) {

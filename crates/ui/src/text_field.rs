@@ -10,6 +10,7 @@ use gpui::{
     Render, Role, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled,
     Subscription, TextStyle, Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 use std::{ops::Range, sync::Arc};
 use theme::Hook;
 
@@ -342,7 +343,7 @@ impl TextField {
         div()
             .id("clear")
             .role(Role::Button)
-            .aria_label("Clear")
+            .aria_label(tr!("Clear"))
             .flex_none()
             .cursor_default()
             .text_color(cx.theme().colors.text_muted)

@@ -6,6 +6,7 @@ use std::{
 };
 
 use gpui::{App, AppContext, Bounds, Global, Pixels, Task, WindowBounds, point, px, size};
+use language::{Text, tr};
 use search::Note;
 use serde::{Deserialize, Serialize};
 use settings::write_app_file;
@@ -52,12 +53,12 @@ impl SearchOrder {
         Self::Name,
     ];
 
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> Text {
         match self {
-            Self::BestMatch => "Best Match",
-            Self::NewestFirst => "Newest First",
-            Self::OldestFirst => "Oldest First",
-            Self::Name => "Name",
+            Self::BestMatch => tr!("Best Match"),
+            Self::NewestFirst => tr!("Newest First"),
+            Self::OldestFirst => tr!("Oldest First"),
+            Self::Name => tr!("Name"),
         }
     }
 

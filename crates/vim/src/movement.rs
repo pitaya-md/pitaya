@@ -2,6 +2,7 @@
 
 use editor::{FindOptions, FindQuery, Selection, Selections, Snapshot};
 use gpui::{Context, Window};
+use language::tr;
 use std::ops::Range;
 
 use crate::{
@@ -160,12 +161,12 @@ impl Vim {
         cx: &mut Context<Self>,
     ) -> Option<usize> {
         let Some(search) = shared(cx).search.clone() else {
-            self.show_message("There is no last search", cx);
+            self.show_message(tr!("There is no last search"), cx);
             return None;
         };
         let matches = self.find(&search, cx);
         if matches.is_empty() {
-            self.show_message(format!("Not found: {}", search.pattern), cx);
+            self.show_message(tr!("Not found: {pattern}", pattern = search.pattern), cx);
             return None;
         }
         let steps = count - 1;

@@ -9,6 +9,7 @@ use gpui::{
     WindowBounds, WindowHandle, WindowKind, WindowOptions, black, canvas, div, hsla,
     linear_color_stop, linear_gradient, px, relative, size, white,
 };
+use language::tr;
 use theme::parse_option_color;
 
 use crate::control::focus_ring;
@@ -227,7 +228,7 @@ impl Panel {
     ) -> Self {
         let start = Color { alpha: 1., ..start };
         let code = cx.new(|cx| {
-            let mut field = TextField::new("Color code", window, cx).placeholder("#0a84ff");
+            let mut field = TextField::new(tr!("Color code"), window, cx).placeholder("#0a84ff");
             field.set_text(&start.to_string(), cx);
             field
         });
@@ -375,10 +376,10 @@ impl Panel {
     fn shades(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let clear = |color: Hsla| color.opacity(0.);
         let layer = || div().absolute().inset_0().rounded(CORNER);
-        let shares = format!(
-            "Saturation {:.0}%, brightness {:.0}%",
-            self.hsv.saturation * 100.,
-            self.hsv.value * 100.
+        let shares = tr!(
+            "Saturation {saturation}%, brightness {brightness}%",
+            saturation = percent(self.hsv.saturation),
+            brightness = percent(self.hsv.value)
         );
         div()
             .id("shades")
@@ -389,7 +390,7 @@ impl Panel {
             .rounded(CORNER)
             .bg(hsla(self.hsv.hue, 1., 0.5, 1.))
             .role(Role::Slider)
-            .aria_label("Saturation and brightness")
+            .aria_label(tr!("Saturation and brightness"))
             .aria_value(shares)
             .track_focus(&self.shades_focus)
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
@@ -447,7 +448,7 @@ impl Panel {
             .w_full()
             .h(HUES_HEIGHT)
             .role(Role::Slider)
-            .aria_label("Hue")
+            .aria_label(tr!("Hue"))
             .aria_numeric_value(f64::from(self.hsv.hue * 360.).round())
             .aria_min_numeric_value(0.)
             .aria_max_numeric_value(360.)
@@ -480,7 +481,7 @@ impl Panel {
                 half()
                     .id("start")
                     .role(Role::Button)
-                    .aria_label("Go back to the first color")
+                    .aria_label(tr!("Go back to the first color"))
                     .rounded_l(radius)
                     .bg(crate::hsla(self.start))
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -492,6 +493,10 @@ impl Panel {
 }
 
 /// Its middle is at the place that the caller gives.
+fn percent(share: f32) -> String {
+    format!("{:.0}", share * 100.)
+}
+
 fn knob(color: Hsla) -> gpui::Div {
     div()
         .absolute()

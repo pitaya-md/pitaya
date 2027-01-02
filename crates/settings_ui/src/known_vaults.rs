@@ -8,6 +8,7 @@ use gpui::{
     AnyView, App, AppContext, BorrowAppContext, Context, Div, Entity, Global, InteractiveElement,
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, Window, div,
 };
+use language::tr;
 use settings::{Field, Page};
 use ui::{Button, ButtonVariant, ControlSize, IconName, MenuItem, Popover, rems_from_px};
 use vault::VaultInfo;
@@ -221,12 +222,12 @@ impl LocalVaults {
 
     /// The ways to one more vault.
     pub fn ways(cx: &App) -> Div {
-        let open = Button::new("add-vault", "Open Folder…")
+        let open = Button::new("add-vault", tr!("Open Folder…"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .on_click(|_, _, cx| KnownVaults::request(VaultRequest::Add, cx));
         let create = cx.global::<KnownVaults>().sync.map(|sync| sync.create);
-        let create = Button::new("new-vault", "New Vault…")
+        let create = Button::new("new-vault", tr!("New Vault…"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .on_click(move |_, window, cx| match create {
@@ -255,11 +256,11 @@ impl LocalVaults {
         let is_left_behind = found.is_some_and(|found| found.is_left_behind);
         let state = found.and_then(|found| found.sync.clone());
         let (label, request): (_, fn(PathBuf) -> VaultRequest) = if vault.is_open {
-            ("Show", VaultRequest::Open)
+            (tr!("Show"), VaultRequest::Open)
         } else if is_missing || is_left_behind {
-            ("Locate…", VaultRequest::Locate)
+            (tr!("Locate…"), VaultRequest::Locate)
         } else {
-            ("Open", VaultRequest::Open)
+            (tr!("Open"), VaultRequest::Open)
         };
         let path = vault.path.clone();
         let main = Button::new(SharedString::from(format!("open {id}")), label)
@@ -271,7 +272,7 @@ impl LocalVaults {
         let more = Button::icon_only(
             SharedString::from(format!("more {id}")),
             IconName::MoreHorizontal,
-            format!("More for {name}"),
+            tr!("More for {name}"),
         );
         let path = vault.path.clone();
         let is_open = vault.is_open;
@@ -286,7 +287,7 @@ impl LocalVaults {
             );
             let menu = if is_left_behind && !is_open {
                 let path = path.clone();
-                menu.item(MenuItem::new("Open as New Vault", move |_, cx| {
+                menu.item(MenuItem::new(tr!("Open as New Vault"), move |_, cx| {
                     KnownVaults::request(VaultRequest::Open(path.clone()), cx);
                 }))
             } else {
@@ -295,26 +296,26 @@ impl LocalVaults {
             let menu = match stop {
                 Some(stop) => {
                     let path = path.clone();
-                    menu.item(MenuItem::new("Stop Syncing…", move |window, cx| {
+                    menu.item(MenuItem::new(tr!("Stop Syncing…"), move |window, cx| {
                         stop(path.clone(), window, cx);
                     }))
                 }
                 None => menu,
             };
             menu.item(
-                MenuItem::new("Remove from List", move |_, cx| {
+                MenuItem::new(tr!("Remove from List"), move |_, cx| {
                     KnownVaults::request(VaultRequest::Forget(forget.clone()), cx);
                 })
                 .disabled(is_open),
             )
         });
         let place = id;
-        let state = state.map_or_else(|| "Only on this computer".into(), String::from);
+        let state = state.map_or_else(|| tr!("Only on this computer").into(), String::from);
         let state = [state].iter().chain(facts).cloned().collect::<Vec<_>>();
         let problem = known.problems.get(&vault.path).cloned();
         let problem = problem
-            .or(is_missing.then_some("Folder not found".into()))
-            .or(is_left_behind.then_some("The vault is not in this folder any more".into()));
+            .or(is_missing.then_some(tr!("Folder not found").into()))
+            .or(is_left_behind.then_some(tr!("The vault is not in this folder any more").into()));
         SettingsRow::new(place.clone(), name.clone())
             .icon(IconName::Book)
             .tooltip(place)

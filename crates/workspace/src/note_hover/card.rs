@@ -5,6 +5,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Styled,
     WeakEntity, Window, canvas, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 use ui::{Label, LabelSize, ThemeContext, Tone, menu_surface, rems_from_px};
 use vault::VaultPath;
 
@@ -114,7 +115,7 @@ impl Render for NoteCard {
             None => div()
                 .px(PADDING.left)
                 .pb(PADDING.bottom)
-                .child(Label::new("This note is empty").tone(Tone::Muted))
+                .child(Label::new(tr!("This note is empty")).tone(Tone::Muted))
                 .into_any_element(),
         };
         let is_waiting = self.text.is_some() && self.height.is_none();

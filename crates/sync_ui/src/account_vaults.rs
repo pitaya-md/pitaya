@@ -725,7 +725,7 @@ impl AccountVaults {
         let own_elsewhere: Vec<_> = own.iter().flat_map(elsewhere).collect();
         let is_plain = own_elsewhere.is_empty() && others.is_empty();
         let title = match is_plain {
-            true => Field::LocalVaults.info().section,
+            true => Field::LocalVaults.info().section.as_str(),
             false => "Yours",
         };
         let own = SettingsSection::new(title)

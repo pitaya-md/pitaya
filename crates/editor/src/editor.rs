@@ -46,3 +46,5 @@ pub use text::{
 };
 pub use view::{Editor, EditorEvent};
 pub use widget::{Widget, WidgetContext};
+
+language::translations!();

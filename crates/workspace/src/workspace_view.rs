@@ -15,6 +15,7 @@ use gpui::{
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
     Styled, Subscription, Task, WeakEntity, Window, canvas, div, prelude::FluentBuilder,
 };
+use language::{Language, Name, Text, tr};
 use markdown_ui::{
     NoteMode, OpenLink,
     actions::{ToggleReading, ToggleSource},
@@ -122,8 +123,8 @@ impl Workspace {
         let config = vault.read(cx).config().read(cx);
         let (settings, hotkeys) = (config.settings.clone(), config.hotkeys.clone());
         let mut subscriptions = vec![
-            Self::report_failures(&settings, "The settings are not in use", cx),
-            Self::report_failures(&hotkeys, "The shortcuts are not in use", cx),
+            Self::report_failures(&settings, tr!("The settings are not in use"), cx),
+            Self::report_failures(&hotkeys, tr!("The shortcuts are not in use"), cx),
             cx.subscribe_in(&vault, window, Self::handle_vault_event),
             cx.observe_global_in::<PanelKinds>(window, Self::follow_panels),
             cx.observe_global_in::<SidebarLinks>(window, |this, _, cx| this.follow_links(cx)),
@@ -372,7 +373,7 @@ impl Workspace {
         let palette = cx.new(|cx| Picker::new(delegate, window, cx));
         self.open_modal(
             ModalKind::Command,
-            "Command palette",
+            tr!("Command palette"),
             palette.clone(),
             window,
             cx,
@@ -406,7 +407,7 @@ impl Workspace {
         let switcher = cx.new(|cx| Picker::new(delegate, window, cx));
         self.open_modal(
             ModalKind::Command,
-            "Go to note",
+            tr!("Go to note"),
             switcher.clone(),
             window,
             cx,
@@ -423,7 +424,13 @@ impl Workspace {
         let current = self.vault.read(cx).vault().location().to_owned();
         let delegate = VaultDelegate::new(&current, cx);
         let switcher = cx.new(|cx| Picker::new(delegate, window, cx));
-        self.open_modal(ModalKind::Command, "Switch vault", switcher, window, cx);
+        self.open_modal(
+            ModalKind::Command,
+            tr!("Switch vault"),
+            switcher,
+            window,
+            cx,
+        );
     }
 
     fn handle_vault_event(
@@ -478,12 +485,12 @@ impl Workspace {
 
     /// Says that the vault folder is gone, until it is back or the user says where it is.
     pub(crate) fn show_lost(&mut self, cx: &mut Context<Self>) {
-        let toast = Toast::new(ToastKind::Error, "The vault folder is gone")
-            .description(
+        let toast = Toast::new(ToastKind::Error, tr!("The vault folder is gone"))
+            .description(tr!(
                 "It was moved, deleted or its disk was removed. Pitaya keeps what you write and \
-                 saves it when the folder is back.",
-            )
-            .action("Locate…", |window, cx| {
+                 saves it when the folder is back."
+            ))
+            .action(tr!("Locate…"), |window, cx| {
                 window.dispatch_action(Box::new(LocateVault), cx);
             });
         let shown = self.toasts.update(cx, |toasts, cx| {
@@ -632,9 +639,9 @@ impl Workspace {
         let Some(location) = location else {
             let location = self.vault.read(cx).vault().location_of(&path);
             if is_foreign(&path) {
-                let toast = Toast::new(ToastKind::Info, "This file cannot be shown yet")
-                    .description(format!("“{}” stays as it is.", path.name()))
-                    .action("Open in Default App", move |_, cx| {
+                let toast = Toast::new(ToastKind::Info, tr!("This file cannot be shown yet"))
+                    .description(tr!("“{name}” stays as it is.", name = path.name()))
+                    .action(tr!("Open in Default App"), move |_, cx| {
                         cx.open_with_system(&location);
                     });
                 self.show_toast(toast, cx);
@@ -704,8 +711,8 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if self.location_of(&path, cx).is_none() {
-            let error = format!("Pitaya cannot show “{path}”.");
-            return self.report("This file was not opened", &error, cx);
+            let error = tr!("Pitaya cannot show “{path}”.");
+            return self.report(tr!("This file was not opened"), &error, cx);
         }
         self.open_path(path, None, window, cx);
     }
@@ -906,8 +913,8 @@ impl Workspace {
         let unsaved = self.vault.update(cx, |vault, cx| vault.flush_all(cx));
         cx.spawn(async move |this, cx| {
             let words = match unsaved.await.is_empty() {
-                true => "Saved",
-                false => "Not saved",
+                true => tr!("Saved"),
+                false => tr!("Not saved"),
             };
             this.update(cx, |this, cx| this.say(words, cx)).ok();
         })
@@ -915,16 +922,17 @@ impl Workspace {
     }
 
     /// Says that something failed, and logs it.
-    pub fn report(&self, title: &str, error: &dyn std::fmt::Display, cx: &mut App) {
-        log::error!("{title}: {error}");
-        self.show_toast(failure_toast(title, error), cx);
+    pub fn report(&self, title: impl Into<Name>, error: &dyn std::fmt::Display, cx: &mut App) {
+        let title = title.into();
+        log::error!("{}: {error}", title.in_language(Language::English));
+        self.show_toast(failure_toast(title.text(), error), cx);
     }
 
     /// Goes on with the result of a task, or shows why it failed.
     pub(crate) fn then<R: 'static, E: std::fmt::Display + 'static>(
         &self,
         task: Task<Result<R, E>>,
-        failure: &'static str,
+        failure: Text,
         window: &Window,
         cx: &mut Context<Self>,
         next: impl FnOnce(&mut Self, R, &mut Window, &mut Context<Self>) + 'static,
@@ -943,7 +951,7 @@ impl Workspace {
     /// Tells the user while a file of the vault's configuration cannot be read or written.
     fn report_failures<T: SettingsFile + Send + 'static>(
         store: &Entity<SettingsStore<T>>,
-        title: &'static str,
+        title: Text,
         cx: &mut Context<Self>,
     ) -> Subscription {
         let mut shown: Option<(SharedString, ToastId)> = None;
@@ -958,7 +966,7 @@ impl Workspace {
                     toasts.dismiss(toast, cx);
                 }
                 let failure = failure?;
-                log::error!("{title}: {failure}");
+                log::error!("{}: {failure}", title.in_language(Language::English));
                 let toast = toasts.show(failure_toast(title, &failure), cx);
                 Some((failure, toast))
             });
@@ -1000,8 +1008,8 @@ fn is_foreign(path: &VaultPath) -> bool {
     extension.is_some_and(|extension| extension.eq_ignore_ascii_case("base"))
 }
 
-fn failure_toast(title: &str, error: &dyn std::fmt::Display) -> Toast {
-    Toast::new(ToastKind::Error, title.to_owned()).description(sentence(error.to_string()))
+fn failure_toast(title: impl Into<SharedString>, error: &dyn std::fmt::Display) -> Toast {
+    Toast::new(ToastKind::Error, title).description(sentence(error.to_string()))
 }
 
 /// Errors are written as parts of a sentence.

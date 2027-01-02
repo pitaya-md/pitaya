@@ -1,6 +1,7 @@
 use std::{borrow::Cow, fmt, sync::Arc};
 
 use gpui::{App, Global};
+use language::tr;
 use ui::{Alert, AlertButton, ButtonRole, show_alert};
 use url::Url;
 
@@ -151,10 +152,10 @@ fn say_that_it_is_unknown(cx: &mut App) {
         return;
     };
     let alert = Alert {
-        title: "This link cannot be opened".into(),
-        message: "It is damaged, or it needs another version of Pitaya.".into(),
+        title: tr!("This link cannot be opened").into(),
+        message: tr!("It is damaged, or it needs another version of Pitaya.").into(),
         buttons: vec![AlertButton {
-            label: "OK".into(),
+            label: tr!("OK").into(),
             role: ButtonRole::Cancel,
         }],
     };

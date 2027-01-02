@@ -108,11 +108,7 @@ fn set_color(tag: &str, color: Option<&str>, workspace: &Workspace, cx: &mut Con
         if let Err(error) = set.await {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report(
-                        tr!("The color of the tag was not kept").as_str(),
-                        &error,
-                        cx,
-                    );
+                    workspace.report(tr!("The color of the tag was not kept"), &error, cx);
                 })
                 .ok();
         }

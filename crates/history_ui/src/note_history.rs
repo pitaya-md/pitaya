@@ -171,14 +171,12 @@ impl NoteHistory {
                         this.document = Some(document);
                     }
                     Err(error) => {
-                        return this.fail(tr!("The note could not be read").as_str(), &error, cx);
+                        return this.fail(tr!("The note could not be read"), &error, cx);
                     }
                 }
                 match local {
                     Ok(local) => this.local = local,
-                    Err(error) => {
-                        this.fail(tr!("The versions could not be read").as_str(), &error, cx)
-                    }
+                    Err(error) => this.fail(tr!("The versions could not be read"), &error, cx),
                 }
                 this.show_rows(cx);
                 this.ask_remote(cx);
@@ -209,7 +207,7 @@ impl NoteHistory {
         });
     }
 
-    fn fail(&self, title: &str, error: &dyn std::fmt::Display, cx: &mut Context<Self>) {
+    fn fail(&self, title: Text, error: &dyn std::fmt::Display, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.report(title, error, cx))
             .ok();
@@ -386,7 +384,7 @@ impl NoteHistory {
             this.update_in(cx, |this, window, cx| {
                 this.is_restoring = false;
                 if let Err(error) = restored {
-                    return this.fail(tr!("The version was not restored").as_str(), &error, cx);
+                    return this.fail(tr!("The version was not restored"), &error, cx);
                 }
                 workspace.update(cx, |workspace, cx| {
                     workspace.open_path(note, None, window, cx)
@@ -429,7 +427,7 @@ impl NoteHistory {
                     });
                     cx.emit(DismissEvent);
                 }
-                Err(error) => this.fail(tr!("The copy was not made").as_str(), &error, cx),
+                Err(error) => this.fail(tr!("The copy was not made"), &error, cx),
             })
             .ok();
         })

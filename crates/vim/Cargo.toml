@@ -15,10 +15,12 @@ path = "src/vim.rs"
 [dependencies]
 editor.workspace = true
 gpui.workspace = true
+language.workspace = true
 log.workspace = true
 ui.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 theme.workspace = true

@@ -15,6 +15,7 @@ use std::{
 use gpui::{App, actions};
 use image_base::image_base;
 use jiff::{Timestamp, Unit};
+use language::tr;
 use log::{Level, LevelFilter, Log, Metadata, Record};
 use workspace::{Command, Commands, IdTaken, MenuName};
 
@@ -119,8 +120,8 @@ pub(crate) fn init_command(cx: &mut App) -> Result<(), IdTaken> {
     };
     cx.on_action(|_: &ShowErrorLog, cx| cx.reveal_path(&file.path));
     let command =
-        Command::new("help.error-log", "Show Error Log", ShowErrorLog).menu(MenuName::Help, 1);
-    Commands::register("Help", [command], cx)
+        Command::new("help.error-log", tr!("Show Error Log"), ShowErrorLog).menu(MenuName::Help, 1);
+    Commands::register(tr!("Help"), [command], cx)
 }
 
 struct Logger {

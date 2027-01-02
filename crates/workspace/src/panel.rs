@@ -4,6 +4,7 @@ use gpui::{
     AnyView, App, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, Render,
     SharedString, Subscription, WeakEntity, Window,
 };
+use language::Name;
 use serde_json::Value;
 use ui::IconName;
 use vault::VaultPath;
@@ -87,7 +88,7 @@ type Open = dyn Fn(OpenPanel, &mut Window, &mut App) -> Rc<dyn PanelHandle>;
 /// A panel that every window has in a sidebar.
 pub struct PanelKind {
     id: Arc<str>,
-    title: SharedString,
+    title: Name,
     icon: IconName,
     side: Side,
     open: Box<Open>,
@@ -107,7 +108,7 @@ impl Registered for PanelKind {
 impl PanelKind {
     pub fn new<P: Panel>(
         id: impl Into<Arc<str>>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         icon: IconName,
         side: Side,
         open: impl Fn(OpenPanel, &mut Window, &mut App) -> Entity<P> + 'static,
@@ -143,8 +144,8 @@ impl PanelKind {
         self
     }
 
-    pub fn title(&self) -> &SharedString {
-        &self.title
+    pub fn title(&self) -> SharedString {
+        self.title.text()
     }
 
     pub fn icon(&self) -> IconName {

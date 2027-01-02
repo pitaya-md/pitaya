@@ -6,6 +6,7 @@ use std::{
 };
 
 use gpui::{App, AppContext, PathPromptOptions, SharedString, Task};
+use language::tr;
 use settings_ui::{KnownVault, KnownVaults, VaultRequest};
 use thiserror::Error;
 use vault::VaultInfo;
@@ -123,7 +124,7 @@ pub(crate) fn ask_where(path: &Path, cx: &mut App) -> Task<Option<Result<PathBuf
         files: false,
         directories: true,
         multiple: false,
-        prompt: Some("Locate Vault".into()),
+        prompt: Some(tr!("Locate Vault").into()),
     });
     cx.spawn(async move |cx| {
         let Ok(Ok(Some(chosen))) = chosen.await else {
@@ -161,7 +162,7 @@ fn locate(path: PathBuf, cx: &mut App) {
                     AppStore::move_vault(&path, &folder, cx);
                     let rest = has_rest.then(|| {
                         let old = path.display();
-                        SharedString::from(format!("Files from after the move are still in {old}"))
+                        SharedString::from(tr!("Files from after the move are still in {old}"))
                     });
                     KnownVaults::report(&folder, rest, cx);
                 }

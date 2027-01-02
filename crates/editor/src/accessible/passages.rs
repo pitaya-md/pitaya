@@ -11,6 +11,7 @@ use gpui::{
     AnyElement, Div, Entity, InteractiveElement, IntoElement, Modifiers, ParentElement, Role,
     Stateful, StatefulInteractiveElement, accesskit::Action, div, prelude::FluentBuilder,
 };
+use language::tr;
 use std::ops::Range;
 use text::Selections;
 
@@ -315,7 +316,7 @@ impl Passage {
                 }
                 #[cfg(target_os = "macos")]
                 if let Part::Heading(level) = part {
-                    let description = format!("heading level {level}");
+                    let description = tr!("heading level {level}");
                     builder.parent_node().set_role_description(description);
                 }
                 if !has_children {

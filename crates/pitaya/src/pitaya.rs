@@ -24,6 +24,8 @@ use settings_ui::DeviceConfig;
 use sync_ui::SyncServices;
 use workspace::{AppLink, AppStore, IdTaken, Shell, open_app_link};
 
+language::translations!();
+
 const HELP: &str = "\
 Pitaya, a workspace for Markdown notes in folders of your own
 

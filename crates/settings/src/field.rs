@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use language::{Language, Text, tr};
+
 /// A page of the settings window, in the order that it lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Page {
@@ -42,31 +44,31 @@ impl Page {
         }
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> Text {
         match self {
-            Self::General => "General",
-            Self::Vaults => "Vaults",
-            Self::Appearance => "Appearance",
-            Self::Editor => "Editor",
-            Self::Notifications => "Notifications",
-            Self::Hotkeys => "Hotkeys",
-            Self::Templates => "Templates",
-            Self::ImportExport => "Import & Export",
-            Self::Plugins => "Plugins",
+            Self::General => tr!("General"),
+            Self::Vaults => tr!("Vaults"),
+            Self::Appearance => tr!("Appearance"),
+            Self::Editor => tr!("Editor"),
+            Self::Notifications => tr!("Notifications"),
+            Self::Hotkeys => tr!("Hotkeys"),
+            Self::Templates => tr!("Templates"),
+            Self::ImportExport => tr!("Import & Export"),
+            Self::Plugins => tr!("Plugins"),
         }
     }
 
-    pub fn description(self) -> &'static str {
+    pub fn description(self) -> Text {
         match self {
-            Self::General => "Startup, files and updates.",
-            Self::Vaults => "Vaults on this computer.",
-            Self::Appearance => "Theme, accent color, and interface typography.",
-            Self::Editor => "Editing behavior, indentation, and attachment storage.",
-            Self::Notifications => "Reminders of tasks, the daily digest and quiet hours.",
-            Self::Hotkeys => "Search, record, and reset command bindings for this vault.",
-            Self::Templates => "Starting points for new notes, and daily notes.",
-            Self::ImportExport => "Move notes between Pitaya and external document formats.",
-            Self::Plugins => "Plugins of this vault.",
+            Self::General => tr!("Startup, files and updates."),
+            Self::Vaults => tr!("Vaults on this computer."),
+            Self::Appearance => tr!("Theme, accent color, and interface typography."),
+            Self::Editor => tr!("Editing behavior, indentation, and attachment storage."),
+            Self::Notifications => tr!("Reminders of tasks, the daily digest and quiet hours."),
+            Self::Hotkeys => tr!("Search, record, and reset command bindings for this vault."),
+            Self::Templates => tr!("Starting points for new notes, and daily notes."),
+            Self::ImportExport => tr!("Move notes between Pitaya and external document formats."),
+            Self::Plugins => tr!("Plugins of this vault."),
         }
     }
 
@@ -83,12 +85,12 @@ pub struct FieldInfo {
     /// The name in links.
     pub id: &'static str,
     pub page: Page,
-    pub section: &'static str,
-    pub label: &'static str,
-    /// Empty when the label says it all.
-    pub description: &'static str,
+    pub section: Text,
+    pub label: Text,
+    /// `None` when the label says it all.
+    pub description: Option<Text>,
     /// Other words that people search for.
-    pub keywords: &'static [&'static str],
+    pub keywords: &'static [Text],
     /// The settings that it changes, as `section.key`.
     pub keys: &'static [&'static str],
 }
@@ -111,28 +113,38 @@ impl From<Field> for Entry {
             id: info.id.into(),
             section: info.section.into(),
             label: info.label.into(),
-            description: info.description.into(),
-            keywords: info.keywords.iter().copied().map(Arc::from).collect(),
+            description: info.description.map(Arc::from).unwrap_or_default(),
+            keywords: in_every_language([info.label].iter().chain(info.keywords)),
         }
     }
 }
 
-const LOCAL_VAULTS: &str = if cfg!(target_os = "macos") {
-    "On This Mac"
+/// Guides use the English names, so search finds both.
+fn in_every_language<'a>(texts: impl Iterator<Item = &'a Text>) -> Vec<Arc<str>> {
+    texts
+        .flat_map(|text| {
+            let words = Language::ALL.map(|language| text.in_language(language));
+            words.into_iter().map(Arc::from)
+        })
+        .collect()
+}
+
+const LOCAL_VAULTS: Text = if cfg!(target_os = "macos") {
+    tr!("On This Mac")
 } else {
-    "On This Computer"
+    tr!("On This Computer")
 };
-const LOCAL_VAULTS_LABEL: &str = if cfg!(target_os = "macos") {
-    "Vaults on this Mac"
+const LOCAL_VAULTS_LABEL: Text = if cfg!(target_os = "macos") {
+    tr!("Vaults on this Mac")
 } else {
-    "Vaults on this computer"
+    tr!("Vaults on this computer")
 };
 
 macro_rules! fields {
-    ($($page:ident { $($section:tt { $($field:ident $id:literal {
+    ($($page:ident { $([$section:expr] { $($field:ident $id:literal {
         label: $label:expr,
-        description: $description:literal,
-        keywords: [$($keyword:literal),*],
+        description: $description:expr,
+        keywords: [$($keyword:expr),*],
         keys: [$($key:literal),*],
     })* })* })*) => {
         /// Something that a page of the settings window shows. Pages and search both come from this
@@ -147,7 +159,7 @@ macro_rules! fields {
 
             pub fn info(self) -> &'static FieldInfo {
                 match self {
-                    $($($(Self::$field => &FieldInfo {
+                    $($($(Self::$field => const { &FieldInfo {
                         id: $id,
                         page: Page::$page,
                         section: $section,
@@ -155,7 +167,7 @@ macro_rules! fields {
                         description: $description,
                         keywords: &[$($keyword),*],
                         keys: &[$($key),*],
-                    },)*)*)*
+                    } },)*)*)*
                 }
             }
         }
@@ -164,345 +176,354 @@ macro_rules! fields {
 
 fields! {
     General {
-        "At Launch" {
+        [tr!("At Launch")] {
             OpenLastVault "general.auto-open-vault" {
-                label: "Open last vault on startup",
-                description: "",
-                keywords: ["launch", "restore", "startup"],
+                label: tr!("Open last vault on startup"),
+                description: None,
+                keywords: [tr!("launch"), tr!("restore"), tr!("startup")],
                 keys: ["general.autoOpenLastVault"],
             }
         }
-        "Files" {
+        [tr!("Files")] {
             ExcludedFiles "general.excluded-files" {
-                label: "Excluded files",
-                description: "Folders and patterns such as drafts or *.tmp, separated by commas. They stay out of the file list and the search.",
-                keywords: ["ignore", "exclude", "patterns", "gitignore"],
+                label: tr!("Excluded files"),
+                description: Some(tr!("Folders and patterns such as drafts or *.tmp, separated \
+                                       by commas. They stay out of the file list and the search.")),
+                keywords: [tr!("ignore"), tr!("exclude"), tr!("patterns"), tr!("gitignore")],
                 keys: ["files.excludePatterns"],
             }
             HiddenFiles "general.hidden-files" {
-                label: "Show hidden files",
-                description: "Files and folders whose name starts with a dot.",
-                keywords: ["dotfiles", "invisible"],
+                label: tr!("Show hidden files"),
+                description: Some(tr!("Files and folders whose name starts with a dot.")),
+                keywords: [tr!("dotfiles"), tr!("invisible")],
                 keys: ["files.hideHiddenFiles"],
             }
         }
-        "Updates" {
+        [tr!("Updates")] {
             CheckForUpdates "general.updates-auto-check" {
-                label: "Check for updates automatically",
-                description: "Downloads new versions in the background and installs them when Pitaya quits.",
-                keywords: ["auto update", "automatic", "background"],
+                label: tr!("Check for updates automatically"),
+                description: Some(tr!("Downloads new versions in the background and installs \
+                                       them when Pitaya quits.")),
+                keywords: [tr!("auto update"), tr!("automatic"), tr!("background")],
                 keys: ["updates.autoCheck"],
             }
             UpdateChannel "general.updates-channel" {
-                label: "Update channel",
-                description: "Beta gets prereleases before they reach stable.",
-                keywords: ["beta", "prerelease", "stable", "channel"],
+                label: tr!("Update channel"),
+                description: Some(tr!("Beta gets prereleases before they reach stable.")),
+                keywords: [tr!("beta"), tr!("prerelease"), tr!("stable"), tr!("channel")],
                 keys: ["updates.channel"],
             }
         }
     }
     Vaults {
-        LOCAL_VAULTS {
+        [LOCAL_VAULTS] {
             LocalVaults "vaults.local" {
                 label: LOCAL_VAULTS_LABEL,
-                description: "Open, locate, stop syncing or remove vaults on this device.",
-                keywords: ["switch vault", "open vault", "recent vaults", "workspace", "add vault"],
+                description: Some(tr!("Open, locate, stop syncing or remove vaults on this \
+                                       device.")),
+                keywords: [tr!("switch vault"), tr!("open vault"), tr!("recent vaults"), tr!("workspace"), tr!("add vault")],
                 keys: [],
             }
         }
-        "In Your Account" {
+        [tr!("In Your Account")] {
             RemoteVaults "vaults.remote" {
-                label: "Vaults in your account",
-                description: "Download, leave or delete vaults that are only on the server.",
-                keywords: ["sync", "server", "cloud", "download", "leave vault", "delete vault", "invitation", "invite", "join"],
+                label: tr!("Vaults in your account"),
+                description: Some(tr!("Download, leave or delete vaults that are only on the \
+                                       server.")),
+                keywords: [tr!("sync"), tr!("server"), tr!("cloud"), tr!("download"), tr!("leave vault"), tr!("delete vault"), tr!("invitation"), tr!("invite"), tr!("join")],
                 keys: [],
             }
         }
     }
     Appearance {
-        "Theme" {
+        [tr!("Theme")] {
             ColorScheme "appearance.colorscheme" {
-                label: "Color scheme",
-                description: "",
-                keywords: ["dark mode", "light mode", "system", "colorscheme", "night"],
+                label: tr!("Color scheme"),
+                description: None,
+                keywords: [tr!("dark mode"), tr!("light mode"), tr!("system"), tr!("colorscheme"), tr!("night")],
                 keys: ["appearance.colorscheme"],
             }
             Theme "appearance.theme" {
-                label: "Theme",
-                description: "",
-                keywords: ["look", "style", "community theme"],
+                label: tr!("Theme"),
+                description: None,
+                keywords: [tr!("look"), tr!("style"), tr!("community theme")],
                 keys: ["appearance.theme"],
             }
             AccentColor "appearance.accent-color" {
-                label: "Accent color",
-                description: "",
-                keywords: ["highlight", "tint", "colour"],
+                label: tr!("Accent color"),
+                description: None,
+                keywords: [tr!("highlight"), tr!("tint"), tr!("colour")],
                 keys: ["appearance.accentColor"],
             }
         }
-        "Fonts" {
+        [tr!("Fonts")] {
             HeadingFont "appearance.heading-font" {
-                label: "Headings",
-                description: "",
-                keywords: ["heading font", "typeface", "font family", "title"],
+                label: tr!("Headings"),
+                description: None,
+                keywords: [tr!("heading font"), tr!("typeface"), tr!("font family"), tr!("title")],
                 keys: ["appearance.headingFontFamily"],
             }
             EditorFont "appearance.editor-font" {
-                label: "Text",
-                description: "",
-                keywords: ["editor font", "typeface", "font family", "monospace"],
+                label: tr!("Text"),
+                description: None,
+                keywords: [tr!("editor font"), tr!("typeface"), tr!("font family"), tr!("monospace")],
                 keys: ["appearance.editorFontFamily"],
             }
             EditorFontSize "appearance.editor-font-size" {
-                label: "Text size",
-                description: "",
-                keywords: ["editor font size", "text size", "zoom", "scale"],
+                label: tr!("Text size"),
+                description: None,
+                keywords: [tr!("editor font size"), tr!("text size"), tr!("zoom"), tr!("scale")],
                 keys: ["appearance.editorFontSize"],
             }
             InterfaceFont "appearance.ui-font" {
-                label: "Interface",
-                description: "",
-                keywords: ["interface font", "typeface", "font family", "ui font"],
+                label: tr!("Interface"),
+                description: None,
+                keywords: [tr!("interface font"), tr!("typeface"), tr!("font family"), tr!("ui font")],
                 keys: ["appearance.uiFontFamily"],
             }
             InterfaceFontSize "appearance.ui-font-size" {
-                label: "Interface size",
-                description: "",
-                keywords: ["interface font size", "text size", "zoom", "scale"],
+                label: tr!("Interface size"),
+                description: None,
+                keywords: [tr!("interface font size"), tr!("text size"), tr!("zoom"), tr!("scale")],
                 keys: ["appearance.uiFontSize"],
             }
         }
-        "Window" {
+        [tr!("Window")] {
             SidebarViewMenu "appearance.sidebar-view-menu" {
-                label: "Sidebar view menu",
-                description: "Choose Files, Search, Tasks and Tags from one menu instead of a button for each.",
-                keywords: ["ribbon", "sidebar icons", "sidebar buttons", "view switcher"],
+                label: tr!("Sidebar view menu"),
+                description: Some(tr!("Choose Files, Search, Tasks and Tags from one menu \
+                                       instead of a button for each.")),
+                keywords: [tr!("ribbon"), tr!("sidebar icons"), tr!("sidebar buttons"), tr!("view switcher")],
                 keys: ["appearance.sidebarViewMenu"],
             }
             NativeWindowEffects "appearance.native-window-effects" {
-                label: "Native window effects",
-                description: "Use macOS Sidebar material and Windows Mica.",
-                keywords: ["vibrancy", "mica", "transparency", "blur", "translucent"],
+                label: tr!("Native window effects"),
+                description: Some(tr!("Use macOS Sidebar material and Windows Mica.")),
+                keywords: [tr!("vibrancy"), tr!("mica"), tr!("transparency"), tr!("blur"), tr!("translucent")],
                 keys: ["appearance.nativeWindowEffects"],
             }
             WorkspaceMode "appearance.workspace-mode" {
-                label: "Workspace mode",
-                description: "Full shows sidebars, tabs and note details. Writing keeps only the note and moves the rest one shortcut away.",
-                keywords: ["writing mode", "focus", "zen", "distraction free", "minimal", "full workspace"],
+                label: tr!("Workspace mode"),
+                description: Some(tr!("Full shows sidebars, tabs and note details. Writing keeps \
+                                       only the note and moves the rest one shortcut away.")),
+                keywords: [tr!("writing mode"), tr!("focus"), tr!("zen"), tr!("distraction free"), tr!("minimal"), tr!("full workspace")],
                 keys: ["appearance.workspaceMode"],
             }
         }
     }
     Editor {
-        "Writing" {
+        [tr!("Writing")] {
             SlashCommands "editor.slash-commands" {
-                label: "Slash commands",
-                description: "Show Markdown actions after typing / in the editor.",
-                keywords: ["insert menu", "commands"],
+                label: tr!("Slash commands"),
+                description: Some(tr!("Show Markdown actions after typing / in the editor.")),
+                keywords: [tr!("insert menu"), tr!("commands")],
                 keys: ["editor.slashCommands"],
             }
             FormattingToolbar "editor.markdown-toolbar" {
-                label: "Formatting toolbar",
-                description: "Show formatting controls above selected text.",
-                keywords: ["selection toolbar", "bold", "italic", "floating toolbar"],
+                label: tr!("Formatting toolbar"),
+                description: Some(tr!("Show formatting controls above selected text.")),
+                keywords: [tr!("selection toolbar"), tr!("bold"), tr!("italic"), tr!("floating toolbar")],
                 keys: ["editor.markdownToolbar"],
             }
             Folding "editor.folding" {
-                label: "Fold sections",
-                description: "Show folding controls for headings, lists, quotes, and code blocks.",
-                keywords: ["collapse", "folding"],
+                label: tr!("Fold sections"),
+                description: Some(tr!("Show folding controls for headings, lists, quotes, and \
+                                       code blocks.")),
+                keywords: [tr!("collapse"), tr!("folding")],
                 keys: ["editor.folding"],
             }
         }
-        "Reading" {
+        [tr!("Reading")] {
             TextWidth "editor.text-width" {
-                label: "Text width",
-                description: "",
-                keywords: ["line length", "column", "readable", "full width", "margins"],
+                label: tr!("Text width"),
+                description: None,
+                keywords: [tr!("line length"), tr!("column"), tr!("readable"), tr!("full width"), tr!("margins")],
                 keys: ["editor.textWidth"],
             }
             WordWrap "editor.word-wrap" {
-                label: "Word wrap",
-                description: "",
-                keywords: ["line wrap", "soft wrap"],
+                label: tr!("Word wrap"),
+                description: None,
+                keywords: [tr!("line wrap"), tr!("soft wrap")],
                 keys: ["editor.wordWrap"],
             }
             LineNumbers "editor.line-numbers" {
-                label: "Show line numbers",
-                description: "",
-                keywords: ["gutter"],
+                label: tr!("Show line numbers"),
+                description: None,
+                keywords: [tr!("gutter")],
                 keys: ["editor.showLineNumbers"],
             }
             VimMode "editor.vim-mode" {
-                label: "Vim mode",
-                description: "Use Vim motions, modes, and command-line actions in the editor.",
-                keywords: ["vi", "modal editing", "keybindings"],
+                label: tr!("Vim mode"),
+                description: Some(tr!("Use Vim motions, modes, and command-line actions in the \
+                                       editor.")),
+                keywords: [tr!("vi"), tr!("modal editing"), tr!("keybindings")],
                 keys: ["editor.vimMode"],
             }
         }
-        "Images and Attachments" {
+        [tr!("Images and Attachments")] {
             ImageStorage "editor.image-storage" {
-                label: "Where to keep images",
-                description: "",
-                keywords: ["attachments", "paste images", "dropped images", "assets"],
+                label: tr!("Where to keep images"),
+                description: None,
+                keywords: [tr!("attachments"), tr!("paste images"), tr!("dropped images"), tr!("assets")],
                 keys: ["editor.imageStorageLocation"],
             }
             ImageFolder "editor.image-folder" {
-                label: "Custom image folder",
-                description: "Images will be saved relative to the active vault.",
-                keywords: ["attachments folder", "assets folder"],
+                label: tr!("Custom image folder"),
+                description: Some(tr!("Images will be saved relative to the active vault.")),
+                keywords: [tr!("attachments folder"), tr!("assets folder")],
                 keys: ["editor.imageStorageCustomPath"],
             }
         }
-        "Indentation" {
+        [tr!("Indentation")] {
             TabSize "editor.tab-size" {
-                label: "Tab size",
-                description: "",
-                keywords: ["indent width", "indentation"],
+                label: tr!("Tab size"),
+                description: None,
+                keywords: [tr!("indent width"), tr!("indentation")],
                 keys: ["editor.tabSize"],
             }
             UseSpaces "editor.use-spaces" {
-                label: "Use spaces instead of tabs",
-                description: "",
-                keywords: ["soft tabs", "indentation"],
+                label: tr!("Use spaces instead of tabs"),
+                description: None,
+                keywords: [tr!("soft tabs"), tr!("indentation")],
                 keys: ["editor.useSpaces"],
             }
         }
     }
     Notifications {
-        "This Computer" {
+        [tr!("This Computer")] {
             NotificationPermission "notifications.permission" {
-                label: "System permission",
-                description: "Allow Pitaya to show notifications on this device.",
-                keywords: ["allow", "system settings", "alerts", "permission"],
+                label: tr!("System permission"),
+                description: Some(tr!("Allow Pitaya to show notifications on this device.")),
+                keywords: [tr!("allow"), tr!("system settings"), tr!("alerts"), tr!("permission")],
                 keys: [],
             }
         }
-        "Tasks" {
+        [tr!("Tasks")] {
             TaskReminders "notifications.task-reminders" {
-                label: "Task reminders",
-                description: "For tasks with a date and a reminder.",
-                keywords: ["todo", "tasks", "alarm", "remind"],
+                label: tr!("Task reminders"),
+                description: Some(tr!("For tasks with a date and a reminder.")),
+                keywords: [tr!("todo"), tr!("tasks"), tr!("alarm"), tr!("remind")],
                 keys: ["tasks.remindersEnabled"],
             }
             DefaultReminder "notifications.default-reminder" {
-                label: "Default reminder",
-                description: "Used when a task has a time.",
-                keywords: ["before", "minutes", "remind"],
+                label: tr!("Default reminder"),
+                description: Some(tr!("Used when a task has a time.")),
+                keywords: [tr!("before"), tr!("minutes"), tr!("remind")],
                 keys: ["tasks.defaultReminder"],
             }
             UntimedReminder "notifications.untimed-reminder" {
-                label: "Tasks without a time",
-                description: "Remind on the due day at this time.",
-                keywords: ["morning", "all day", "remind"],
+                label: tr!("Tasks without a time"),
+                description: Some(tr!("Remind on the due day at this time.")),
+                keywords: [tr!("morning"), tr!("all day"), tr!("remind")],
                 keys: ["tasks.untimedReminderTime"],
             }
         }
-        "Daily Digest" {
+        [tr!("Daily Digest")] {
             DailyDigest "notifications.digest" {
-                label: "Daily digest",
-                description: "One summary of today and overdue tasks.",
-                keywords: ["summary", "morning", "today", "agenda"],
+                label: tr!("Daily digest"),
+                description: Some(tr!("One summary of today and overdue tasks.")),
+                keywords: [tr!("summary"), tr!("morning"), tr!("today"), tr!("agenda")],
                 keys: ["tasks.digestEnabled", "tasks.digestTime"],
             }
         }
-        "Delivery" {
+        [tr!("Delivery")] {
             Mentions "notifications.mentions" {
-                label: "Mentions and comments",
-                description: "When someone @mentions you or replies in a thread.",
-                keywords: ["mention", "comment", "reply", "thread"],
+                label: tr!("Mentions and comments"),
+                description: Some(tr!("When someone @mentions you or replies in a thread.")),
+                keywords: [tr!("mention"), tr!("comment"), tr!("reply"), tr!("thread")],
                 keys: ["tasks.mentionsEnabled"],
             }
             QuietHours "notifications.quiet-hours" {
-                label: "Quiet hours",
-                description: "Reminders wait until quiet hours end.",
-                keywords: ["do not disturb", "night", "sleep", "focus"],
+                label: tr!("Quiet hours"),
+                description: Some(tr!("Reminders wait until quiet hours end.")),
+                keywords: [tr!("do not disturb"), tr!("night"), tr!("sleep"), tr!("focus")],
                 keys: ["tasks.quietHoursEnabled", "tasks.quietHoursStart", "tasks.quietHoursEnd"],
             }
             NotificationSound "notifications.sound" {
-                label: "Play a sound",
-                description: "",
-                keywords: ["audio", "silent", "mute"],
+                label: tr!("Play a sound"),
+                description: None,
+                keywords: [tr!("audio"), tr!("silent"), tr!("mute")],
                 keys: ["tasks.sound"],
             }
         }
     }
     Templates {
-        "Defaults" {
+        [tr!("Defaults")] {
             DailyNotesTemplate "templates.daily-template" {
-                label: "Template of daily notes",
-                description: "Template used for new daily notes.",
-                keywords: ["daily note", "template"],
+                label: tr!("Template of daily notes"),
+                description: Some(tr!("Template used for new daily notes.")),
+                keywords: [tr!("daily note"), tr!("template")],
                 keys: ["dailyNotes.templateId"],
             }
             TeamTemplates "templates.show-team" {
-                label: "Show team templates",
-                description: "Templates shared with your groups appear in the pickers.",
-                keywords: ["team", "shared", "group"],
+                label: tr!("Show team templates"),
+                description: Some(tr!("Templates shared with your groups appear in the pickers.")),
+                keywords: [tr!("team"), tr!("shared"), tr!("group")],
                 keys: ["templates.showTeam"],
             }
         }
     }
     ImportExport {
-        "Import" {
+        [tr!("Import")] {
             ImportApps "import-export.apps" {
-                label: "Another app",
-                description: "Bring notes, attachments and links from Obsidian or Notion, in the background.",
-                keywords: ["obsidian", "notion", "migrate", "workspace", "zip", "html"],
+                label: tr!("Another app"),
+                description: Some(tr!("Bring notes, attachments and links from Obsidian or \
+                                       Notion, in the background.")),
+                keywords: [tr!("obsidian"), tr!("notion"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
                 keys: [],
             }
             ImportFiles "import-export.batch-import" {
-                label: "Files",
-                description: "CSV, HTML, and PDF files are imported in parallel.",
-                keywords: ["csv", "html", "pdf", "import files"],
+                label: tr!("Files"),
+                description: Some(tr!("CSV, HTML, and PDF files are imported in parallel.")),
+                keywords: [tr!("csv"), tr!("html"), tr!("pdf"), tr!("import files")],
                 keys: [],
             }
         }
-        "Export" {
+        [tr!("Export")] {
             ExportNote "import-export.export-note" {
-                label: "The open note",
-                description: "",
-                keywords: ["export", "html", "pdf", "csv", "print"],
+                label: tr!("The open note"),
+                description: None,
+                keywords: [tr!("export"), tr!("html"), tr!("pdf"), tr!("csv"), tr!("print")],
                 keys: [],
             }
         }
-        "Daily Notes" {
+        [tr!("Daily Notes")] {
             DailyNotesFolder "templates.daily-folder" {
-                label: "Folder",
-                description: "Where new daily notes are created.",
-                keywords: ["daily notes folder", "daily note", "journal", "today"],
+                label: tr!("Folder"),
+                description: Some(tr!("Where new daily notes are created.")),
+                keywords: [tr!("daily notes folder"), tr!("daily note"), tr!("journal"), tr!("today")],
                 keys: ["dailyNotes.folder"],
             }
             DailyNotesFormat "templates.daily-format" {
-                label: "Date format",
-                description: "File name pattern, such as yyyy-MM-dd.",
-                keywords: ["daily note", "date", "file name"],
+                label: tr!("Date format"),
+                description: Some(tr!("File name pattern, such as yyyy-MM-dd.")),
+                keywords: [tr!("daily note"), tr!("date"), tr!("file name")],
                 keys: ["dailyNotes.format"],
             }
         }
     }
     Plugins {
-        "Plugins From Other People" {
+        [tr!("Plugins From Other People")] {
             AllowCommunityPlugins "plugins.allow-community" {
-                label: "Allow plugins from other people",
-                description: "",
-                keywords: ["third-party", "extensions", "allow", "safety"],
+                label: tr!("Allow plugins from other people"),
+                description: None,
+                keywords: [tr!("third-party"), tr!("extensions"), tr!("allow"), tr!("safety")],
                 keys: ["plugins.allowCommunity"],
             }
         }
-        "Core Plugins" {
+        [tr!("Core Plugins")] {
             CorePlugins "plugins.core" {
-                label: "Core plugins",
-                description: "Built-in plugin modules shipped with Pitaya.",
-                keywords: ["extensions", "built-in"],
+                label: tr!("Core plugins"),
+                description: Some(tr!("Built-in plugin modules shipped with Pitaya.")),
+                keywords: [tr!("extensions"), tr!("built-in")],
                 keys: [],
             }
         }
-        "Installed Plugins" {
+        [tr!("Installed Plugins")] {
             CommunityPlugins "plugins.community" {
-                label: "Installed plugins",
-                description: "The plugins in this vault.",
-                keywords: ["extensions", "marketplace", "install"],
+                label: tr!("Installed plugins"),
+                description: Some(tr!("The plugins in this vault.")),
+                keywords: [tr!("extensions"), tr!("marketplace"), tr!("install")],
                 keys: [],
             }
         }

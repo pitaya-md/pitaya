@@ -11,6 +11,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Subscription, Task, TextStyle, WeakEntity,
     Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 use markdown::patch_frontmatter;
 use theme::Hook;
 use ui::{
@@ -161,7 +162,7 @@ impl NoteHeader {
             self.note
                 .workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report("The icon was not changed", &error, cx);
+                    workspace.report(tr!("The icon was not changed"), &error, cx);
                 })
                 .ok();
         }
@@ -180,10 +181,10 @@ impl NoteHeader {
                 if is_read_only {
                     return Some(face.into_any_element());
                 }
-                Button::content("note-icon", "Change Icon", face)
+                Button::content("note-icon", tr!("Change Icon"), face)
             }
             None if is_read_only => return None,
-            None => Button::icon_only("note-icon", IconName::FaceSmile, "Add Icon"),
+            None => Button::icon_only("note-icon", IconName::FaceSmile, tr!("Add Icon")),
         };
         let this = cx.entity();
         let open = move |window: &mut Window, cx: &mut App| {
@@ -459,7 +460,7 @@ impl Render for NoteHeader {
             // The editor inside is the tab stop, with the same handle.
             .track_focus(&self.title.focus_handle(cx).tab_stop(false))
             .role(Role::TextInput)
-            .aria_label("Note title")
+            .aria_label(tr!("Note title"))
             .aria_value(self.title.read(cx).snapshot().to_string())
             .h(title_height(cx))
             .cursor_text()

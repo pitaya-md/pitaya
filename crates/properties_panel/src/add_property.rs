@@ -82,11 +82,7 @@ impl AddProperty {
                     Err(error) => {
                         this.workspace
                             .update(cx, |workspace, cx| {
-                                workspace.report(
-                                    tr!("The property was not added").as_str(),
-                                    &error,
-                                    cx,
-                                );
+                                workspace.report(tr!("The property was not added"), &error, cx);
                             })
                             .ok();
                     }

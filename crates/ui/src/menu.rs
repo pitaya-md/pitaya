@@ -6,6 +6,7 @@ use gpui::{
     Render, Role, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement,
     StyleRefinement, Styled, Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 
 use crate::active_theme::StylesContext;
 use crate::{
@@ -598,7 +599,7 @@ impl Render for MenuView {
                 .h(rems_from_px(ROW_HEIGHT))
                 .px(rems_from_px(8.0))
                 .role(Role::MenuItem)
-                .aria_label(format!("Back from {label}"))
+                .aria_label(tr!("Back from {label}"))
                 .on_click(cx.listener(|this, _, window, cx| this.go_back(window, cx)))
                 .child(icon_slot(
                     Some(IconName::ChevronLeft),

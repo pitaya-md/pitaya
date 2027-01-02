@@ -141,9 +141,7 @@ impl DrawingBoard {
                 for picture in read {
                     match picture {
                         Ok(picture) => pictures.push(picture),
-                        Err(error) => {
-                            this.report(tr!("The picture was not added").as_str(), &error, cx)
-                        }
+                        Err(error) => this.report(tr!("The picture was not added"), &error, cx),
                     }
                 }
                 // Another drawing can show by now.
@@ -151,7 +149,7 @@ impl DrawingBoard {
                     this.place_pictures(&pictures, at, cx);
                 } else if !pictures.is_empty() {
                     let reason = tr!("the drawing is gone, or another one shows now");
-                    this.report(tr!("The picture was not added").as_str(), &reason, cx);
+                    this.report(tr!("The picture was not added"), &reason, cx);
                 }
             })
             .ok();

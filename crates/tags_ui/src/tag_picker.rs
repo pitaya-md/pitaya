@@ -163,7 +163,7 @@ fn set_tag(
         if let Err(error) = edit_note(&vault, &note, plan, cx).await {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report(tr!("The tags were not changed").as_str(), &error, cx);
+                    workspace.report(tr!("The tags were not changed"), &error, cx);
                 })
                 .ok();
         }

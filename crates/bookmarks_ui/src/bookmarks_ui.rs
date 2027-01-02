@@ -104,11 +104,7 @@ fn change(
                 }
                 (Ok(()), None) => {}
                 (Err(error), _) => {
-                    workspace.report(
-                        tr!("The pinned notes were not changed").as_str(),
-                        &error,
-                        cx,
-                    );
+                    workspace.report(tr!("The pinned notes were not changed"), &error, cx);
                 }
             })
             .ok();

@@ -30,6 +30,8 @@ use places::Places;
 use registers::{LastChange, Reach, shared};
 use text::Text;
 
+language::translations!();
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     #[default]

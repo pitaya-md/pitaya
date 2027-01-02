@@ -296,7 +296,7 @@ fn set_menu_bar(cx: &App) {
         ("Find Note…", IconName::Search),
     ]
     .map(|(label, icon)| (label.into(), icon));
-    native_ui::set_menu_bar(menus, &icons, cx);
+    native_ui::set_menu_bar(menus, &icons, "Window".into(), cx);
 }
 
 fn main() {

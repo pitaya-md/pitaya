@@ -171,10 +171,9 @@ impl SettingsRow {
     pub(crate) fn field(field: Field) -> Self {
         let info = field.info();
         let row = Self::new(info.id, info.label);
-        if info.description.is_empty() {
-            row
-        } else {
-            row.description(info.description)
+        match info.description {
+            Some(description) => row.description(description),
+            None => row,
         }
     }
 

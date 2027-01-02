@@ -248,9 +248,7 @@ pub fn save_as_template(
                     let name = note.name.clone();
                     ask_for_template(&name, Some(note), workspace, window, cx);
                 }
-                Err(error) => {
-                    workspace.report(tr!("The note could not be read").as_str(), &error, cx)
-                }
+                Err(error) => workspace.report(tr!("The note could not be read"), &error, cx),
             })
             .ok();
     })

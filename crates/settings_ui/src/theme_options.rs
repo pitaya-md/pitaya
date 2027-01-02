@@ -8,6 +8,7 @@ use gpui::{
     AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use serde_json::Value;
 use settings::{Entry, VaultSettings};
 use theme::{
@@ -28,7 +29,7 @@ use crate::{
 /// With more options than this, each group starts closed.
 const MOST_OPEN: usize = 12;
 /// Holds the options without a group when they are many.
-const OTHERS: &str = "Other options";
+const OTHERS: Text = tr!("Other options");
 
 /// Lets the search of the settings find the options of the theme that is on.
 pub(crate) fn entries(cx: &App) -> Vec<Entry> {
@@ -44,10 +45,10 @@ pub(crate) fn entries(cx: &App) -> Vec<Entry> {
         section: option
             .group
             .clone()
-            .unwrap_or_else(|| "Theme options".into()),
+            .unwrap_or_else(|| tr!("Theme options").into()),
         label: option.name.clone(),
         description: option.description.clone().unwrap_or_default(),
-        keywords: ["theme", "option"].map(Into::into).into(),
+        keywords: [tr!("theme"), tr!("option")].map(Into::into).into(),
     });
     options.collect()
 }
@@ -118,7 +119,7 @@ impl Form for Choice {
     }
 
     fn hint(&self) -> SharedString {
-        "Write a color such as #0a84ff".into()
+        tr!("Write a color such as #0a84ff").into()
     }
 
     fn placeholder(&self) -> SharedString {
@@ -233,7 +234,7 @@ impl ThemeOptions {
         let options = theme.manifest.options.iter().cloned().map(Arc::new);
         let mut shown = Shown {
             theme: theme.manifest.name.clone(),
-            title: format!("{} Options", theme.manifest.display_name).into(),
+            title: tr!("{theme} Options", theme = theme.manifest.display_name).into(),
             scheme,
             options: options.collect(),
             colors: HashMap::new(),
@@ -355,12 +356,12 @@ impl ThemeOptions {
                 );
             });
         });
-        SettingsRow::new("appearance.reset-options", "Reset options")
-            .description(
-                "Goes back to what the theme does by itself, in the light and the dark look.",
-            )
+        SettingsRow::new("appearance.reset-options", tr!("Reset options"))
+            .description(tr!(
+                "Goes back to what the theme does by itself, in the light and the dark look."
+            ))
             .child(
-                Button::new("reset-theme-options", "Reset")
+                Button::new("reset-theme-options", tr!("Reset"))
                     .variant(ButtonVariant::Secondary)
                     .disabled(!has_choices)
                     .on_click(reset),
@@ -370,7 +371,6 @@ impl ThemeOptions {
     fn group_row(&self, group: &Arc<str>, count: usize, cx: &Context<Self>) -> SettingsRow {
         let is_open = self.open.contains(group);
         let id = SharedString::from(format!("appearance.option-group.{group}"));
-        let unit = if count == 1 { "option" } else { "options" };
         let toggle = {
             let group = group.clone();
             cx.listener(move |this, _, _, cx| {
@@ -381,9 +381,9 @@ impl ThemeOptions {
             })
         };
         SettingsRow::new(id.clone(), group.to_string())
-            .description(format!("{count} {unit}"))
+            .description(tr!(count, one: "{count} option", other: "{count} options"))
             .child(
-                Button::new(id, if is_open { "Hide" } else { "Show" })
+                Button::new(id, if is_open { tr!("Hide") } else { tr!("Show") })
                     .variant(ButtonVariant::Secondary)
                     .discloses(is_open)
                     .on_click(toggle),
@@ -406,7 +406,7 @@ impl ThemeOptions {
                     .children(rows(&options))
                     .child(self.reset_row(&shown.theme, cx));
                 return section.when(!shown.colors.is_empty(), |section| {
-                    section.footer(format!(
+                    section.footer(tr!(
                         "Colors are those of the {look} look. The other look has its own."
                     ))
                 });

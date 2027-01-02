@@ -5,6 +5,7 @@ use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, Rems, RenderOnce, Role,
     SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 
 use crate::control::{control_focus, focus_ring, pressed};
 use crate::{
@@ -129,7 +130,7 @@ impl RenderOnce for Stepper {
             .aria_min_numeric_value(*self.range.start())
             .aria_max_numeric_value(*self.range.end())
             .aria_numeric_value_step(self.step)
-            .child(half(IconName::ChevronUp, "Increase", 1.0).rounded_t(radius))
+            .child(half(IconName::ChevronUp, tr!("Increase").as_str(), 1.0).rounded_t(radius))
             .child(
                 div()
                     .absolute()
@@ -138,7 +139,7 @@ impl RenderOnce for Stepper {
                     .h(px(1.0))
                     .bg(colors.border_strong),
             )
-            .child(half(IconName::ChevronDown, "Decrease", -1.0).rounded_b(radius));
+            .child(half(IconName::ChevronDown, tr!("Decrease").as_str(), -1.0).rounded_b(radius));
         let Some(move_by) = move_by else {
             return control;
         };

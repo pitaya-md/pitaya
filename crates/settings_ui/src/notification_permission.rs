@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, Global, IntoElement, ParentElement, Render, Styled,
     Subscription, Task, Window, div,
 };
+use language::tr;
 use native_ui::{Notification, NotificationPermission, Notifications};
 use settings::{Field, VaultSettings};
 use ui::{Button, ButtonVariant, Label, Tone, rems_from_px};
@@ -67,8 +68,8 @@ impl PermissionControl {
     fn send_test(&mut self, cx: &mut Context<Self>) {
         let test = Notification {
             tag: "test".to_owned(),
-            title: "Test reminder".to_owned(),
-            body: "Task reminders from Pitaya will look like this.".to_owned(),
+            title: tr!("Test reminder").to_string(),
+            body: tr!("Task reminders from Pitaya will look like this.").to_string(),
             actions: Vec::new(),
             has_sound: self.settings.read(cx).get().tasks.sound,
         };
@@ -84,16 +85,16 @@ impl PermissionControl {
 impl Render for PermissionControl {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let status = match self.permission {
-            NotificationPermission::Allowed => Some("Allowed"),
-            NotificationPermission::Denied => Some("Blocked"),
-            NotificationPermission::NotAsked => Some("Not allowed yet"),
+            NotificationPermission::Allowed => Some(tr!("Allowed")),
+            NotificationPermission::Denied => Some(tr!("Blocked")),
+            NotificationPermission::NotAsked => Some(tr!("Not allowed yet")),
             NotificationPermission::Unknown => None,
         };
         let button = if self.permission == NotificationPermission::Denied {
-            Button::new("notification-settings", "Open System Settings")
+            Button::new("notification-settings", tr!("Open System Settings"))
                 .on_click(|_, _, cx| NotificationPermission::open_settings(cx))
         } else {
-            Button::new("notification-test", "Send a Test")
+            Button::new("notification-test", tr!("Send a Test"))
                 .on_click(cx.listener(|this, _, _, cx| this.send_test(cx)))
         };
         div()
