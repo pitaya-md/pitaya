@@ -107,7 +107,7 @@ fn the_page_of_a_removed_member_ends_when_the_settings_close_meanwhile(cx: &mut 
     let server = TestServer::new(Arc::new(SystemClock));
     let (owner, _links, link) = removed(&server, "Remove and Stop Publishing", cx);
     let files = owner.sync.read_with(cx, |sync, _| sync.files().unwrap());
-    while files.overview().unwrap().members.len() > 1 {
+    while files.overview().unwrap().members.items.len() > 1 {
         assert!(cx.executor().tick());
     }
     assert!(opened(&server, &link).is_some());
