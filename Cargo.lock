@@ -1458,6 +1458,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -2010,6 +2011,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "large_stack",
  "log",
  "markdown",
  "markdown_ui",
@@ -2149,6 +2151,7 @@ dependencies = [
  "base64ct",
  "html-escape",
  "image",
+ "large_stack",
  "pretty_assertions",
  "serde",
  "serde_json",
@@ -2483,6 +2486,7 @@ dependencies = [
  "jiff",
  "krilla",
  "krilla-svg",
+ "large_stack",
  "log",
  "markdown",
  "mermaid",
@@ -2789,6 +2793,7 @@ name = "formula"
 version = "0.1.0"
 dependencies = [
  "css",
+ "large_stack",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
@@ -3896,6 +3901,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -4767,6 +4773,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "large_stack"
+version = "0.1.0"
+dependencies = [
+ "log",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5260,6 +5273,7 @@ dependencies = [
  "css",
  "formula",
  "html-escape",
+ "large_stack",
  "merman",
  "serde_json",
  "theme",
@@ -9000,6 +9014,7 @@ dependencies = [
  "history_ui",
  "image",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -9703,6 +9718,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "pretty_assertions",
  "rustc-hash 2.1.5",

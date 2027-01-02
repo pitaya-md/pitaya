@@ -1,0 +1,16 @@
+[package]
+name = "large_stack"
+description = "Runs one piece of work on a thread with room for functions that call themselves many times."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/large_stack.rs"
+
+[dependencies]
+log.workspace = true

@@ -4,6 +4,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, px,
 };
+use language::{Text, tr};
 use secrets::Secret;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::{
@@ -35,7 +36,7 @@ const WIDTH: f32 = 560.;
 const FACE: f32 = 28.;
 const TALLEST: f32 = 800.;
 const LEVELS: [AccessLevel; 2] = [AccessLevel::View, AccessLevel::Edit];
-const LEVEL_NAMES: [&str; 2] = ["Can View", "Can Edit"];
+const LEVEL_NAMES: [Text; 2] = [tr!("Can View"), tr!("Can Edit")];
 
 /// Who may open a note, or a folder with everything in it.
 pub struct AccessView {
@@ -72,8 +73,8 @@ impl AccessView {
         let open = workspace.vault().clone();
         let sync = VaultSync::of(&open, cx);
         if sync.read(cx).overview().is_none() {
-            let toast = Toast::new(ToastKind::Info, "This vault is not shared")
-                .description("Turn on sync in the settings to share it.");
+            let toast = Toast::new(ToastKind::Info, tr!("This vault is not shared"))
+                .description(tr!("Turn on sync in the settings to share it."));
             workspace.show_toast(toast, cx);
             return;
         }
@@ -86,7 +87,7 @@ impl AccessView {
             public,
             ..Self::new(&sync, &target, is_folder, window, cx)
         });
-        workspace.open_modal(ModalKind::Dialog, "Manage access", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Manage access"), view, window, cx);
     }
 
     pub fn new(
@@ -98,7 +99,7 @@ impl AccessView {
     ) -> Self {
         let change = cx.new(|_| Change::new(sync.downgrade()));
         let guest = cx.new(|cx| {
-            TextField::new("Email of a Guest", window, cx).placeholder("name@example.com")
+            TextField::new(tr!("Email of a Guest"), window, cx).placeholder("name@example.com")
         });
         let path = path_of(target, is_folder);
         let vault = sync.read(cx).open_vault();
@@ -268,20 +269,24 @@ impl AccessView {
         let path: Result<SyncPath, _> = self.path.trim_end_matches('/').parse();
         let level = path.map_or(AccessLevel::None, |path| overview.access.level(&path));
         let text = match level {
-            AccessLevel::None => "You cannot open this",
-            AccessLevel::View => "You can read this but not change it",
-            AccessLevel::Edit => "You can change this",
+            AccessLevel::None => tr!("You cannot open this"),
+            AccessLevel::View => tr!("You can read this but not change it"),
+            AccessLevel::Edit => tr!("You can change this"),
         };
         SettingsSection::untitled()
             .child(SettingsRow::new("access.own", text))
-            .footer("Only the owner and admins of the vault decide about access.")
+            .footer(tr!(
+                "Only the owner and admins of the vault decide about access."
+            ))
     }
 
     fn unclear() -> SettingsSection {
         SettingsSection::untitled().child(
-            SettingsRow::new("access.unclear", "This Access Rule Cannot Be Read").description(
-                "The server has a rule here that this version of the app does not understand. It \
-                 stays as it is.",
+            SettingsRow::new("access.unclear", tr!("This Access Rule Cannot Be Read")).description(
+                tr!(
+                    "The server has a rule here that this version of the app does not \
+                     understand. It stays as it is."
+                ),
             ),
         )
     }
@@ -294,14 +299,14 @@ impl AccessView {
     ) -> SettingsSection {
         let above = restricted_folder(&overview.rules.items, &self.path);
         let everyone = match above {
-            Some(_) => "Like the Folder",
-            None => "Everyone in the Vault",
+            Some(_) => tr!("Like the Folder"),
+            None => tr!("Everyone in the Vault"),
         };
         let this = cx.weak_entity();
         let kinds = SegmentedControl::new(
             "access.kind",
-            "Who has access",
-            [everyone, "Only People Added Here"],
+            tr!("Who has access"),
+            [everyone, tr!("Only People Added Here")],
             usize::from(rule.restricted),
         )
         .on_select(move |index, _, cx| {
@@ -310,11 +315,11 @@ impl AccessView {
             })
             .ok();
         });
-        let row = SettingsRow::new("access.restricted", "Who Has Access").child(kinds);
+        let row = SettingsRow::new("access.restricted", tr!("Who Has Access")).child(kinds);
         let row = match above.filter(|_| !rule.restricted) {
-            Some(above) => row.description(format!(
-                "“{}” is only open to the people added there",
-                above.path.trim_end_matches('/')
+            Some(above) => row.description(tr!(
+                "“{folder}” is only open to the people added there",
+                folder = above.path.trim_end_matches('/')
             )),
             None => row,
         };
@@ -339,22 +344,26 @@ impl AccessView {
                 Principal::User(id) => (name_of_id(overview, id), None),
                 Principal::Group(id) => {
                     let group = overview.groups.items.iter().find(|group| group.id == *id);
-                    let name = group.map_or("Unknown group".into(), |group| {
+                    let name = group.map_or(tr!("Unknown group").into(), |group| {
                         SharedString::from(group.name.clone())
                     });
-                    (name, Some("Group"))
+                    (name, Some(tr!("Group")))
                 }
             };
-            let choices = LEVEL_NAMES.into_iter().chain(["Remove"]);
+            let choices = LEVEL_NAMES.into_iter().chain([tr!("Remove")]);
             let selected = usize::from(entry.level == AccessLevel::Edit);
             let (this, principal) = (cx.weak_entity(), entry.principal.clone());
-            let level =
-                PopUpButton::new(format!("access.level-{name}"), "Access", choices, selected)
-                    .on_select(move |index, _, cx| {
-                        let level = LEVELS.get(index).copied();
-                        this.update(cx, |this, cx| this.set(&principal, level, cx))
-                            .ok();
-                    });
+            let level = PopUpButton::new(
+                format!("access.level-{name}"),
+                tr!("Access"),
+                choices,
+                selected,
+            )
+            .on_select(move |index, _, cx| {
+                let level = LEVELS.get(index).copied();
+                this.update(cx, |this, cx| this.set(&principal, level, cx))
+                    .ok();
+            });
             let row = SettingsRow::new(format!("access.entry-{name}"), name.clone()).child(level);
             match kind {
                 Some(kind) => row
@@ -375,7 +384,7 @@ impl AccessView {
     /// Everyone who is not in the rule yet and does not have access anyway.
     fn others(overview: &VaultOverview, rule: &PathRule) -> Vec<(SharedString, Principal)> {
         let groups = overview.groups.items.iter().map(|group| {
-            let name = SharedString::from(format!("{} (group)", group.name));
+            let name = SharedString::from(tr!("{name} (group)", name = group.name));
             (name, Principal::Group(group.id.clone()))
         });
         let members = overview.members.items.iter();
@@ -401,12 +410,12 @@ impl AccessView {
         let others = Self::others(overview, rule);
         let add = (!others.is_empty()).then(|| {
             let names = others.iter().map(|(name, _)| name.clone());
-            let choices: Vec<_> = [SharedString::from("Choose…")]
+            let choices: Vec<_> = [SharedString::from(tr!("Choose…"))]
                 .into_iter()
                 .chain(names)
                 .collect();
             let this = cx.weak_entity();
-            let add = PopUpButton::new("access.add", "Add a person or a group", choices, 0)
+            let add = PopUpButton::new("access.add", tr!("Add a person or a group"), choices, 0)
                 .on_select(move |index, _, cx| {
                     let chosen = index.checked_sub(1).and_then(|index| others.get(index));
                     if let Some((_, principal)) = chosen {
@@ -416,14 +425,16 @@ impl AccessView {
                         .ok();
                     }
                 });
-            SettingsRow::new("access.add-row", "Add a Member or Group").child(add)
+            SettingsRow::new("access.add-row", tr!("Add a Member or Group")).child(add)
         });
         let problem = self.problem(cx);
-        SettingsSection::new("People")
+        SettingsSection::new(tr!("People"))
             .children(Self::entry_rows(overview, rule, cx))
             .children(add)
             .children(problem.map(|problem| buttons("access.problem", Some(problem), [])))
-            .footer("The owner and admins always have access. Comments follow the same rule.")
+            .footer(tr!(
+                "The owner and admins always have access. Comments follow the same rule."
+            ))
     }
 
     /// Where someone gets access by email, also who is not in the vault.
@@ -431,7 +442,7 @@ impl AccessView {
         let this = cx.weak_entity();
         let level = PopUpButton::new(
             "access.guest-level",
-            "Access",
+            tr!("Access"),
             LEVEL_NAMES,
             self.guest_level,
         )
@@ -459,7 +470,13 @@ impl AccessView {
             .gap(rems_from_px(8.))
             .child(field)
             .child(level)
-            .child(button("access.invite", "Invite", true, is_blocked, invite))
+            .child(button(
+                "access.invite",
+                tr!("Invite"),
+                true,
+                is_blocked,
+                invite,
+            ))
     }
 
     /// What goes with the invitation, and the one that left last.
@@ -475,14 +492,17 @@ impl AccessView {
                 let copy = move |window: &mut Window, cx: &mut App| {
                     copy_secret(link.expose(), window, cx);
                 };
-                button("access.copy-link", "Copy Link", false, false, copy)
+                button("access.copy-link", tr!("Copy Link"), false, false, copy)
             });
             let title = match invited.places {
-                1 => format!("{} has an invitation", invited.email),
-                places => format!("{} has an invitation to {places} places", invited.email),
+                1 => tr!("{email} has an invitation", email = invited.email),
+                places => tr!(
+                    "{email} has an invitation to {places} places",
+                    email = invited.email
+                ),
             };
             SettingsRow::new("access.invited", title)
-                .description("With this link it opens at once. It works for 7 days.")
+                .description(tr!("With this link it opens at once. It works for 7 days."))
                 .children(copy)
         });
         let more = is_inviting.then(|| GuestPlaces::rows(&self.guest_places, cx));
@@ -498,8 +518,8 @@ impl AccessView {
 impl AccessView {
     fn content(&self, cx: &Context<Self>) -> Div {
         let title = match self.path.ends_with('/') {
-            true => "Share Folder",
-            false => "Share Note",
+            true => tr!("Share Folder"),
+            false => tr!("Share Note"),
         };
         let name = self.path.trim_end_matches('/');
         let name = name.strip_suffix(".md").unwrap_or(name).to_owned();
@@ -510,7 +530,7 @@ impl AccessView {
         let Some(overview) = sync.read(cx).overview() else {
             return content.child(SettingsSection::untitled().child(SettingsRow::new(
                 "access.off",
-                "This vault is not connected to sync",
+                tr!("This vault is not connected to sync"),
             )));
         };
         let content = if overview.role.is_manager() {

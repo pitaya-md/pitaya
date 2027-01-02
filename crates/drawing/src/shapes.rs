@@ -6,10 +6,10 @@ use std::{
     hash::{DefaultHasher, Hash, Hasher},
     io::Cursor,
     sync::Mutex,
-    thread,
 };
 
 use image::ImageReader;
+use large_stack::with_large_stack;
 use system_fonts::system_fonts;
 use usvg::{
     ImageHrefResolver, Indent, Options, Tree, WriteOptions,
@@ -25,8 +25,6 @@ const MOST_WEIGHT: u64 = 32_000_000;
 const WEIGHT_OF_LETTER: u64 = 50;
 const MOST_WRITTEN: usize = 8 << 20;
 const DEEPEST: usize = 1000;
-/// SVG is read by functions that call themselves.
-const STACK: usize = 16 << 20;
 
 /// What an SVG draws.
 #[derive(Debug)]
@@ -41,13 +39,7 @@ impl Shapes {
     /// `None` for what is no SVG, and for one that would take too much memory.
     pub fn read(svg: &[u8]) -> Option<Self> {
         let svg = str::from_utf8(svg).ok()?;
-        thread::scope(|scope| {
-            let worker = thread::Builder::new()
-                .name("svg".into())
-                .stack_size(STACK)
-                .spawn_scoped(scope, || read(svg));
-            worker.ok()?.join().ok()?
-        })
+        with_large_stack("svg", || read(svg))?
     }
 }
 

@@ -5,6 +5,7 @@ use gpui::{
     PathPromptOptions, Render, SharedString, Styled, Subscription, Window, div, px,
 };
 use jiff::Timestamp;
+use language::tr;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::{
     TeamId, UserId,
@@ -68,7 +69,7 @@ fn pill(text: impl Into<SharedString>, cx: &App) -> Div {
 fn read_image(path: &Path, max: u64) -> Result<Vec<u8>, SharedString> {
     let size = fs::metadata(path).map_err(|error| sentence(&error))?.len();
     if size > max {
-        return Err(format!("The image is larger than {} MB", max / MEGABYTE).into());
+        return Err(tr!("The image is larger than {max} MB", max = max / MEGABYTE).into());
     }
     fs::read(path).map_err(|error| sentence(&error))
 }
@@ -83,11 +84,11 @@ impl TeamPage {
     ) -> Self {
         let team = cx.new(|cx| OpenTeam::new(account, id, own, cx));
         let search = cx.new(|cx| {
-            TextField::search("Find People", window, cx)
-                .placeholder("Name or email")
+            TextField::search(tr!("Find People"), window, cx)
+                .placeholder(tr!("Name or email"))
                 .size(ControlSize::Small)
         });
-        let name = cx.new(|cx| TextField::new("Name of the Team", window, cx));
+        let name = cx.new(|cx| TextField::new(tr!("Name of the Team"), window, cx));
         let lists = AccountLists::of(cx);
         Self {
             _subscriptions: [
@@ -156,7 +157,7 @@ impl TeamPage {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Choose".into()),
+            prompt: Some(tr!("Choose").into()),
         });
         let details = self.team.read(cx).details();
         let max = details.and_then(|details| details.server.max_photo_bytes);
@@ -229,10 +230,12 @@ impl TeamPage {
             return;
         };
         let answer = confirm(
-            format!("Delete “{}”?", details.team.name),
-            "Its vaults stay. Each becomes a personal vault of its owner, and whoever has access \
-             keeps it.",
-            "Delete Team",
+            tr!("Delete “{name}”?", name = details.team.name),
+            tr!(
+                "Its vaults stay. Each becomes a personal vault of its owner, and whoever has \
+                 access keeps it."
+            ),
+            tr!("Delete Team").as_str(),
             window,
             cx,
         );
@@ -250,11 +253,10 @@ impl TeamPage {
     }
 
     fn vault_row(&self, vault: &TeamVault, details: &Details, cx: &Context<Self>) -> SettingsRow {
-        let people = vault.member_count.map(|count| match count {
-            1 => "1 person".to_owned(),
-            count => format!("{count} people"),
-        });
-        let private = is_private(vault).then(|| "Private".to_owned());
+        let people = vault
+            .member_count
+            .map(|count| tr!(count, one: "{count} person", other: "{count} people"));
+        let private = is_private(vault).then(|| tr!("Private").to_string());
         let account = self.team.read(cx).account();
         let lists = self.lists.read(cx);
         let place = lists.place_of(account, &vault.id, cx);
@@ -275,12 +277,12 @@ impl TeamPage {
             .problem(lists.problem_of(&vault.id).cloned())
             .child(match vault.role {
                 Some(role) => pill(role_name(role), cx),
-                None => pill("You are not in it", cx),
+                None => pill(tr!("You are not in it"), cx),
             });
         let row = match place {
             Some(VaultPlace::Here(folder)) => row.child(button(
                 format!("team.open-{name}"),
-                "Open",
+                tr!("Open"),
                 false,
                 false,
                 move |_, cx| {
@@ -292,7 +294,7 @@ impl TeamPage {
                 let (lists, account) = (self.lists.clone(), account.clone());
                 row.child(button(
                     format!("team.download-{name}"),
-                    "Download…",
+                    tr!("Download…"),
                     false,
                     self.lists.read(cx).is_busy(),
                     move |window, cx| {
@@ -311,7 +313,7 @@ impl TeamPage {
         let id = vault.id.clone();
         row.child(button(
             format!("team.access-{name}"),
-            "Who Has Access…",
+            tr!("Who Has Access…"),
             false,
             false,
             press(cx, move |this, window, cx| {
@@ -331,12 +333,12 @@ impl TeamPage {
         }
         let (title, text) = match details.is_manager() {
             true => (
-                "No Vaults Yet",
-                "A vault of the team belongs to its people, also after someone leaves.",
+                tr!("No Vaults Yet"),
+                tr!("A vault of the team belongs to its people, also after someone leaves."),
             ),
             false => (
-                "No Vault Is Open to You Yet",
-                "They show here once someone who manages the team gives you access.",
+                tr!("No Vault Is Open to You Yet"),
+                tr!("They show here once someone who manages the team gives you access."),
             ),
         };
         section.child(SettingsRow::new("team.no-vaults", title).description(text))
@@ -347,14 +349,14 @@ impl TeamPage {
         let expires = expires.and_then(|at| at.parse::<Timestamp>().ok());
         let vaults = invited_vaults(invite);
         let facts = [
-            Some(team_role_name(invite.role).to_owned()),
-            (!vaults.is_empty()).then(|| format!("opens {vaults}")),
-            expires.map(|at| format!("until {}", time(at))),
+            Some(team_role_name(invite.role).to_string()),
+            (!vaults.is_empty()).then(|| tr!("opens {vaults}")),
+            expires.map(|at| tr!("until {at}", at = time(at))),
         ];
         let facts: Vec<_> = facts.into_iter().flatten().collect();
         let id = invite.id.clone();
         let cancel = press(cx, move |this, _, cx| this.cancel_invite(id.clone(), cx));
-        let cancel = Button::new(format!("team.cancel-{}", invite.email), "Cancel")
+        let cancel = Button::new(format!("team.cancel-{}", invite.email), tr!("Cancel"))
             .variant(ButtonVariant::Ghost)
             .disabled(self.team.read(cx).is_running())
             .on_click(move |_, window, cx| cancel(window, cx));
@@ -375,7 +377,7 @@ impl TeamPage {
         let name = name_of(member);
         let photo = team.picture(member.photo.as_ref());
         let title = match is_own {
-            true => format!("{name} (you)"),
+            true => tr!("{name} (you)"),
             false => name.to_string(),
         };
         let row = SettingsRow::new(format!("team.person-{}", member.email), title)
@@ -416,10 +418,10 @@ impl TeamPage {
             .map(|member| self.person_row(member, details, cx))
             .collect();
         let is_nobody = people.is_empty() && invites.is_empty();
-        let people = SettingsSection::new("People")
+        let people = SettingsSection::new(tr!("People"))
             .action(pill(details.members.len().to_string(), cx))
             .children(people)
-            .children(is_nobody.then(|| SettingsRow::new("team.nobody", "Nobody Found")));
+            .children(is_nobody.then(|| SettingsRow::new("team.nobody", tr!("Nobody Found"))));
         div()
             .flex()
             .flex_col()
@@ -427,7 +429,7 @@ impl TeamPage {
             .children(has_many.then(|| self.search.clone()))
             .children(
                 (!invites.is_empty())
-                    .then(|| SettingsSection::new("Waiting for an Answer").children(invites)),
+                    .then(|| SettingsSection::new(tr!("Waiting for an Answer")).children(invites)),
             )
             .child(people)
             .children((!details.is_manager()).then(|| self.leave_section(cx)))
@@ -437,14 +439,14 @@ impl TeamPage {
         let is_running = self.team.read(cx).is_running();
         let leave = button(
             "team.leave",
-            "Leave Team…",
+            tr!("Leave Team…"),
             false,
             is_running,
             press(cx, Self::leave),
         );
         SettingsSection::untitled().child(
-            SettingsRow::new("team.leave-row", "Leave This Team")
-                .description("You go out of all its vaults")
+            SettingsRow::new("team.leave-row", tr!("Leave This Team"))
+                .description(tr!("You go out of all its vaults"))
                 .child(leave),
         )
     }
@@ -455,7 +457,7 @@ impl TeamPage {
         let image = team.picture(details.team.image.as_ref());
         let choose = button(
             "team.choose-image",
-            "Choose…",
+            tr!("Choose…"),
             false,
             is_running,
             press(cx, |this, _, cx| this.choose_image(cx)),
@@ -466,28 +468,28 @@ impl TeamPage {
                     team.apply(|client, id| client.remove_team_image(id), cx);
                 });
             });
-            quiet_button("team.remove-image", "Remove", is_running, remove)
+            quiet_button("team.remove-image", tr!("Remove"), is_running, remove)
         });
-        let image = SettingsRow::new("team.image", "Image")
+        let image = SettingsRow::new("team.image", tr!("Image"))
             .picture(face(image, &details.team.name, px(IMAGE), cx))
             .children(remove)
             .child(choose);
         let image = match details.server.plans && details.is_owner() {
-            true => image.description("Counts toward your space"),
+            true => image.description(tr!("Counts toward your space")),
             false => image,
         };
         let look = SettingsSection::untitled().child(image).child(field(
             "team.name",
-            "Name",
+            tr!("Name"),
             self.name.clone(),
         ));
         let end = match details.is_owner() {
             true => SettingsSection::untitled().child(
-                SettingsRow::new("team.delete-row", "Delete This Team")
-                    .description("Its vaults stay with their owners")
+                SettingsRow::new("team.delete-row", tr!("Delete This Team"))
+                    .description(tr!("Its vaults stay with their owners"))
                     .child(button(
                         "team.delete",
-                        "Delete Team…",
+                        tr!("Delete Team…"),
                         false,
                         is_running,
                         press(cx, Self::delete),
@@ -506,18 +508,21 @@ impl TeamPage {
     fn top(&self, details: &Details, cx: &Context<Self>) -> Div {
         let parts: &[(Part, &str)] = match details.is_manager() {
             true => &[
-                (Part::Vaults, "Vaults"),
-                (Part::People, "People"),
-                (Part::Settings, "Settings"),
+                (Part::Vaults, tr!("Vaults").as_str()),
+                (Part::People, tr!("People").as_str()),
+                (Part::Settings, tr!("Settings").as_str()),
             ],
-            false => &[(Part::Vaults, "Vaults"), (Part::People, "People")],
+            false => &[
+                (Part::Vaults, tr!("Vaults").as_str()),
+                (Part::People, tr!("People").as_str()),
+            ],
         };
         let shown = self.shown_part(details);
         let selected = parts.iter().position(|(part, _)| *part == shown);
         let this = cx.weak_entity();
         let choice = SegmentedControl::new(
             "team.part",
-            "Part of the Team",
+            tr!("Part of the Team"),
             parts.iter().map(|(_, name)| *name),
             selected.unwrap_or_default(),
         )
@@ -531,14 +536,14 @@ impl TeamPage {
         let action = match shown {
             Part::Vaults => Some(button(
                 "team.new-vault",
-                "New Vault…",
+                tr!("New Vault…"),
                 true,
                 false,
                 press(cx, Self::new_vault),
             )),
             Part::People => Some(button(
                 "team.invite",
-                "Invite…",
+                tr!("Invite…"),
                 true,
                 false,
                 press(cx, |this, window, cx| {
@@ -580,7 +585,7 @@ impl Render for TeamPage {
         let Some(details) = team.details() else {
             return match problem {
                 Some(problem) => page.child(problem),
-                None => page.child(Spinner::new("team.reading", "Asking the server")),
+                None => page.child(Spinner::new("team.reading", tr!("Asking the server"))),
             };
         };
         let part = match self.shown_part(details) {

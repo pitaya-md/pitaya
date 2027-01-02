@@ -13,10 +13,13 @@ mod teams;
 mod vault_dialog;
 
 use gpui::{App, SharedString};
+use language::{Text, tr};
 use sync::wire::{TeamInvite, TeamMember, TeamRole};
 use sync_client::Error;
 use sync_ui::sentence;
 use workspace::IdTaken;
+
+language::translations!();
 
 pub use invite_dialog::InviteDialog;
 pub use join_page::JoinPage;
@@ -45,14 +48,14 @@ fn named(name: &str, email: &str) -> SharedString {
 }
 
 fn vault_name(name: &str) -> SharedString {
-    named(name, "Untitled Vault")
+    named(name, tr!("Untitled Vault").as_str())
 }
 
-fn team_role_name(role: TeamRole) -> &'static str {
+fn team_role_name(role: TeamRole) -> Text {
     match role {
-        TeamRole::Owner => "Owner",
-        TeamRole::Admin => "Admin",
-        TeamRole::Member | TeamRole::Unknown => "Member",
+        TeamRole::Owner => tr!("Owner"),
+        TeamRole::Admin => tr!("Admin"),
+        TeamRole::Member | TeamRole::Unknown => tr!("Member"),
     }
 }
 
@@ -62,7 +65,7 @@ fn quoted(names: impl IntoIterator<Item = SharedString>) -> String {
     match names.as_slice() {
         [] => String::new(),
         [name] => name.clone(),
-        [start @ .., last] => format!("{} and {last}", start.join(", ")),
+        [start @ .., last] => tr!("{names} and {last}", names = start.join(", ")),
     }
 }
 
@@ -81,12 +84,14 @@ fn code(error: &Error) -> Option<&str> {
 /// What a person reads when the server refuses something about a team.
 fn problem(error: &Error) -> SharedString {
     match code(error) {
-        Some("insufficient_role") => "Only the owner of the team can do this".into(),
-        Some("vault_access_denied") => "You are not in this team any more".into(),
-        Some("domain_not_allowed") => "The vault takes only certain email domains".into(),
-        Some("already_exists") => "This person is in the team or has an invitation already".into(),
-        Some("limit_reached") => "There are as many as the server allows".into(),
-        Some("feature_disabled") => "The server does not offer this".into(),
+        Some("insufficient_role") => tr!("Only the owner of the team can do this").into(),
+        Some("vault_access_denied") => tr!("You are not in this team any more").into(),
+        Some("domain_not_allowed") => tr!("The vault takes only certain email domains").into(),
+        Some("already_exists") => {
+            tr!("This person is in the team or has an invitation already").into()
+        }
+        Some("limit_reached") => tr!("There are as many as the server allows").into(),
+        Some("feature_disabled") => tr!("The server does not offer this").into(),
         _ => sentence(error),
     }
 }
