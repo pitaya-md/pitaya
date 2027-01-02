@@ -914,10 +914,6 @@ impl Editor {
         Some(lines.first()?.span.range.start..lines.last()?.span.range.end)
     }
 
-    pub(crate) fn has_line_numbers(&self) -> bool {
-        self.display.style.line_numbers.is_some() && !self.is_single_line()
-    }
-
     /// The bounds in the window of the caret at `offset`, when its line is on the screen.
     pub fn caret_bounds(&self, offset: usize, affinity: Bias) -> Option<Bounds<Pixels>> {
         let frame = self.frame.as_ref()?;
