@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window, div, relative,
 };
+use language::{Text, tr};
 use ui::{Button, IconName, Label, LabelSize, ThemeContext, Tone, dialog_radius, rems_from_px};
 
 const WIDTH: f32 = 1080.;
@@ -17,7 +18,7 @@ type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// A dialog with a list on its left, and on its right what is in the selected row.
 pub struct ListDialog {
-    pub title: &'static str,
+    pub title: Text,
     pub detail: Option<SharedString>,
     pub rail: Div,
     pub page: Option<Page>,
@@ -41,7 +42,7 @@ impl ListDialog {
         let highest = window.viewport_size().height * MOST_OF_WINDOW;
         let height = rems_from_px(HEIGHT).to_pixels(window.rem_size());
         let on_close = self.on_close;
-        let close = Button::icon_only("close", IconName::Close, "Close")
+        let close = Button::icon_only("close", IconName::Close, tr!("Close"))
             .on_click(move |_, window, cx| on_close(window, cx));
         let title = div()
             .flex_1()

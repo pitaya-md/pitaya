@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Task, Window, div,
 };
+use language::tr;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::wire::{InvitedVault, Team, TeamInvite, TeamInvitePreview, TeamRole};
 use sync_client::{Client, Error, Result, TeamInviteKey};
@@ -13,7 +14,7 @@ use sync_ui::{
 };
 use ui::{IconName, PopUpButton, TextField, TextFieldEvent, rems_from_px};
 
-use crate::{TeamLink, Teams, code, problem, quoted, team_role_name, vault_name};
+use crate::{TeamLink, Teams, code, problem, quoted, vault_name};
 
 /// Where a person makes a team, or answers an invitation to one.
 pub struct JoinPage {
@@ -52,13 +53,15 @@ struct Opened {
 /// What a person reads when an invitation cannot be used.
 fn invite_problem(error: &Error) -> SharedString {
     match (error, code(error)) {
-        (Error::NotFound, _) => "This invitation does not exist any more".into(),
-        (_, Some("invite_expired")) => "This invitation has expired. Ask for another one".into(),
-        (_, Some("already_exists")) => "You are in this team already".into(),
-        (_, Some("email_not_verified")) => {
-            "Confirm your email address on this server first, or use the link of the invitation"
-                .into()
+        (Error::NotFound, _) => tr!("This invitation does not exist any more").into(),
+        (_, Some("invite_expired")) => {
+            tr!("This invitation has expired. Ask for another one").into()
         }
+        (_, Some("already_exists")) => tr!("You are in this team already").into(),
+        (_, Some("email_not_verified")) => tr!(
+            "Confirm your email address on this server first, or use the link of the invitation"
+        )
+        .into(),
         _ => problem(error),
     }
 }
@@ -72,31 +75,32 @@ fn about(
     keeps_space: bool,
 ) -> String {
     let inviter = inviter.map(str::trim).filter(|name| !name.is_empty());
-    let role = team_role_name(role).to_lowercase();
-    let article = if role == "admin" { "an" } else { "a" };
-    let mut text = match inviter {
-        Some(name) => format!("{name} invites you as {article} {role}."),
-        None => format!("You are invited as {article} {role}."),
+    let invitation = match (inviter, role) {
+        (Some(name), TeamRole::Admin) => tr!("{name} invites you as an admin."),
+        (Some(name), _) => tr!("{name} invites you as a member."),
+        (None, TeamRole::Admin) => tr!("You are invited as an admin.").to_string(),
+        (None, _) => tr!("You are invited as a member.").to_string(),
     };
+    let mut parts = vec![invitation];
     if !vaults.is_empty() {
         let vaults = quoted(vaults.iter().map(|vault| vault_name(&vault.name)));
-        text.push_str(&format!(" You can open {vaults}."));
+        parts.push(tr!("You can open {vaults}."));
     }
     if keeps_space {
-        text.push_str(" It takes none of your space.");
+        parts.push(tr!("It takes none of your space.").to_string());
     }
     if let Some(at) = expires_at.and_then(|at| at.parse().ok()) {
-        text.push_str(&format!(" Until {}.", time(at)));
+        parts.push(tr!("Until {at}.", at = time(at)));
     }
-    text
+    parts.join(" ")
 }
 
 impl JoinPage {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let teams = Teams::global(cx);
-        let name = cx.new(|cx| TextField::new("Name of the Team", window, cx));
+        let name = cx.new(|cx| TextField::new(tr!("Name of the Team"), window, cx));
         let typed = cx.new(|cx| {
-            TextField::new("Invitation Link", window, cx)
+            TextField::new(tr!("Invitation Link"), window, cx)
                 .placeholder("https://sync.example.com/team-invite/…")
         });
         let mut this = Self {
@@ -316,9 +320,9 @@ impl JoinPage {
         cx: &mut Context<Self>,
     ) {
         let answer = confirm(
-            "Decline this invitation?",
-            "It ends, and the person who sent it is told.",
-            "Decline",
+            tr!("Decline this invitation?"),
+            tr!("It ends, and the person who sent it is told."),
+            tr!("Decline").as_str(),
             window,
             cx,
         );
@@ -366,7 +370,7 @@ impl JoinPage {
         let is_running = self.running.is_some();
         let ignore = button(
             "teams.ignore",
-            "Ignore",
+            tr!("Ignore"),
             false,
             is_running,
             press(cx, |this, _, cx| this.set_link(None, cx)),
@@ -376,28 +380,35 @@ impl JoinPage {
                 .icon(IconName::Users)
                 .problem(self.problem_about(&Asked::Link))
         };
-        let section = SettingsSection::new("Invitation");
+        let section = SettingsSection::new(tr!("Invitation"));
         let part = div().flex().flex_col().gap(rems_from_px(16.));
         let Some(account) = &opened.account else {
             let Some(server) = opened.link.asks(cx) else {
-                let text = "The link does not say which server it is from. Ask for another one.";
-                let row = row("This link cannot be used".into()).description(text);
+                let text =
+                    tr!("The link does not say which server it is from. Ask for another one.");
+                let row = row(tr!("This link cannot be used").into()).description(text);
                 return Some(part.child(section.child(row.child(ignore))));
             };
-            let row = row("Someone invites you to a team".into()).description(format!(
+            let row = row(tr!("Someone invites you to a team").into()).description(tr!(
                 "The link is from {server}. Go on only if you know this server."
             ));
-            let go_on = button("teams.go-on", "Go On", true, false, press(cx, Self::go_on));
+            let go_on = button(
+                "teams.go-on",
+                tr!("Go On"),
+                true,
+                false,
+                press(cx, Self::go_on),
+            );
             return Some(part.child(section.child(row.child(ignore).child(go_on))));
         };
         let preview = match &opened.preview {
             None => {
-                let row = row("Asking the server about the invitation…".into());
+                let row = row(tr!("Asking the server about the invitation…").into());
                 return Some(part.child(section.child(row)));
             }
             Some(Err(problem)) => {
                 let row =
-                    row("The invitation cannot be used".into()).problem(Some(problem.clone()));
+                    row(tr!("The invitation cannot be used").into()).problem(Some(problem.clone()));
                 return Some(part.child(section.child(row.child(ignore))));
             }
             Some(Ok(preview)) => preview,
@@ -415,19 +426,19 @@ impl JoinPage {
         let server = account.read(cx).server();
         let text = match official.as_ref() == Some(server) {
             true => text,
-            false => format!("{text} On {server}."),
+            false => tr!("{text} On {server}."),
         };
         let row = row(preview.team_name.clone().into()).description(text);
         if !is_signed_in {
             let section = section
                 .child(row.child(ignore))
-                .footer("Sign in below to answer.");
+                .footer(tr!("Sign in below to answer."));
             return Some(part.child(section).children(opened.sign_in.clone()));
         }
         let declining = account.clone();
         let decline = button(
             "teams.decline",
-            "Decline…",
+            tr!("Decline…"),
             false,
             is_running,
             press(cx, move |this, window, cx| {
@@ -436,7 +447,7 @@ impl JoinPage {
         );
         let join = button(
             "teams.join",
-            "Join Team",
+            tr!("Join Team"),
             true,
             is_running,
             press(cx, |this, _, cx| this.accept_link(cx)),
@@ -448,8 +459,8 @@ impl JoinPage {
         };
         let accounts = signed_in_beside(account, cx);
         let id = "teams.link-account";
-        let choice = account_choice(id, "Join As", accounts, account, choose, cx);
-        let choice = choice.map(|choice| SettingsRow::new(id, "Join As").child(choice));
+        let choice = account_choice(id, tr!("Join As"), accounts, account, choose, cx);
+        let choice = choice.map(|choice| SettingsRow::new(id, tr!("Join As")).child(choice));
         let section = section
             .child(row.child(ignore).child(decline).child(join))
             .children(choice);
@@ -481,7 +492,7 @@ impl JoinPage {
         .problem(self.problem_about(&Asked::Invite(invite.id.clone())))
         .child(button(
             format!("teams.decline-{}", invite.team_name),
-            "Decline…",
+            tr!("Decline…"),
             false,
             is_running,
             press(cx, move |this, window, cx| {
@@ -490,7 +501,7 @@ impl JoinPage {
         ))
         .child(button(
             format!("teams.accept-{}", invite.team_name),
-            "Join Team",
+            tr!("Join Team"),
             true,
             is_running,
             press(cx, move |this, _, cx| {
@@ -508,11 +519,15 @@ impl JoinPage {
             let names = accounts.iter().map(|account| {
                 let account = account.read(cx);
                 let email = account.signed_in().map(|own| own.email.clone());
-                format!("{} on {}", email.unwrap_or_default(), account.server())
+                tr!(
+                    "{email} on {server}",
+                    email = email.unwrap_or_default(),
+                    server = account.server()
+                )
             });
             let this = cx.weak_entity();
             let selected = self.account.min(accounts.len() - 1);
-            let choice = PopUpButton::new("teams.account", "Account", names, selected);
+            let choice = PopUpButton::new("teams.account", tr!("Account"), names, selected);
             let choice = choice.on_select(move |account, _, cx| {
                 this.update(cx, |this, cx| {
                     this.account = account;
@@ -520,26 +535,26 @@ impl JoinPage {
                 })
                 .ok();
             });
-            SettingsRow::new("teams.account-row", "Account").child(choice)
+            SettingsRow::new("teams.account-row", tr!("Account")).child(choice)
         });
         let is_ready = !self.name.read(cx).text(cx).trim().is_empty() && self.running.is_none();
         let create = button(
             "teams.create",
-            "Create Team",
+            tr!("Create Team"),
             true,
             !is_ready,
             press(cx, |this, _, cx| this.create(cx)),
         );
         let problem = self.problem_about(&Asked::Create);
         Some(
-            SettingsSection::new("New Team")
+            SettingsSection::new(tr!("New Team"))
                 .children(choice)
-                .child(field("teams.name", "Name", self.name.clone()).child(create))
+                .child(field("teams.name", tr!("Name"), self.name.clone()).child(create))
                 .children(problem.map(|problem| buttons("teams.problem", Some(&problem), [])))
-                .footer(
-                    "One place for several vaults with the same people. You decide who opens each \
-                     of them.",
-                ),
+                .footer(tr!(
+                    "One place for several vaults with the same people. You decide who opens \
+                     each of them."
+                )),
         )
     }
 
@@ -547,13 +562,13 @@ impl JoinPage {
         let is_empty = self.typed.read(cx).text(cx).trim().is_empty();
         let open = button(
             "teams.open-link",
-            "Open",
+            tr!("Open"),
             false,
             is_empty,
             press(cx, |this, _, cx| this.use_typed(cx)),
         );
-        SettingsSection::new("Join a Team").child(
-            field("teams.typed", "Invitation Link", self.typed.clone())
+        SettingsSection::new(tr!("Join a Team")).child(
+            field("teams.typed", tr!("Invitation Link"), self.typed.clone())
                 .problem(self.typed_problem.clone())
                 .child(open),
         )
@@ -574,7 +589,7 @@ impl Render for JoinPage {
             .children(self.link_part(cx))
             .children(
                 (!invites.is_empty())
-                    .then(|| SettingsSection::new("Invitations").children(invites)),
+                    .then(|| SettingsSection::new(tr!("Invitations")).children(invites)),
             )
             .children(self.new_team(cx))
             .child(self.typed_link(cx))

@@ -6,6 +6,7 @@ use gpui::{
     WeakEntity, Window, div, prelude::FluentBuilder,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, short_date, short_date_with_year, tr};
 use ui::{
     Alert, AlertButton, Button, ButtonRole, ButtonVariant, ControlSize, IconName, Label, LabelSize,
     Scrollbar, ThemeContext, Tone, rems_from_px, show_alert,
@@ -56,7 +57,7 @@ impl CommentsPanel {
             })
         };
         let icon = IconName::ChatQuote;
-        PanelKind::new(Self::ID, "Comments", icon, Side::Right, open)
+        PanelKind::new(Self::ID, tr!("Comments"), icon, Side::Right, open)
     }
 
     pub fn note(&self) -> Option<&Entity<NoteComments>> {
@@ -87,9 +88,9 @@ impl CommentsPanel {
             return;
         };
         let (label, placeholder, submit) = match &target {
-            Target::Draft => ("New comment", "Add a comment", "Comment"),
-            Target::Reply(_) => ("Reply", "Reply", "Reply"),
-            Target::Edit { .. } => ("Edit comment", "Edit comment", "Save"),
+            Target::Draft => (tr!("New comment"), tr!("Add a comment"), tr!("Comment")),
+            Target::Reply(_) => (tr!("Reply"), tr!("Reply"), tr!("Reply")),
+            Target::Edit { .. } => (tr!("Edit comment"), tr!("Edit comment"), tr!("Save")),
         };
         let text = match &target {
             Target::Edit { thread, message } => {
@@ -193,15 +194,15 @@ impl CommentsPanel {
             return;
         };
         let alert = Alert {
-            title: "Delete this comment?".into(),
-            message: "Its text cannot be restored.".into(),
+            title: tr!("Delete this comment?").into(),
+            message: tr!("Its text cannot be restored.").into(),
             buttons: vec![
                 AlertButton {
-                    label: "Delete".into(),
+                    label: tr!("Delete").into(),
                     role: ButtonRole::Destructive,
                 },
                 AlertButton {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     role: ButtonRole::Cancel,
                 },
             ],
@@ -238,7 +239,7 @@ impl CommentsPanel {
         let draft = note.draft()?;
         let composer = self.composer(&Target::Draft)?.clone();
         let quote = if draft.is_empty() {
-            "The text is gone".into()
+            tr!("The text is gone").into()
         } else {
             note.text(draft.clone(), cx)
         };
@@ -273,14 +274,18 @@ impl CommentsPanel {
         let messages = messages
             .iter()
             .map(|message| self.message(note, thread, message, can_write, cx));
-        let button = |name: &'static str, label: &'static str| {
+        let button = |name: &'static str, label: Text| {
             Button::new(name, label)
                 .size(ControlSize::Small)
                 .variant(ButtonVariant::Ghost)
         };
         let resolve = {
             let (note, id) = (self.note.clone(), id.clone());
-            let label = if is_resolved { "Reopen" } else { "Resolve" };
+            let label = if is_resolved {
+                tr!("Reopen")
+            } else {
+                tr!("Resolve")
+            };
             button("resolve", label).on_click(move |_, _, cx| {
                 if let Some(note) = &note {
                     note.update(cx, |note, cx| {
@@ -293,7 +298,7 @@ impl CommentsPanel {
         let composer = self.composer(&reply).cloned();
         let buttons = (can_write && composer.is_none()).then(|| {
             let answer =
-                button("reply", "Reply").on_click(cx.listener(move |this, _, window, cx| {
+                button("reply", tr!("Reply")).on_click(cx.listener(move |this, _, window, cx| {
                     this.write(reply.clone(), window, cx);
                 }));
             let selector = |name: &'static str, button: Button| {
@@ -310,7 +315,7 @@ impl CommentsPanel {
         card(id.into(), is_current, cx)
             .child(quote)
             .when(note.place(&thread.id).is_none(), |card| {
-                card.child(small("Original text changed", Tone::Muted))
+                card.child(small(tr!("Original text changed"), Tone::Muted))
             })
             .children(messages)
             .children(composer)
@@ -340,7 +345,7 @@ impl CommentsPanel {
                 .flex()
                 .child(
                     div().debug_selector(|| "comment-edit".to_owned()).child(
-                        Button::icon_only("edit", IconName::Pencil, "Edit Comment")
+                        Button::icon_only("edit", IconName::Pencil, tr!("Edit Comment"))
                             .size(ControlSize::Mini)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.write(edit.clone(), window, cx);
@@ -349,7 +354,7 @@ impl CommentsPanel {
                 )
                 .child(
                     div().debug_selector(|| "comment-delete".to_owned()).child(
-                        Button::icon_only("delete", IconName::Trash, "Delete Comment")
+                        Button::icon_only("delete", IconName::Trash, tr!("Delete Comment"))
                             .size(ControlSize::Mini)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.delete(thread.clone(), id.clone(), window, cx);
@@ -357,10 +362,11 @@ impl CommentsPanel {
                     ),
                 )
         });
-        let mut time = time(message.created_at);
-        if message.edited_at.is_some() && !message.is_deleted() {
-            time.push_str(" · edited");
-        }
+        let time = time(message.created_at);
+        let time = match message.edited_at.is_some() && !message.is_deleted() {
+            true => tr!("{time} · edited"),
+            false => time,
+        };
         let name = note.name_of(&message.author_id, cx);
         let head = div()
             .flex()
@@ -370,7 +376,7 @@ impl CommentsPanel {
             .child(div().flex_1().child(small(time, Tone::Muted)))
             .children(actions);
         let body = if message.is_deleted() {
-            small("Comment deleted", Tone::Muted).into_any_element()
+            small(tr!("Comment deleted"), Tone::Muted).into_any_element()
         } else if let Some(composer) = self.composer(&target) {
             composer.clone().into_any_element()
         } else {
@@ -397,12 +403,14 @@ impl CommentsPanel {
         if let Some(problem) = note.problem() {
             parts.push(sentence(problem.clone(), Tone::Error, cx).into_any_element());
         } else if parts.is_empty() && open.is_empty() && resolved.is_empty() {
-            let text = "No comments yet. Select text in the note to comment on it. The comments \
-                stay out of the Markdown file.";
+            let text = tr!(
+                "No comments yet. Select text in the note to comment on it. The comments stay \
+                 out of the Markdown file."
+            );
             parts.push(sentence(text, Tone::Muted, cx).into_any_element());
         }
         if let Some(reason) = note.waiting(cx) {
-            let text = format!("Not sent yet, only on this computer: {reason}.");
+            let text = tr!("Not sent yet, only on this computer: {reason}.");
             parts.push(sentence(text, Tone::Warning, cx).into_any_element());
         }
         match author {
@@ -410,7 +418,7 @@ impl CommentsPanel {
             Ok(_) if note.draft().is_none() => {
                 let add = Commands::get(crate::ADD, cx).map(|add| add.action().boxed_clone());
                 let add = add.map(|add| {
-                    Button::new("add", "Add Comment")
+                    Button::new("add", tr!("Add Comment"))
                         .size(ControlSize::Small)
                         .variant(ButtonVariant::Secondary)
                         .action(add)
@@ -422,8 +430,12 @@ impl CommentsPanel {
         let card = |thread: &&Thread| self.thread_card(note, thread, can_write, cx);
         parts.extend(open.iter().map(card));
         if !resolved.is_empty() {
-            let verb = if self.shows_resolved { "Hide" } else { "Show" };
-            let toggle = Button::new("resolved", format!("{verb} Resolved ({})", resolved.len()))
+            let count = resolved.len();
+            let label = match self.shows_resolved {
+                true => tr!("Hide Resolved ({count})"),
+                false => tr!("Show Resolved ({count})"),
+            };
+            let toggle = Button::new("resolved", label)
                 .size(ControlSize::Small)
                 .variant(ButtonVariant::Ghost)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -509,14 +521,15 @@ fn time(milliseconds: i64) -> String {
     };
     let zone = TimeZone::system();
     let (at, now) = (at.to_zoned(zone.clone()), Timestamp::now().to_zoned(zone));
-    let format = if at.date() == now.date() {
-        "%H:%M"
+    let clock = at.strftime("%H:%M");
+    let (month, day) = (at.month().unsigned_abs(), at.day().unsigned_abs());
+    if at.date() == now.date() {
+        clock.to_string()
     } else if at.year() == now.year() {
-        "%b %-d, %H:%M"
+        format!("{}, {clock}", short_date(month, day))
     } else {
-        "%b %-d, %Y"
-    };
-    at.strftime(format).to_string()
+        short_date_with_year(at.year(), month, day)
+    }
 }
 
 impl EventEmitter<PanelEvent> for CommentsPanel {}
@@ -568,7 +581,7 @@ impl Render for CommentsPanel {
         let parts = match self.note.clone() {
             Some(note) => self.threads(note.read(cx), cx),
             None => {
-                let text = "Open a note to see its comments";
+                let text = tr!("Open a note to see its comments");
                 vec![sentence(text, Tone::Muted, cx).into_any_element()]
             }
         };

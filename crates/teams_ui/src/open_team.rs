@@ -1,6 +1,7 @@
 use std::{collections::VecDeque, sync::Arc};
 
 use gpui::{App, AppContext, Context, Entity, Image, SharedString, Subscription, Task};
+use language::tr;
 use rustc_hash::FxHashMap;
 use sync::{
     TeamId, UserId,
@@ -58,7 +59,7 @@ impl Details {
 
     pub(crate) fn owner_name(&self) -> SharedString {
         self.member(&self.team.owner_id)
-            .map_or("the owner of the team".into(), name_of)
+            .map_or(tr!("the owner of the team").into(), name_of)
     }
 
     /// Whether the person may change the access of someone who has it. Only the owner decides about

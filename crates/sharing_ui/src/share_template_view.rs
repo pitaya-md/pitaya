@@ -6,6 +6,7 @@ use gpui::{
     Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Task, Window, div, px,
 };
+use language::{Text, tr};
 use settings_ui::{ChoiceCard, SettingsRow, SettingsSection};
 use sync::wire::{TemplateShare, TemplateStatus};
 use sync_ui::{
@@ -27,7 +28,7 @@ use crate::{
 };
 
 const WIDTH: f32 = 560.;
-const UNSEEN_GROUP: &str = "A Group You Do Not See";
+const UNSEEN_GROUP: Text = tr!("A Group You Do Not See");
 
 /// Shares a template or a database with the team or with everyone, and stops that.
 pub struct ShareTemplateView {
@@ -67,7 +68,7 @@ impl ShareTemplateView {
         let item = workspace.pane().read(cx).active_item();
         let page = item.and_then(|item| item.downcast::<DatabasePage>());
         let Some(page) = page.filter(|page| page.read(cx).ready(cx).is_some()) else {
-            let toast = Toast::new(ToastKind::Info, "Open the database to share first");
+            let toast = Toast::new(ToastKind::Info, tr!("Open the database to share first"));
             return workspace.show_toast(toast, cx);
         };
         if !has_sync(workspace, cx) {
@@ -89,7 +90,9 @@ impl ShareTemplateView {
                         let name = database.folder.name().to_owned();
                         Self::show(Subject::Database(database), name, workspace, window, cx);
                     }
-                    Err(error) => workspace.report("The database cannot be shared", &error, cx),
+                    Err(error) => {
+                        workspace.report(tr!("The database cannot be shared").as_str(), &error, cx)
+                    }
                 })
                 .ok();
         })
@@ -123,7 +126,7 @@ impl ShareTemplateView {
         let open = workspace.vault().clone();
         let (templates, sync) = (TeamTemplates::of(&open, cx), VaultSync::of(&open, cx));
         let view = cx.new(|cx| Self::new(templates, sync, subject, name, cx));
-        workspace.open_modal(ModalKind::Dialog, "Share template", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Share template"), view, window, cx);
     }
 
     /// Shares the template that the page of templates shows, with what the user typed last.
@@ -131,8 +134,8 @@ impl ShareTemplateView {
         let item = workspace.pane().read(cx).active_item();
         let page = item.and_then(|item| item.downcast::<TemplatesPage>());
         let Some(page) = page.filter(|page| page.read(cx).shown(cx).is_some()) else {
-            let toast = Toast::new(ToastKind::Info, "Choose the template to share first")
-                .description("Open Templates shows all of them.");
+            let toast = Toast::new(ToastKind::Info, tr!("Choose the template to share first"))
+                .description(tr!("Open Templates shows all of them."));
             return workspace.show_toast(toast, cx);
         };
         if !has_sync(workspace, cx) {
@@ -311,7 +314,7 @@ impl ShareTemplateView {
             members.find(|member| member.user_id == account.user_id)
         });
         match own.map_or("", |member| member.display_name.trim()) {
-            "" => "Your account has no name".into(),
+            "" => tr!("Your account has no name").into(),
             name => name.to_owned().into(),
         }
     }
@@ -323,9 +326,9 @@ impl ShareTemplateView {
 
     fn stop(&self, window: &mut Window, cx: &mut Context<Self>) {
         let answer = confirm(
-            "Stop sharing this template?",
-            "Nobody else can get it any more. Copies that people made and notes from it stay.",
-            "Stop Sharing",
+            tr!("Stop sharing this template?"),
+            tr!("Nobody else can get it any more. Copies that people made and notes from it stay."),
+            tr!("Stop Sharing").as_str(),
             window,
             cx,
         );
@@ -352,7 +355,7 @@ impl ShareTemplateView {
     fn review_buttons(&self, cx: &Context<Self>) -> Div {
         let is_busy = self.is_running;
         let this = cx.weak_entity();
-        let back = dialog::quiet_button("review.back", "Back", is_busy, move |_, cx| {
+        let back = dialog::quiet_button("review.back", tr!("Back"), is_busy, move |_, cx| {
             this.update(cx, |this, cx| {
                 (this.review, this.problem) = (None, None);
                 cx.notify();
@@ -360,7 +363,11 @@ impl ShareTemplateView {
             .ok();
         });
         let this = cx.weak_entity();
-        let label = if is_busy { "Publishing…" } else { "Publish" };
+        let label = if is_busy {
+            tr!("Publishing…")
+        } else {
+            tr!("Publish")
+        };
         let publish = button("review.publish", label, true, is_busy, move |_, cx| {
             this.update(cx, Self::publish).ok();
         });
@@ -427,9 +434,10 @@ impl ShareTemplateView {
     }
 
     /// Why nothing of this vault can be published.
-    fn obstacle(&self, cx: &App) -> Option<&'static str> {
-        (!allows_public(self.sync.read(cx)))
-            .then_some("The owner or an admin can allow public links in the People settings")
+    fn obstacle(&self, cx: &App) -> Option<Text> {
+        (!allows_public(self.sync.read(cx))).then_some(tr!(
+            "The owner or an admin can allow public links in the People settings"
+        ))
     }
 
     /// Lets the user send notes of the database along. Nothing when it has none.
@@ -443,8 +451,8 @@ impl ShareTemplateView {
             .collect();
         let label = match names.len() {
             0 => return None,
-            1 => "Include an example note".to_owned(),
-            count => format!("Include {count} example notes"),
+            1 => tr!("Include an example note").to_string(),
+            count => tr!("Include {count} example notes"),
         };
         let this = cx.weak_entity();
         let choice = Checkbox::new("share.examples", label, self.has_examples(reach, cx))
@@ -456,9 +464,9 @@ impl ShareTemplateView {
                 })
                 .ok();
             });
-        let names = format!(
-            "Copies of {}, with their properties and text",
-            names.join(", ")
+        let names = tr!(
+            "Copies of {names}, with their properties and text",
+            names = names.join(", ")
         );
         Some(
             div()
@@ -506,25 +514,27 @@ impl ShareTemplateView {
             None => Reach::Team(None),
         };
         let team_title = match groups.is_empty() {
-            true => "Everyone in This Vault",
-            false => "This Vault or a Group",
+            true => tr!("Everyone in This Vault"),
+            false => tr!("This Vault or a Group"),
         };
         let place = match self.subject {
-            Subject::Database(_) => "They find it under New Database.",
-            Subject::Note(_) | Subject::Shared(_) => "They find it under New Note from Template.",
+            Subject::Database(_) => tr!("They find it under New Database."),
+            Subject::Note(_) | Subject::Shared(_) => {
+                tr!("They find it under New Note from Template.")
+            }
         };
         let answers = [
             ("share.team", team_title, place, team),
             (
                 "share.link",
-                "Anyone with the Link",
-                "It is listed nowhere. They look at it and add it to their own vault.",
+                tr!("Anyone with the Link"),
+                tr!("It is listed nowhere. They look at it and add it to their own vault."),
                 Reach::Link,
             ),
             (
                 "share.market",
-                "Everyone, in the Marketplace",
-                "The server can check it before it shows there.",
+                tr!("Everyone, in the Marketplace"),
+                tr!("The server can check it before it shows there."),
                 Reach::Market,
             ),
         ];
@@ -546,7 +556,7 @@ impl ShareTemplateView {
             .flex_col()
             .gap(rems_from_px(8.))
             .child(
-                Label::new("Who can use it?")
+                Label::new(tr!("Who can use it?"))
                     .size(LabelSize::Small)
                     .weight(FontWeight::MEDIUM)
                     .tone(Tone::Secondary),
@@ -568,10 +578,10 @@ impl ShareTemplateView {
             .and_then(|id| groups.iter().position(|(known, _)| known == id))
             .map_or(0, |place| place + 1);
         let names = groups.iter().map(|(_, name)| name.clone());
-        let choices = std::iter::once("Everyone in This Vault".into()).chain(names);
+        let choices = std::iter::once(tr!("Everyone in This Vault").into()).chain(names);
         let ids: Vec<_> = groups.iter().map(|(id, _)| id.clone()).collect();
         let this = cx.weak_entity();
-        let choice = PopUpButton::new("share.audience", "Group", choices, selected)
+        let choice = PopUpButton::new("share.audience", tr!("Group"), choices, selected)
             .disabled(self.is_running)
             .on_select(move |index, _, cx| {
                 let group = index.checked_sub(1).and_then(|place| ids.get(place));
@@ -584,7 +594,7 @@ impl ShareTemplateView {
                 .items_center()
                 .gap(rems_from_px(8.))
                 .pt(rems_from_px(6.))
-                .child(Label::new("Group"))
+                .child(Label::new(tr!("Group")))
                 .child(choice),
         )
     }
@@ -594,19 +604,21 @@ impl ShareTemplateView {
         let sync = self.sync.read(cx);
         let title: SharedString = if share.is_public() {
             match share.status {
-                TemplateStatus::Published => "It is published".into(),
-                TemplateStatus::PendingReview | TemplateStatus::Rejected => "It is sent".into(),
+                TemplateStatus::Published => tr!("It is published").into(),
+                TemplateStatus::PendingReview | TemplateStatus::Rejected => {
+                    tr!("It is sent").into()
+                }
             }
         } else {
             match &share.group_name {
-                Some(group) => format!("{group} can use it now").into(),
-                None => "Everyone in this vault can use it now".into(),
+                Some(group) => tr!("{group} can use it now").into(),
+                None => tr!("Everyone in this vault can use it now").into(),
             }
         };
         let text = match (share.is_public(), &self.subject) {
             (true, _) => status_of(share, sync),
-            (false, Subject::Database(_)) => "They find it under New Database.",
-            (false, _) => "They find it under New Note from Template.",
+            (false, Subject::Database(_)) => tr!("They find it under New Database."),
+            (false, _) => tr!("They find it under New Note from Template."),
         };
         let colors = &cx.theme().colors;
         let mark = div()
@@ -633,10 +645,10 @@ impl ShareTemplateView {
             .child(small_text(text, Tone::Secondary, cx).text_center())
             .children(copy_link(share, sync, false));
         let this = cx.weak_entity();
-        let done = button("share.done", "Done", true, false, move |_, cx| {
+        let done = button("share.done", tr!("Done"), true, false, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
-        let note = "You can change or stop this in the same place.";
+        let note = tr!("You can change or stop this in the same place.");
         div().child(message).child(
             div()
                 .flex()
@@ -685,8 +697,8 @@ fn has_sync(workspace: &mut Workspace, cx: &mut Context<Workspace>) -> bool {
     let sync = VaultSync::of(workspace.vault(), cx);
     let has_sync = sync.read(cx).overview().is_some();
     if !has_sync {
-        let toast = Toast::new(ToastKind::Info, "This vault does not sync")
-            .description("Turn on sync in the settings to share a template.");
+        let toast = Toast::new(ToastKind::Info, tr!("This vault does not sync"))
+            .description(tr!("Turn on sync in the settings to share a template."));
         workspace.show_toast(toast, cx);
     }
     has_sync
@@ -711,31 +723,39 @@ impl Subject {
     }
 
     /// Who gets what, and what the server can read.
-    fn terms(&self, reach: &Reach) -> &'static str {
+    fn terms(&self, reach: &Reach) -> Text {
         match reach {
             Reach::Team(_) => {}
             Reach::Link => {
-                return "Everyone who has the link can use it, even without an account, and the server \
-                        can read all of it. You see what leaves the vault before it does. Your \
-                        later changes stay here until you publish them.";
+                return tr!(
+                    "Everyone who has the link can use it, even without an account, and the \
+                     server can read all of it. You see what leaves the vault before it does. \
+                     Your later changes stay here until you publish them."
+                );
             }
             Reach::Market => {
-                return "Everyone finds it in the Marketplace of this server, even without an \
-                        account, and the server can read all of it. You see what leaves the vault \
-                        before it does. Your later changes stay here until you publish them.";
+                return tr!(
+                    "Everyone finds it in the Marketplace of this server, even without an \
+                     account, and the server can read all of it. You see what leaves the vault \
+                     before it does. Your later changes stay here until you publish them."
+                );
             }
         }
         match self {
             Self::Database(_) => {
-                "Only the structure goes: the properties, the views, their filters and the row \
-                 templates. Your later changes stay here until you share it again. \
-                 The server can read the name of the database and whether it has examples, but not \
-                 the content."
+                tr!(
+                    "Only the structure goes: the properties, the views, their filters and the \
+                     row templates. Your later changes stay here until you share it again. The \
+                     server can read the name of the database and whether it has examples, but \
+                     not the content."
+                )
             }
             Self::Note(_) | Self::Shared(_) => {
-                "Only the template is shared, with your later changes. Notes made from it stay \
-                 yours. The server can read the name and the description of \
-                 the template, but not its text."
+                tr!(
+                    "Only the template is shared, with your later changes. Notes made from it \
+                     stay yours. The server can read the name and the description of the \
+                     template, but not its text."
+                )
             }
         }
     }
@@ -763,17 +783,17 @@ impl ShareTemplateView {
     fn parts(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         if let Some(review) = &self.review {
             return vec![
-                dialog::header(format!("Publish “{}”?", self.name), cx).into_any_element(),
+                dialog::header(tr!("Publish “{name}”?", name = self.name), cx).into_any_element(),
                 review.view(self.problem.clone(), cx),
                 self.review_buttons(cx).into_any_element(),
             ];
         }
         let title = match self.subject {
-            Subject::Database(_) => format!("Share “{}” as a Template", self.name),
-            Subject::Note(_) | Subject::Shared(_) => format!("Share “{}”", self.name),
+            Subject::Database(_) => tr!("Share “{name}” as a Template", name = self.name),
+            Subject::Note(_) | Subject::Shared(_) => tr!("Share “{name}”", name = self.name),
         };
         let state = self.state(cx);
-        let status = |text: &'static str| {
+        let status = |text: Text| {
             let row = SettingsRow::new("share.status", text).problem(self.problem.clone());
             SettingsSection::untitled().child(row).into_any_element()
         };
@@ -781,25 +801,25 @@ impl ShareTemplateView {
             State::Waiting => {
                 return vec![
                     dialog::header(title, cx).into_any_element(),
-                    status("Waiting for the server…"),
+                    status(tr!("Waiting for the server…")),
                 ];
             }
             State::NotOffered => {
                 return vec![
                     dialog::header(title, cx).into_any_element(),
-                    status("The server does not offer shared templates"),
+                    status(tr!("The server does not offer shared templates")),
                 ];
             }
             State::Gone => {
                 return vec![
                     dialog::header(title, cx).into_any_element(),
-                    status("Nobody shares this template any more"),
+                    status(tr!("Nobody shares this template any more")),
                 ];
             }
             State::OfOthers { can_stop } => {
                 let text = match can_stop {
-                    true => "You can stop sharing it for everyone",
-                    false => "Only its owner and the admins can stop sharing it",
+                    true => tr!("You can stop sharing it for everyone"),
+                    false => tr!("Only its owner and the admins can stop sharing it"),
                 };
                 let stop = can_stop.then(|| div().flex().child(self.stop_button(cx)));
                 return [dialog::header(title, cx).into_any_element(), status(text)]
@@ -812,7 +832,7 @@ impl ShareTemplateView {
         };
         if let Some(share) = share.filter(|_| self.is_done && problem.is_none()) {
             return vec![
-                dialog::header("Shared", cx).into_any_element(),
+                dialog::header(tr!("Shared"), cx).into_any_element(),
                 self.done(share, cx).into_any_element(),
             ];
         }
@@ -835,14 +855,15 @@ impl ShareTemplateView {
             !is_blocked && (there.as_ref() != Some(&reach) || problem.is_some() || !is_followed);
         let is_leaving = share.is_some_and(|share| !share.is_public()) && reach.is_public();
         let more = match &reach {
-            Reach::Team(Some(_)) => {
-                " The server keeps it from members outside the group. The key of the vault, which \
+            Reach::Team(Some(_)) => Some(tr!(
+                "The server keeps it from members outside the group. The key of the vault, which \
                  every member has, opens it."
-            }
-            _ if is_leaving => " Your team no longer finds it in its own lists.",
-            _ => "",
+            )),
+            _ if is_leaving => Some(tr!("Your team no longer finds it in its own lists.")),
+            _ => None,
         };
-        let terms = format!("{}{more}", self.subject.terms(&reach));
+        let terms = self.subject.terms(&reach);
+        let terms = more.map_or(terms.to_string(), |more| format!("{terms} {more}"));
         let colors = &cx.theme().colors;
         let terms = div()
             .flex()
@@ -880,10 +901,10 @@ impl ShareTemplateView {
     fn shared_row(&self, share: &TemplateShare, cx: &App) -> SettingsSection {
         let sync = self.sync.read(cx);
         let text = match (&share.group_name, &self.subject) {
-            _ if share.is_public() => "This template is public".into(),
-            (Some(group), _) => format!("{group} can use it"),
-            (None, Subject::Database(_)) => "This database is shared".into(),
-            (None, _) => "This template is shared".into(),
+            _ if share.is_public() => tr!("This template is public").into(),
+            (Some(group), _) => tr!("{group} can use it"),
+            (None, Subject::Database(_)) => tr!("This database is shared").into(),
+            (None, _) => tr!("This template is shared").into(),
         };
         let row = SettingsRow::new("share.now", text);
         let row = match share.is_public() {
@@ -901,7 +922,7 @@ impl ShareTemplateView {
         let is_busy = self.is_running;
         dialog::quiet_button(
             "share.stop",
-            "Stop Sharing…",
+            tr!("Stop Sharing…"),
             is_busy,
             move |window, cx| {
                 this.update(cx, |this, cx| this.stop(window, cx)).ok();
@@ -921,16 +942,16 @@ impl ShareTemplateView {
         let has_changes = self.chosen.is_some() || self.has_examples.is_some();
         let is_public = reach.is_public();
         let label: SharedString = match (is_busy, is_shared && !has_changes) {
-            (true, _) if is_public => "Reading…".into(),
-            (true, _) => "Sharing…".into(),
-            (false, true) if is_public => "Publish New Version…".into(),
-            (false, _) if is_public => "Publish…".into(),
-            (false, true) => "Share Again".into(),
+            (true, _) if is_public => tr!("Reading…").into(),
+            (true, _) => tr!("Sharing…").into(),
+            (false, true) if is_public => tr!("Publish New Version…").into(),
+            (false, _) if is_public => tr!("Publish…").into(),
+            (false, true) => tr!("Share Again").into(),
             (false, false) => {
                 let group = group_of(reach);
                 let group = groups.iter().find(|(id, _)| Some(id.as_str()) == group);
-                group.map_or("Share".into(), |(_, name)| {
-                    format!("Share with {name}").into()
+                group.map_or(tr!("Share").into(), |(_, name)| {
+                    tr!("Share with {name}").into()
                 })
             }
         };
@@ -943,9 +964,9 @@ impl ShareTemplateView {
             })
         });
         let cancel = if is_shared && !has_changes {
-            "Done"
+            tr!("Done")
         } else {
-            "Cancel"
+            tr!("Cancel")
         };
         let cancel = dialog::quiet_button("share.done", cancel, false, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();

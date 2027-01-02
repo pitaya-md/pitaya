@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Subscription, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use live_index::LiveIndex;
 use settings_ui::SettingsRow;
 use sync::Grant;
@@ -71,10 +72,10 @@ fn find(files: &Snapshot, query: &str, is_new: impl Fn(&str) -> bool) -> Vec<Str
     found
 }
 
-fn label(own: Option<&str>) -> &'static str {
+fn label(own: Option<&str>) -> Text {
     match own {
-        Some(_) => "More Notes or Folders",
-        None => "Notes and Folders",
+        Some(_) => tr!("More Notes or Folders"),
+        None => tr!("Notes and Folders"),
     }
 }
 
@@ -98,7 +99,7 @@ impl GuestPlaces {
         cx: &mut Context<Self>,
     ) -> Self {
         let query = cx.new(|cx| {
-            TextField::new(label(own.as_deref()), window, cx).placeholder("Search by name")
+            TextField::new(label(own.as_deref()), window, cx).placeholder(tr!("Search by name"))
         });
         let index = vault.upgrade();
         let index = index.and_then(|vault| LiveIndex::existing(&vault, cx).cloned());
@@ -163,23 +164,19 @@ impl GuestPlaces {
 
     /// Tells what else a guest needs to see the notes whole.
     pub fn what_guests_see(&self) -> SharedString {
-        const REST: &str = "Guests see nothing else of the vault.";
+        const REST: Text = tr!("Guests see nothing else of the vault.");
         let mut files = self.left_out.iter();
         match (files.next(), files.len()) {
             (None, _) => REST.into(),
             (Some(file), 0) => {
                 let name = file.name();
-                format!(
-                    "{REST} “{name}”, which a note shows, does not come along unless you add it."
-                )
-                .into()
+                tr!("{REST} “{name}”, which a note shows, does not come along unless you add it.")
+                    .into()
             }
             (Some(_), more) => {
                 let count = more + 1;
-                format!(
-                    "{REST} {count} files that notes show do not come along unless you add them."
-                )
-                .into()
+                tr!("{REST} {count} files that notes show do not come along unless you add them.")
+                    .into()
             }
         }
     }
@@ -280,11 +277,11 @@ impl GuestPlaces {
         let found = places.found.iter().map(|path| row(path, false));
         let all: Vec<_> = chosen.chain(found).collect();
         let hint = match (places.is_full(), all.is_empty()) {
-            (true, _) => Some(format!(
+            (true, _) => Some(tr!(
                 "One invitation opens up to {MOST_PLACES} places. Choose a folder to give more \
                  at once."
             )),
-            (false, true) => Some("Nothing in the vault has this name.".to_owned()),
+            (false, true) => Some(tr!("Nothing in the vault has this name.").to_string()),
             (false, false) => None,
         };
         let field = div()
@@ -301,33 +298,38 @@ impl GuestPlaces {
 
     pub fn rows(this: &Entity<Self>, cx: &App) -> Vec<SettingsRow> {
         let places = this.read(cx);
-        let row =
-            |path: &String, label: &'static str, press: fn(&mut Self, &str, &mut Context<Self>)| {
-                let (this, pressed) = (this.downgrade(), path.clone());
-                let id = format!("access.{}-{path}", label.to_lowercase());
-                let press = move |_: &mut Window, cx: &mut App| {
-                    this.update(cx, |this, cx| press(this, &pressed, cx)).ok();
-                };
-                let (name, folder) = name_of_place(path);
-                SettingsRow::new(format!("{id}-row"), name)
-                    .description(folder)
-                    .child(button(id, label, false, false, press))
+        let row = |path: &String,
+                   action: &str,
+                   label: Text,
+                   press: fn(&mut Self, &str, &mut Context<Self>)| {
+            let (this, pressed) = (this.downgrade(), path.clone());
+            let id = format!("access.{action}-{path}");
+            let press = move |_: &mut Window, cx: &mut App| {
+                this.update(cx, |this, cx| press(this, &pressed, cx)).ok();
             };
+            let (name, folder) = name_of_place(path);
+            SettingsRow::new(format!("{id}-row"), name)
+                .description(folder)
+                .child(button(id, label, false, false, press))
+        };
         let query = field(
             "access.place",
             label(places.own.as_deref()),
             places.query.clone(),
         );
         let query = match places.is_full() {
-            true => query.description(format!(
-                "One invitation opens up to {MOST_PLACES} places. Choose a folder to give more at once."
-            )),
+            true => query.description(tr!("One invitation opens up to {MOST_PLACES} places. \
+                                           Choose a folder to give more at once.")),
             false => query,
         };
         let found = places.found.iter();
-        let found = found.map(|path| row(path, "Add", |this, path, cx| this.add(path.into(), cx)));
+        let found = found.map(|path| {
+            row(path, "add", tr!("Add"), |this, path, cx| {
+                this.add(path.into(), cx)
+            })
+        });
         let chosen = places.chosen.iter();
-        let chosen = chosen.map(|path| row(path, "Remove", Self::remove));
+        let chosen = chosen.map(|path| row(path, "remove", tr!("Remove"), Self::remove));
         [query].into_iter().chain(found).chain(chosen).collect()
     }
 }
@@ -338,14 +340,14 @@ fn name_of_place(path: &str) -> (SharedString, SharedString) {
     let (parent, name) = plain.rsplit_once('/').unwrap_or(("", plain));
     let file = VaultPath::parse(name).ok().filter(|_| plain == path);
     let (kind, name) = match &file {
-        None => ("Folder", name),
-        Some(file) if file.is_markdown() => ("Note", note_title(file)),
-        Some(_) => ("File", name),
+        None => (tr!("Folder"), name),
+        Some(file) if file.is_markdown() => (tr!("Note"), note_title(file)),
+        Some(_) => (tr!("File"), name),
     };
     let name = name.to_owned();
     let place = match parent {
-        "" => kind.to_owned(),
-        parent => format!("{kind} in {parent}"),
+        "" => kind.to_string(),
+        parent => tr!("{kind} in {parent}"),
     };
     (name.into(), place.into())
 }

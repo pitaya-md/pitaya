@@ -4,6 +4,7 @@ use std::{
 };
 
 use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Global, SharedString, Task};
+use language::{Text, tr};
 use properties::database::Preset;
 use rustc_hash::FxHashMap;
 use sync::{
@@ -27,7 +28,7 @@ const FRESH: Duration = Duration::from_secs(10);
 const MOST_PUBLIC: usize = 1024 * 1024;
 const LONGEST_NAME: usize = 120;
 const LONGEST_DESCRIPTION: usize = 2000;
-const OFF: &str = "Sync is off";
+const OFF: Text = tr!("Sync is off");
 
 #[derive(Default)]
 struct AllTeamTemplates(FxHashMap<EntityId, Entity<TeamTemplates>>);
@@ -91,7 +92,7 @@ impl Draft {
         let draft = Self::new(&bundle)?;
         match draft.content {
             Bundle::Note(_) => Ok(draft),
-            Bundle::Database(_) => Err("This is not a template of a note".into()),
+            Bundle::Database(_) => Err(tr!("This is not a template of a note").into()),
         }
     }
 
@@ -120,7 +121,7 @@ impl Draft {
     pub fn check_public(&self) -> Result<(), SharedString> {
         if self.json.len() > MOST_PUBLIC {
             return Err(
-                "The template is too large to publish. The server takes up to 1 MB.".into(),
+                tr!("The template is too large to publish. The server takes up to 1 MB.").into(),
             );
         }
         Bundle::parse_public(&self.json)
@@ -531,14 +532,14 @@ impl Seen {
 /// What a person reads when the server refuses a change of a shared template.
 fn template_problem(error: &Error) -> SharedString {
     match error {
-        Error::TooLarge => {
+        Error::TooLarge => tr!(
             "The template is too large to share. The server takes up to 1 MB of compressed text."
-                .into()
-        }
+        )
+        .into(),
         Error::NoAccess(refused) if refused.code.as_deref() == Some("insufficient_role") => {
-            "Your role in this vault does not allow this".into()
+            tr!("Your role in this vault does not allow this").into()
         }
-        Error::NotFound => "Nobody shares this template any more".into(),
+        Error::NotFound => tr!("Nobody shares this template any more").into(),
         error => sharing_problem(error),
     }
 }
@@ -564,17 +565,15 @@ fn share(
             .map_err(|error| template_problem(&error))?
             .public_links
         {
-            return Err("The server does not offer public links".into());
+            return Err(tr!("The server does not offer public links").into());
         }
     }
     let template = &draft.outgoing(reach);
     if template.name.trim().chars().count() > LONGEST_NAME {
-        return Err(format!("The name has more than {LONGEST_NAME} characters").into());
+        return Err(tr!("The name has more than {LONGEST_NAME} characters").into());
     }
     if template.description.trim().chars().count() > LONGEST_DESCRIPTION {
-        return Err(
-            format!("The description has more than {LONGEST_DESCRIPTION} characters").into(),
-        );
+        return Err(tr!("The description has more than {LONGEST_DESCRIPTION} characters").into());
     }
     let known = library.share(key).map_err(|error| sentence(&error))?;
     let changed = known.map(|known| files.change_shared_template(&known.share_id, template));
@@ -608,9 +607,9 @@ fn share(
             .is_ok();
     let problem = sentence(&error);
     if reach.is_public() && !is_stopped {
-        return Err(format!(
-            "The template is public now, but this vault could not take note of that. You can stop \
-             sharing it in Settings > People. {problem}"
+        return Err(tr!(
+            "The template is public now, but this vault could not take note of that. You can \
+             stop sharing it in Settings > People. {problem}"
         )
         .into());
     }
@@ -713,16 +712,16 @@ fn follow(
     if share.group_id != chosen.group_id {
         let text = match (&share.group_id, &share.group_name) {
             (Some(_), Some(group)) => {
-                format!("It is now shared with {group}. Share it again to go on.")
+                tr!("It is now shared with {group}. Share it again to go on.")
             }
             (Some(_), None) => {
-                "It is now shared with another group. Share it again to go on.".to_owned()
+                tr!("It is now shared with another group. Share it again to go on.").to_string()
             }
-            (None, _) => {
-                "Its group is gone, so everyone in the vault can use it. Share it again, or \
-                     stop sharing it."
-                    .to_owned()
-            }
+            (None, _) => tr!(
+                "Its group is gone, so everyone in the vault can use it. Share it again, or stop \
+                 sharing it."
+            )
+            .to_string(),
         };
         return Some(Problem {
             content: None,

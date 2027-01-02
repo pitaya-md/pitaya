@@ -8,6 +8,7 @@ use gpui::{
     WeakEntity,
 };
 use jiff::Timestamp;
+use language::{Text, tr};
 use plugin_ui::exported;
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{ContentHash, SyncPath, SyncRules, UserId, VaultId, wire::FileVersion};
@@ -1160,8 +1161,8 @@ impl PublicLinks {
                 .ok();
                 Ok(())
             }
-            Outcome::Later => Err("The server does not answer. Try again later.".into()),
-            Outcome::Held => Err("Sync has to finish with this note first".into()),
+            Outcome::Later => Err(tr!("The server does not answer. Try again later.").into()),
+            Outcome::Held => Err(tr!("Sync has to finish with this note first").into()),
         })
     }
 
@@ -1185,14 +1186,14 @@ impl PublicLinks {
         note: &VaultPath,
         cx: &mut Context<Self>,
     ) -> Task<Result<(), SharedString>> {
-        const OFF: &str = "Sync is off";
+        const OFF: Text = tr!("Sync is off");
         let (Some(files), Some(open), Some(rules)) =
             (self.files(cx), self.open.upgrade(), self.rules(cx))
         else {
             return Task::ready(Err(OFF.into()));
         };
         let Ok(path) = note.as_str().parse::<SyncPath>() else {
-            return Task::ready(Err("This note cannot sync".into()));
+            return Task::ready(Err(tr!("This note cannot sync").into()));
         };
         let author = self.author(cx);
         let read = note.clone();
@@ -1215,9 +1216,10 @@ impl PublicLinks {
             let page = page.await.map_err(|error| sentence(&error))?;
             let link = cx.background_spawn(async move { files.publish(&path, &page, None) });
             let link = link.await.map_err(|error| match error {
-                Error::NotFound => "The server does not have this note yet. Try again when sync \
-                                    is done."
-                    .into(),
+                Error::NotFound => {
+                    tr!("The server does not have this note yet. Try again when sync is done.")
+                        .into()
+                }
                 error => sharing_problem(&error),
             })?;
             this.update(cx, |this, cx| {
@@ -1276,7 +1278,7 @@ impl PublicLinks {
         cx: &mut Context<Self>,
     ) -> Task<Result<(), SharedString>> {
         let Some(files) = self.files(cx) else {
-            return Task::ready(Err("Sync is off".into()));
+            return Task::ready(Err(tr!("Sync is off").into()));
         };
         let changed = cx.background_spawn(async move { change(&files) });
         cx.spawn(async move |this, cx| {

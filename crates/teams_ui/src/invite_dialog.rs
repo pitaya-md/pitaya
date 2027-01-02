@@ -3,6 +3,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Window, div,
 };
+use language::{Text, tr};
 use rustc_hash::FxHashMap;
 use settings_ui::open_dialog;
 use sync::{
@@ -28,7 +29,10 @@ use crate::{
     problem, vault_name,
 };
 
-const ROLES: [(TeamRole, &str); 2] = [(TeamRole::Member, "Member"), (TeamRole::Admin, "Admin")];
+const ROLES: [(TeamRole, Text); 2] = [
+    (TeamRole::Member, tr!("Member")),
+    (TeamRole::Admin, tr!("Admin")),
+];
 
 /// Invites several people to a team at once, and lets them open some of its vaults.
 pub struct InviteDialog {
@@ -54,7 +58,7 @@ impl Focusable for InviteDialog {
 impl InviteDialog {
     pub(crate) fn open(team: &Entity<OpenTeam>, window: &mut Window, cx: &mut App) {
         let dialog = cx.new(|cx| Self::new(team.clone(), window, cx));
-        open_dialog("Invite People", dialog, window, cx);
+        open_dialog(tr!("Invite People"), dialog, window, cx);
     }
 
     pub fn new(team: Entity<OpenTeam>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -177,7 +181,7 @@ impl InviteDialog {
                         .ok();
                 },
             )
-            .detail(is_private(vault).then_some("Private"))
+            .detail(is_private(vault).then_some(tr!("Private")))
             .into_any_element()
         });
         let vaults: Vec<_> = vaults.collect();
@@ -186,7 +190,7 @@ impl InviteDialog {
                 .flex()
                 .flex_col()
                 .gap(rems_from_px(6.))
-                .child(part_title("They Can Open"))
+                .child(part_title(tr!("They Can Open")))
                 .child(rows("team-invite.vaults", vaults, cx))
         })
     }
@@ -199,7 +203,7 @@ impl InviteDialog {
             let this = cx.weak_entity();
             PopUpButton::new(
                 "team-invite.role",
-                "Role in the Team",
+                tr!("Role in the Team"),
                 ROLES.map(|(_, name)| name),
                 self.role,
             )
@@ -218,23 +222,25 @@ impl InviteDialog {
             .min_w_0()
             .child(self.emails.clone());
         let text = match ROLES[self.role].0 {
-            TeamRole::Admin => "Admins create vaults, invite people and decide who opens what.",
-            _ => "Members see only the vaults that are open to them.",
+            TeamRole::Admin => {
+                tr!("Admins create vaults, invite people and decide who opens what.")
+            }
+            _ => tr!("Members see only the vaults that are open to them."),
         };
         let has_private = Self::vaults(state)
             .any(|vault| is_private(vault) && self.access.role(&vault.id).is_some());
         let private = has_private.then(|| {
             note(
-                "A private vault opens for them once someone who has access uses Pitaya.",
+                tr!("A private vault opens for them once someone who has access uses Pitaya."),
                 cx,
             )
         });
         let label = match count {
-            0 | 1 => "Invite".to_owned(),
-            count => format!("Invite {count} People"),
+            0 | 1 => tr!("Invite").to_string(),
+            count => tr!("Invite {count} People"),
         };
         body(WIDTH)
-            .child(header(format!("Invite to {team}"), cx))
+            .child(header(tr!("Invite to {team}"), cx))
             .child(
                 div()
                     .flex()
@@ -258,7 +264,7 @@ impl InviteDialog {
                 [
                     button(
                         "team-invite.cancel",
-                        "Cancel",
+                        tr!("Cancel"),
                         false,
                         false,
                         press(cx, |_, _, cx| cx.emit(DismissEvent)),
@@ -278,15 +284,18 @@ impl InviteDialog {
         let state = self.team.read(cx);
         let sends_email = state.details().is_some_and(|details| details.server.email);
         let text = match sends_email {
-            true => "Each person gets an email. The link does the same and works for 7 days.",
+            true => tr!("Each person gets an email. The link does the same and works for 7 days."),
             false => {
-                "This server sends no email, so send each person their link. It works for 7 days."
+                tr!(
+                    "This server sends no email, so send each person their link. It works for 7 \
+                     days."
+                )
             }
         };
         let again = (!self.sent.failed().is_empty()).then(|| {
             button(
                 "team-invite.again",
-                "Try Again",
+                tr!("Try Again"),
                 false,
                 state.is_running(),
                 press(cx, |this, _, cx| this.try_again(cx)),
@@ -300,7 +309,7 @@ impl InviteDialog {
                 again,
                 [button(
                     "team-invite.done",
-                    "Done",
+                    tr!("Done"),
                     true,
                     false,
                     press(cx, |_, _, cx| cx.emit(DismissEvent)),

@@ -1,5 +1,6 @@
 use std::mem;
 
+use language::{Text, tr};
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use sync::{Access, AccessLevel, ContentHash, PathRule, UserId, wire::VaultOverview};
@@ -17,10 +18,12 @@ pub enum Hold {
 }
 
 impl Hold {
-    pub fn reason(self) -> &'static str {
+    pub fn reason(self) -> Text {
         match self {
-            Self::AuthorLeft => "The person who published it is no longer a member of the vault",
-            Self::Limited => "It is now in a place that only some members can open",
+            Self::AuthorLeft => {
+                tr!("The person who published it is no longer a member of the vault")
+            }
+            Self::Limited => tr!("It is now in a place that only some members can open"),
         }
     }
 }

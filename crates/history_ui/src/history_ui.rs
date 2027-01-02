@@ -14,8 +14,11 @@ mod remote;
 mod timeline;
 
 use gpui::App;
+use language::tr;
 use ui::IconName;
 use workspace::{Command, Commands, IdTaken, MenuName};
+
+language::translations!();
 
 pub use change_list::ChangeList;
 pub use change_row::change_row;
@@ -34,22 +37,26 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     let commands = [
         Command::in_workspace(
             "sync.show-version-history",
-            "Version History…",
+            tr!("Version History…"),
             NoteHistory::open,
         )
         .menu(MenuName::File, 5)
         .note_menu(1)
         .more_menu(3)
         .icon(IconName::History),
-        Command::in_workspace("sync.open-deleted", "Deleted Notes…", DeletedNotes::open)
-            .menu(MenuName::File, 5)
-            .icon(IconName::Trash),
+        Command::in_workspace(
+            "sync.open-deleted",
+            tr!("Deleted Notes…"),
+            DeletedNotes::open,
+        )
+        .menu(MenuName::File, 5)
+        .icon(IconName::Trash),
         Command::in_workspace(
             "vault.empty-deleted",
-            "Empty Deleted Notes…",
+            tr!("Empty Deleted Notes…"),
             DeletedNotes::empty,
         )
         .menu(MenuName::File, 5),
     ];
-    Commands::register("File", commands, cx)
+    Commands::register(tr!("File"), commands, cx)
 }

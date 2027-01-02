@@ -8,11 +8,14 @@ mod panel;
 mod vault_comments;
 
 use gpui::{App, Context, Window};
+use language::tr;
 use ui::{IconName, Toast, ToastKind};
 use workspace::{
     Command, Commands, IdTaken, KeyScope, MenuName, NoteExtension, NoteExtensions, NoteView,
     PanelKinds, Workspace, actions::ShowPanel,
 };
+
+language::translations!();
 
 pub use composer::Composer;
 pub use marks::Marks;
@@ -29,27 +32,31 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     PanelKinds::add(CommentsPanel::kind(), cx)?;
     NoteExtensions::add(NoteExtension::new("comments", Marks::attach), cx)?;
     let commands = [
-        Command::in_workspace(ADD, "Add Comment", add)
+        Command::in_workspace(ADD, tr!("Add Comment"), add)
             .keys("cmd-alt-m")
             .scope(KeyScope::Editor)
             .menu(MenuName::Edit, 3)
             .icon(IconName::ChatQuote),
-        Command::in_workspace("comments.next", "Next Comment", |workspace, window, cx| {
-            step(true, workspace, window, cx);
-        }),
+        Command::in_workspace(
+            "comments.next",
+            tr!("Next Comment"),
+            |workspace, window, cx| {
+                step(true, workspace, window, cx);
+            },
+        ),
         Command::in_workspace(
             "comments.previous",
-            "Previous Comment",
+            tr!("Previous Comment"),
             |workspace, window, cx| step(false, workspace, window, cx),
         ),
     ];
-    Commands::register("Comments", commands, cx)?;
+    Commands::register(tr!("Comments"), commands, cx)?;
     let show = Command::new(
         "view.comments",
-        "Show Comments",
+        tr!("Show Comments"),
         ShowPanel(CommentsPanel::ID.into()),
     );
-    Commands::register("View", [show.menu(MenuName::View, 1)], cx)
+    Commands::register(tr!("View"), [show.menu(MenuName::View, 1)], cx)
 }
 
 /// Lets the user comment on the selected text.
