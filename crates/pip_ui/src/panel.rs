@@ -6,6 +6,7 @@ use gpui::{
     App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, Render,
     ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window, px,
 };
+use language::tr;
 use markdown_ui::{LinkTarget, MessageField, MessageFieldEvent, OpenLink, ReadingText};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::Value;
@@ -72,8 +73,15 @@ impl PipPanel {
         let account = PipAccount::of_the_app(cx);
         let memory = AgentMemory::of(&request.vault, cx);
         let chats = Chats::of(&request.vault, cx);
-        let field = cx
-            .new(|cx| MessageField::new("Message to Pip", "Ask about your notes", "", window, cx));
+        let field = cx.new(|cx| {
+            MessageField::new(
+                tr!("Message to Pip"),
+                tr!("Ask about your notes"),
+                "",
+                window,
+                cx,
+            )
+        });
         let subscriptions = [
             cx.observe(&account, |this, account, cx| {
                 if account.read(cx).is_signed_in() {
@@ -134,8 +142,9 @@ impl PipPanel {
 
     /// Asks for a key instead of an account.
     pub(crate) fn begin_key(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let key = cx
-            .new(|cx| PasswordField::new("Anthropic API Key", window, cx).placeholder("sk-ant-…"));
+        let key = cx.new(|cx| {
+            PasswordField::new(tr!("Anthropic API Key"), window, cx).placeholder("sk-ant-…")
+        });
         cx.subscribe(&key, |this, _, event, cx| match event {
             TextFieldEvent::Submitted => this.use_key(cx),
             TextFieldEvent::Changed => cx.notify(),
@@ -472,15 +481,15 @@ impl PipPanel {
             return;
         };
         let alert = Alert {
-            title: "Delete this conversation?".into(),
-            message: "It cannot be restored. Your notes and memories stay.".into(),
+            title: tr!("Delete this conversation?").into(),
+            message: tr!("It cannot be restored. Your notes and memories stay.").into(),
             buttons: vec![
                 AlertButton {
-                    label: "Delete".into(),
+                    label: tr!("Delete").into(),
                     role: ButtonRole::Destructive,
                 },
                 AlertButton {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     role: ButtonRole::Cancel,
                 },
             ],

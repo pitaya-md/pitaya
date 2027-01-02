@@ -19,6 +19,7 @@ async-channel.workspace = true
 futures.workspace = true
 gpui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 language_model.workspace = true
 language_models.workspace = true
 live_index.workspace = true
@@ -35,6 +36,7 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 sync_client.workspace = true
 sync_test_server.workspace = true
