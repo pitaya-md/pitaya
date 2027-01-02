@@ -1,7 +1,7 @@
 use std::{
     collections::BTreeMap,
     fmt::Display,
-    fs,
+    fs, slice,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -14,12 +14,15 @@ use graph_ui::Group;
 use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use obsidian::{
-    Appearance, ConvertedTheme, FontReason, Graph, GraphGroup, LeftOutFont, LeftOutOptions,
+    Appearance, ConvertedTheme, FontReason, Graph, GraphGroup, Hotkey, LeftOutFont, LeftOutOptions,
     ObsidianTheme, Preferences, PropertyKind, Scheme,
 };
 use property_ui::VaultProperties;
 use search::Filter;
-use settings::{AppearanceSettings, ColorScheme, FontFamily, FontSize, VaultSettings};
+use settings::{
+    AppearanceSettings, ColorScheme, FontFamily, FontSize, Overrides, Shortcut, VaultSettings,
+};
+use settings_ui::{Command, Hotkeys};
 use sync_ui::VaultSync;
 use theme::Manifest;
 use vault::{Vault, VaultPath};
@@ -38,6 +41,9 @@ pub(crate) struct Applied {
     pub templates: usize,
     pub bookmarks: usize,
     pub properties: usize,
+    pub hotkeys: usize,
+    /// Commands with new keys that run another command too.
+    pub shared_keys: Vec<String>,
     pub has_settings: bool,
     pub has_graph: bool,
     pub problems: Vec<String>,
@@ -97,6 +103,7 @@ pub(crate) async fn apply(
         bookmarks,
         properties,
         graph,
+        hotkeys,
         ..
     } = preferences;
 
@@ -161,6 +168,7 @@ pub(crate) async fn apply(
     let (has_graph, problems) = cx.update(|cx| add_graph(graph, &vault, cx));
     applied.has_graph = has_graph;
     applied.problems.extend(problems);
+    cx.update(|cx| add_hotkeys(hotkeys, &mut applied, &vault, cx));
     if replaces_settings && (attachments.is_some() || daily_notes.is_some()) {
         applied.has_settings = true;
         cx.update(|cx| {
@@ -444,6 +452,80 @@ fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, V
         options.save(&root, cx);
     }
     (is_new, problems)
+}
+
+/// Gives the commands that the person left as they were in Pitaya the keys that they have in
+/// Obsidian.
+fn add_hotkeys(
+    theirs: Vec<Hotkey>,
+    applied: &mut Applied,
+    vault: &Entity<OpenVault>,
+    cx: &mut App,
+) {
+    let preferences = VaultSync::of(vault, cx).read(cx).linked_preferences();
+    let is_shared = preferences.is_some_and(|preferences| preferences.sync_hotkeys);
+    let store = vault.read(cx).config().read(cx).hotkeys.clone();
+    let mine = store.read(cx).get().clone();
+    let all = Hotkeys::commands(cx);
+    let of = |id: &str| all.iter().find(|command| &*command.hotkey().id == id);
+    let (mut new, mut added, mut kept) = (mine.clone(), Vec::new(), Vec::new());
+    for Hotkey { command, keys } in theirs {
+        let Some(command) = of(command) else {
+            continue;
+        };
+        let hotkey = command.hotkey();
+        if mine.keys(hotkey).contains(&slice::from_ref(&keys)) {
+            continue;
+        }
+        if mine.get(&hotkey.id).is_some() {
+            kept.push(&*command.label);
+            continue;
+        }
+        new.assign(hotkey, Some(keys.clone()));
+        added.push((command, keys));
+    }
+    let taken_by = |overrides: &Overrides, command: &Command, keys: &Shortcut| {
+        let others = all.iter().map(Command::hotkey);
+        let taken = overrides.conflicts(slice::from_ref(keys), command.hotkey(), others);
+        taken.map(|other| other.id.clone()).collect::<Vec<_>>()
+    };
+    added.retain(|(command, keys)| {
+        let taken = taken_by(&new, command, keys);
+        let is_chosen = taken.iter().any(|id| mine.get(id).is_some());
+        if is_chosen {
+            new.reset(&command.hotkey().id);
+            kept.push(&*command.label);
+        }
+        !is_chosen
+    });
+
+    if !kept.is_empty() {
+        applied.problems.push(format!(
+            "The shortcuts of {}, because you had chosen something else here",
+            kept.join(", ")
+        ));
+    }
+    if added.is_empty() {
+        return;
+    }
+    if is_shared {
+        let hotkeys = count(added.len(), "keyboard shortcut");
+        applied.problems.push(format!(
+            "{hotkeys}: the shortcuts of this vault sync, so they would change for everyone. They \
+             can be chosen on the Hotkeys page"
+        ));
+        return;
+    }
+    applied.hotkeys = added.len();
+    let shared = added
+        .iter()
+        .filter(|(command, keys)| !taken_by(&new, command, keys).is_empty());
+    applied.shared_keys = shared
+        .map(|(command, _)| command.label.to_string())
+        .collect();
+    store.update(cx, |store, cx| {
+        store.update(move |overrides| *overrides = new.clone(), cx);
+    });
 }
 
 fn add_bookmarks(

@@ -390,6 +390,7 @@ fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_impo
         (applied.templates, "template"),
         (applied.bookmarks, "bookmark"),
         (applied.properties, "property type"),
+        (applied.hotkeys, "keyboard shortcut"),
     ];
     let numbers = numbers.into_iter().filter(|(number, _)| *number > 0);
     outcome.added = numbers.map(|(number, name)| count(number, name)).collect();
@@ -405,6 +406,13 @@ fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_impo
     }
     let problems = applied.problems.into_iter().chain(plugins.problems);
     outcome.add("Not added", problems.map(|problem| (problem, None)));
+    if !applied.shared_keys.is_empty() {
+        let line = "Shortcuts that run another command too. The Hotkeys page says which";
+        outcome.add(
+            DIFFERENT,
+            [(line.to_owned(), Some(applied.shared_keys.join(", ")))],
+        );
+    }
     if !plugins.kept.is_empty() {
         let line = "Plugins that this vault had already stay as they were";
         outcome.add(

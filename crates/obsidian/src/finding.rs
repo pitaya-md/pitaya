@@ -13,7 +13,12 @@ pub enum Finding {
     PropertyType,
     DateFormat,
     AttachmentFolder,
+    /// Keys of a command that Pitaya does not have.
     Hotkey,
+    /// Keys that only work with the keyboard they were chosen on, or type text here.
+    HotkeyKeys,
+    /// A command has one shortcut of its own here.
+    SecondHotkey,
     GraphOption,
     /// Excluded files that a regular expression names.
     ExcludedByExpression,
@@ -34,7 +39,9 @@ impl Finding {
             Self::Bookmark => "Only notes can have a bookmark",
             Self::PropertyType => "Types of properties without a counterpart",
             Self::DateFormat => "Date formats without a counterpart",
-            Self::Hotkey => "Keyboard shortcuts do not come along",
+            Self::Hotkey => "Keyboard shortcuts of commands without a counterpart",
+            Self::HotkeyKeys => "Keyboard shortcuts with keys that do not work here",
+            Self::SecondHotkey => "Commands with more than one shortcut keep the first",
             Self::GraphOption => "Options of the graph without a counterpart",
             Self::ExcludedByExpression => {
                 "Files excluded with a regular expression are not excluded here"

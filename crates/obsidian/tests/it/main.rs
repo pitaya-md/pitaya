@@ -191,6 +191,14 @@ fn what_cannot_come_along_is_named() {
     assert!(!mine.path().join("Import/link").exists());
 }
 
+const BOARD: &str = r#"{
+	"nodes":[
+		{"id":"a","type":"file","file":"Note.md","x":0,"y":0,"width":250,"height":60,"own":1},
+		{"id":"b","type":"text","text":"See [[Note]]","x":0,"y":90,"width":250,"height":60}
+	],
+	"edges":[]
+}"#;
+
 #[test]
 fn settings_of_obsidian_find_their_counterparts() {
     let theirs = folder(&[
@@ -203,7 +211,8 @@ fn settings_of_obsidian_find_their_counterparts() {
             "Models/Day.md",
             "# {{title}}\n{{date}} {{time:HH[h]}} {{ other }} [[Note]]",
         ),
-        ("Board.canvas", "{}"),
+        ("Board.canvas", BOARD),
+        ("Damaged.canvas", "{\"nodes\": ["),
         (
             ".obsidian/app.json",
             r#"{"attachmentFolderPath": "Files", "userIgnoreFilters": ["Old [1]/", "draft", "/x+/"]}"#,
@@ -234,7 +243,12 @@ fn settings_of_obsidian_find_their_counterparts() {
         (".obsidian/core-plugins.json", "damaged"),
         (
             ".obsidian/hotkeys.json",
-            r#"{"app:go-back": [{"modifiers": ["Alt"], "key": "ArrowLeft"}]}"#,
+            r#"{"app:go-back": [{"modifiers": ["Alt"], "key": "ArrowLeft"}],
+                "switcher:open": [{"modifiers": ["Mod"], "key": "P"}, {"modifiers": ["Mod"], "key": "O"}],
+                "graph:open": [{"modifiers": ["Mod", "Shift"], "key": "7"}],
+                "global-search:open": [{"modifiers": ["Shift"], "key": "S"}],
+                "editor:toggle-bold": [],
+                "workspace:show-trash": [{"modifiers": ["Mod"], "key": "T"}]}"#,
         ),
         (
             ".obsidian/graph.json",
@@ -252,6 +266,23 @@ fn settings_of_obsidian_find_their_counterparts() {
     assert_eq!(in_place.bookmarks, [path("Note.md")]);
     let target = target(&vault, "In");
     let (done, preferences) = import(&source, &target).unwrap();
+    let text = |name: &str| fs::read_to_string(mine.path().join("In").join(name)).unwrap();
+    let board = BOARD
+        .replace("Note.md", "In/Note.md")
+        .replace("[[Note]]", "[[In/Note]]");
+    assert_eq!(text("Board.canvas"), board);
+    assert_eq!(text("Damaged.canvas"), "{\"nodes\": [");
+    let hotkeys = preferences.hotkeys.iter();
+    let hotkeys: Vec<_> = hotkeys
+        .map(|hotkey| (hotkey.command, hotkey.keys.to_string()))
+        .collect();
+    assert_eq!(
+        hotkeys,
+        [
+            ("navigate.back", "alt+arrowleft".to_owned()),
+            ("navigate.quick-finder", "mod+p".to_owned()),
+        ]
+    );
     assert_eq!(
         preferences.appearance,
         Appearance {
@@ -314,6 +345,8 @@ fn settings_of_obsidian_find_their_counterparts() {
         (Finding::PropertyType, 1),
         (Finding::DateFormat, 1),
         (Finding::Hotkey, 1),
+        (Finding::HotkeyKeys, 2),
+        (Finding::SecondHotkey, 1),
         (Finding::GraphOption, 3),
         (Finding::ExcludedByExpression, 1),
     ]
