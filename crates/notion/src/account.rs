@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use import::{LeftOut, LeftOutReason, Names, Table as NewTable, file_name, portable};
 use jiff::tz::TimeZone;
+use language::tr;
 use notes_index::in_parallel;
 use notion_client::{
     Block, DatabaseRecord, Download, FileState, Id, PageRecord, Problem, StoredFile, Summary,
@@ -283,12 +284,13 @@ impl Account {
                 }
                 None => LeftOutReason::UnsupportedName,
             },
-            FileState::TooLarge => unreadable("it is larger than 1 GB"),
-            FileState::NoRoom => unreadable("the files before it took all the room of an import"),
+            FileState::TooLarge => unreadable(tr!("it is larger than 1 GB")),
+            FileState::NoRoom => unreadable(tr!("the files before it took all the room of an \
+                                                 import")),
             FileState::Failed(reason) => unreadable(reason),
         };
         self.left_out.push(LeftOut {
-            path: format!("{} in {owner}", stored.name),
+            path: tr!("{name} in {place}", name = stored.name, place = owner),
             reason,
         });
     }
@@ -459,7 +461,7 @@ impl Account {
                     _ if Label::parse(&name).is_err() => {
                         let database = &plan.tables[index].name;
                         self.left_out.push(LeftOut {
-                            path: format!("The property “{name}” of {database}"),
+                            path: tr!("The property “{name}” of {database}"),
                             reason: LeftOutReason::UnsupportedName,
                         });
                         continue;
@@ -726,6 +728,6 @@ fn address_of(id: &Id) -> String {
     format!("https://app.notion.com/p/{id}")
 }
 
-fn unreadable(reason: &str) -> LeftOutReason {
-    LeftOutReason::Unreadable(reason.to_owned())
+fn unreadable(reason: impl ToString) -> LeftOutReason {
+    LeftOutReason::Unreadable(reason.to_string())
 }

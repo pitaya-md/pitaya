@@ -29,3 +29,5 @@ pub use self::import::import;
 pub use account::{Account, import_account};
 pub use finding::Finding;
 pub use source::{Source, SourceError};
+
+language::translations!();

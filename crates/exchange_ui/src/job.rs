@@ -1,6 +1,7 @@
 //! Imports run while the person goes on working. Each vault has at most one on its way, which the
 //! status bar shows. It ends with the vault.
 
+use language::tr;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -130,18 +131,22 @@ impl VaultImport {
             ..
         } = self.running.as_ref()?;
         if *is_cancelled {
-            return Some("Cancelling the Import…".to_owned());
+            return Some(tr!("Cancelling the Import…").into());
         }
-        let importing = format!("Importing from {app}…");
+        let importing = tr!("Importing from {app}…");
         Some(match phase {
             Phase::Pages(progress) if progress.known() == 0 => importing,
             Phase::Pages(progress) => {
                 let (pages, known) = (progress.pages(), progress.known());
-                format!("Downloading from {app}… {pages} of {known} found so far")
+                tr!("Downloading from {app}… {pages} of {known} found so far")
             }
             Phase::Files(progress) if progress.total() == 0 => importing,
             Phase::Files(progress) => {
-                format!("{importing} {} of {}", progress.done(), progress.total())
+                tr!(
+                    "{importing} {done} of {total}",
+                    done = progress.done(),
+                    total = progress.total()
+                )
             }
             Phase::Themes(steps) => steps.text(),
         })
@@ -177,12 +182,12 @@ impl VaultImport {
             this.last.clone()
         });
         let Some(last) = last else {
-            let text = "Nothing was imported since Pitaya started";
+            let text = tr!("Nothing was imported since Pitaya started");
             return workspace.show_toast(Toast::new(ToastKind::Info, text), cx);
         };
         let this = cx.weak_entity();
         let view = cx.new(|cx| ResultDialog::new(last, this, cx));
-        workspace.open_modal(ModalKind::Dialog, "Import", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Import"), view, window, cx);
     }
 
     fn write_moves(&mut self, vault: &Entity<OpenVault>, cx: &mut Context<Self>) {
@@ -225,7 +230,7 @@ fn records_of(device: &Path, vault: &Vault) -> Result<PathBuf> {
         && id
             .bytes()
             .all(|it| it.is_ascii_alphanumeric() || it == b'-');
-    anyhow::ensure!(is_name, "the vault has no valid id");
+    anyhow::ensure!(is_name, tr!("the vault has no valid id").as_str());
     Ok(device.join(RECORDS).join(id))
 }
 
@@ -292,7 +297,7 @@ impl Job {
     ) -> Result<(), String> {
         let import = VaultImport::of(vault, cx);
         if import.read(cx).is_running() {
-            return Err("Another import into this vault is on its way".to_owned());
+            return Err(tr!("Another import into this vault is on its way").into());
         }
         import.update(cx, |this, cx| {
             let tick = cx.spawn(async move |this, cx| {
@@ -325,7 +330,7 @@ impl Job {
 
     /// The vault, unless it closed.
     pub fn vault(&self) -> Result<Entity<OpenVault>> {
-        self.vault.upgrade().context("The vault was closed")
+        self.vault.upgrade().context(tr!("The vault was closed"))
     }
 
     pub fn show(&self, phase: Phase, cx: &mut AsyncApp) {
@@ -355,7 +360,7 @@ impl Job {
         drop(open);
         let index = settled
             .await
-            .context("The notes of this vault are not read")?;
+            .context(tr!("The notes of this vault are not read"))?;
         let origin = origin.clone();
         cx.background_spawn(async move {
             let record = origin.read(device.as_deref(), &vault)?;
@@ -393,9 +398,9 @@ fn finish(
     let outcome = match outcome {
         Ok(outcome) => outcome,
         Err(error) => {
-            let title = format!("The Import from {app} Did Not Work");
+            let title = tr!("The Import from {app} Did Not Work");
+            log::error!("the import from {app} did not work: {error:#}");
             let error = format!("{error:#}");
-            log::error!("{title}: {error}");
             workspace
                 .update(cx, |workspace, cx| workspace.report(title, &error, cx))
                 .ok();
@@ -411,7 +416,7 @@ fn finish(
         let here = workspace.clone();
         toast = toast
             .until_dismissed()
-            .action("See Result", move |window, cx| {
+            .action(tr!("See Result"), move |window, cx| {
                 let Some(vault) = vault.upgrade() else {
                     return;
                 };

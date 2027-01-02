@@ -1,6 +1,7 @@
 //! Views, with their filters and their sorting, and what the report says about a database.
 
 use import::Fitted;
+use language::tr;
 use markdown::Value;
 use notion_client::Id;
 use percent_encoding::percent_decode_str;
@@ -15,7 +16,7 @@ use serde_json::Value as Json;
 use super::{Account, Table, TableView, values::number};
 use crate::{
     column::{Column, Kind, Reading, words},
-    report::{MOST_ORDERED, cell},
+    report::{MOST_ORDERED, cell, table_head},
 };
 use html_markdown::blocks::code_of;
 
@@ -100,7 +101,7 @@ impl Account {
                     }
                 }
             } else {
-                lost.push("This app has no such view".to_owned());
+                lost.push(tr!("This app has no such view").to_string());
             }
             changes.push(ViewChange {
                 name,
@@ -123,14 +124,20 @@ impl Account {
         let mut text = String::new();
         let (_, views) = self.settings(index, fitted);
         if !views.is_empty() {
-            text.push_str("\n| View | In Notion | Here | Different |\n| --- | --- | --- | --- |\n");
+            text.push_str(&table_head(&[
+                tr!("View"),
+                tr!("In Notion"),
+                tr!("Here"),
+                tr!("Different"),
+            ]));
         }
         for view in views {
             text.push_str(&format!(
                 "| {} | {} | {} | {} |\n",
                 cell(&view.name),
                 cell(&first_upper(&view.layout)),
-                view.kind.map_or("Left out", ViewKind::display_name),
+                view.kind
+                    .map_or(tr!("Left out").as_str(), ViewKind::display_name),
                 cell(&view.lost.join(". ")),
             ));
         }
@@ -141,19 +148,21 @@ impl Account {
             let rollup = &field.schema["rollup"];
             if let Some(formula) = field.schema["formula"]["expression"].as_str() {
                 let formula = code_of(formula, "").text;
-                text.push_str(&format!("\nFormula of {name}:\n\n{formula}\n"));
+                let title = tr!("Formula of {name}:");
+                text.push_str(&format!("\n{title}\n\n{formula}\n"));
             } else if let Some(function) = rollup["function"].as_str() {
                 let of = |name: &str| cell(rollup[name].as_str().unwrap_or("?"));
-                text.push_str(&format!(
-                    "\nRollup of {name}: {} of {} through {}\n",
-                    function.replace('_', " "),
-                    of("rollup_property_name"),
-                    of("relation_property_name"),
-                ));
+                let rollup = tr!(
+                    "Rollup of {name}: {function} of {property} through {relation}",
+                    function = function.replace('_', " "),
+                    property = of("rollup_property_name"),
+                    relation = of("relation_property_name")
+                );
+                text.push_str(&format!("\n{rollup}\n"));
             }
         }
         if table.has_buttons {
-            text.push_str("\nIts buttons stayed in Notion.\n");
+            text.push_str(&format!("\n{}\n", tr!("Its buttons stayed in Notion.")));
         }
         text
     }
@@ -233,8 +242,8 @@ impl<'a> Fields<'a> {
         self.add_columns(view, settings, lost);
         let layout = source["type"].as_str().unwrap_or_default();
         match layout {
-            "list" => lost.push("A table instead of a list".to_owned()),
-            "timeline" => lost.push("A calendar instead of a timeline".to_owned()),
+            "list" => lost.push(tr!("A table instead of a list").to_string()),
+            "timeline" => lost.push(tr!("A calendar instead of a timeline").to_string()),
             _ => {}
         }
         if let Some(date) = settings["date_property_id"].as_str() {
@@ -244,15 +253,15 @@ impl<'a> Fields<'a> {
                 {
                     view.date = fitted.first().map(|fitted| fitted.key.clone());
                 }
-                _ => lost.push(format!("Not by the date {}", self.name(date))),
+                _ => lost.push(tr!("Not by the date {date}", date = self.name(date))),
             }
         }
         if let Some(end) = settings["end_date_property_id"].as_str() {
-            lost.push(format!("Without the end {}", self.name(end)));
+            lost.push(tr!("Without the end {end}", end = self.name(end)));
         }
         self.add_group(view, &settings["group_by"], lost);
         if settings["sub_group_by"].is_object() {
-            lost.push("Without its second groups".to_owned());
+            lost.push(tr!("Without its second groups").to_string());
         }
         let cover = &settings["cover"];
         match (cover["type"].as_str(), cover["property_id"].as_str()) {
@@ -260,9 +269,9 @@ impl<'a> Fields<'a> {
                 Some(Target::Column { column, fitted, .. }) if column.kind == Kind::File => {
                     view.cover = fitted.first().map(|fitted| fitted.key.clone());
                 }
-                _ => lost.push("Without its pictures".to_owned()),
+                _ => lost.push(tr!("Without its pictures").to_string()),
             },
-            (Some(_), _) => lost.push("Without the pictures of the pages".to_owned()),
+            (Some(_), _) => lost.push(tr!("Without the pictures of the pages").to_string()),
             _ => {}
         }
 
@@ -288,7 +297,7 @@ impl<'a> Fields<'a> {
             let is_edited = sort["timestamp"] == "last_edited_time";
             let edited = is_edited.then(|| properties::database::EDITED_KEY.to_owned());
             let Some(key) = edited.or(key) else {
-                lost.push(format!("Not sorted by {name}"));
+                lost.push(tr!("Not sorted by {name}"));
                 continue;
             };
             view.sort.push(Sort {
@@ -316,7 +325,7 @@ impl<'a> Fields<'a> {
             }
         }
         if view.columns.is_empty() && !shown.is_empty() && !self.columns.is_empty() {
-            lost.push("Shows every property, not only the name".to_owned());
+            lost.push(tr!("Shows every property, not only the name").to_string());
         }
     }
 
@@ -340,10 +349,10 @@ impl<'a> Fields<'a> {
             Some(Target::Column { column, fitted, .. }) if can_group(column) => {
                 view.group = fitted.first().map(|fitted| fitted.key.clone());
                 if by == Some("group") {
-                    lost.push(format!("Grouped by every option of {name}"));
+                    lost.push(tr!("Grouped by every option of {name}"));
                 }
             }
-            _ => lost.push(format!("Not grouped by {name}")),
+            _ => lost.push(tr!("Not grouped by {name}")),
         }
     }
 
@@ -356,7 +365,10 @@ impl<'a> Fields<'a> {
         } else if source.is_object() {
             match self.filter(source) {
                 Some(filter) => filters.push(filter),
-                None => lost.push(format!("Without the filter: {}", self.describe(source))),
+                None => lost.push(tr!(
+                    "Without the filter: {source}",
+                    source = self.describe(source)
+                )),
             }
         }
     }

@@ -15,6 +15,7 @@ path = "src/notion_client.rs"
 [dependencies]
 file_lock.workspace = true
 jiff.workspace = true
+language.workspace = true
 log.workspace = true
 parking_lot.workspace = true
 percent-encoding.workspace = true
@@ -32,5 +33,6 @@ name = "it"
 path = "tests/it/main.rs"
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 zeroize.workspace = true

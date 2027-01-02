@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -7,24 +8,24 @@ use notes_index::IncomingError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ImportError {
-    #[error("the import was cancelled")]
+    #[error("{}", tr!("the import was cancelled"))]
     Cancelled,
-    #[error("not everything could be read: {0}")]
+    #[error("{}", tr!("not everything could be read: {error}", error = .0))]
     Unfinished(String),
     #[error(
-        "the archive holds far more than its size allows, so it is damaged or not safe to open"
-    )]
+        "{}", tr!("the archive holds far more than its size allows, so it is damaged or not safe \
+                   to open"))]
     TooLarge,
     #[error(transparent)]
     Vault(#[from] vault::Error),
     #[error(transparent)]
     Links(#[from] IncomingError),
-    #[error("could not read {}: {source}", .location.display())]
+    #[error("{}", tr!("could not read {location}: {source}", location = .location.display()))]
     Read {
         location: PathBuf,
         source: io::Error,
     },
-    #[error("could not write {}: {source}", .location.display())]
+    #[error("{}", tr!("could not write {location}: {source}", location = .location.display()))]
     Write {
         location: PathBuf,
         source: io::Error,

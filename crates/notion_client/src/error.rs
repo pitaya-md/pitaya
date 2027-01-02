@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -11,42 +12,39 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 /// opens it for an hour.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error(
-        "Notion did not accept this key. It may have expired, or a part of it is missing. Copy it again \
-         from the Configuration tab of your connection, or create a new one."
-    )]
+    #[error("{}", tr!("Notion did not accept this key. It may have expired, or a part of it is \
+                       missing. Copy it again from the Configuration tab of your connection, or \
+                       create a new one."))]
     KeyRefused,
     #[error(
-        "This key may not read pages. In the Configuration tab of your connection, turn on Read content."
-    )]
+        "{}", tr!("This key may not read pages. In the Configuration tab of your connection, \
+                   turn on Read content."))]
     MayNotRead,
-    #[error(
-        "This page is not shared with your connection. In Notion, open the page, choose ••• and then \
-         Connections, and add yours."
-    )]
+    #[error("{}", tr!("This page is not shared with your connection. In Notion, open the page, \
+                       choose ••• and then Connections, and add yours."))]
     NotShared,
-    #[error("Notion is busy. Wait some minutes, then continue.")]
+    #[error("{}", tr!("Notion is busy. Wait some minutes, then continue."))]
     Busy,
-    #[error("Notion cannot be reached: {0}")]
+    #[error("{}", tr!("Notion cannot be reached: {error}", error = .0))]
     Unreachable(String),
-    #[error("Notion answered with an error ({status}): {message}")]
+    #[error("{}", tr!("Notion answered with an error ({status}): {message}"))]
     Notion { status: u16, message: String },
-    #[error("Notion answered with something that cannot be read: {0}")]
+    #[error("{}", tr!("Notion answered with something that cannot be read: {what}", what = .0))]
     Unreadable(String),
-    #[error("stopped")]
+    #[error("{}", tr!("stopped"))]
     Stopped,
-    #[error(
-        "This key belongs to another connection or workspace than the import that is not finished. Use \
-         the key it began with, or discard it and start again."
-    )]
+    #[error("{}", tr!("This key belongs to another connection or workspace than the import that \
+                       is not finished. Use the key it began with, or discard it and start \
+                       again."))]
     OtherAccount,
-    #[error("There is an import from Notion that is not finished. Continue or discard it first.")]
+    #[error("{}", tr!("There is an import from Notion that is not finished. Continue or discard \
+                       it first."))]
     Unfinished,
-    #[error("There is no import from Notion to continue.")]
+    #[error("{}", tr!("There is no import from Notion to continue."))]
     NothingToContinue,
-    #[error("Another import from Notion is still running. Try again in a moment.")]
+    #[error("{}", tr!("Another import from Notion is still running. Try again in a moment."))]
     InUse,
-    #[error("could not use {}: {source}", .path.display())]
+    #[error("{}", tr!("could not use {path}: {source}", path = .path.display()))]
     Disk { path: PathBuf, source: io::Error },
     #[error(transparent)]
     Keychain(#[from] SecretError),

@@ -11,6 +11,7 @@ use std::{
 use anyhow::Result;
 use gpui::{App, AppContext, AsyncApp, Entity};
 use graph_ui::Group;
+use language::tr;
 use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use obsidian::{
@@ -27,8 +28,6 @@ use sync_ui::VaultSync;
 use theme::Manifest;
 use vault::{Vault, VaultPath};
 use workspace::OpenVault;
-
-use crate::parts::count;
 
 /// Where Pitaya looks for the themes of a vault.
 const THEMES: &str = ".pitaya/themes";
@@ -74,12 +73,12 @@ impl ThemeSteps {
     pub fn text(&self) -> String {
         let current = self.current.load(Ordering::Relaxed);
         match self.names.get(current) {
-            Some(name) => format!(
-                "Converting the theme {name} ({} of {})…",
-                current + 1,
-                self.names.len()
+            Some(name) => tr!(
+                "Converting the theme {name} ({current} of {names})…",
+                current = current + 1,
+                names = self.names.len()
             ),
-            None => "Adding the settings…".to_owned(),
+            None => tr!("Adding the settings…").to_string(),
         }
     }
 }
@@ -116,7 +115,7 @@ pub(crate) async fn apply(
     let mut daily_template = None;
     match added.await {
         Ok((count, id)) => (applied.templates, daily_template) = (count, id),
-        Err(error) => applied.problems.push(format!("Templates: {error}")),
+        Err(error) => applied.problems.push(tr!("Templates: {error}")),
     }
 
     let files = vault.read_with(cx, |vault, _| vault.vault().clone());
@@ -142,12 +141,12 @@ pub(crate) async fn apply(
     applied.has_look = has_look;
     if is_kept {
         let what = match has_options {
-            true => "The theme and its options, which are not as in Obsidian,",
-            false => "The theme",
+            true => tr!("The theme and its options, which are not as in Obsidian,"),
+            false => tr!("The theme"),
         };
-        applied.problems.push(format!(
-            "The look: the settings of this vault sync, so it would change for everyone. \
-             {what} can be chosen on the Appearance page"
+        applied.problems.push(tr!(
+            "The look: the settings of this vault sync, so it would change for everyone. {what} \
+             can be chosen on the Appearance page"
         ));
     }
 
@@ -155,14 +154,14 @@ pub(crate) async fn apply(
         let added = cx.update(|cx| add_bookmarks(bookmarks, &vault, cx));
         match added.await {
             Ok(count) => applied.bookmarks = count,
-            Err(error) => applied.problems.push(format!("Bookmarks: {error}")),
+            Err(error) => applied.problems.push(tr!("Bookmarks: {error}")),
         }
     }
     if !properties.is_empty() {
         let added = cx.update(|cx| add_properties(properties, &vault, cx));
         match added.await {
             Ok(count) => applied.properties = count,
-            Err(error) => applied.problems.push(format!("Properties: {error}")),
+            Err(error) => applied.problems.push(tr!("Properties: {error}")),
         }
     }
     let (has_graph, problems) = cx.update(|cx| add_graph(graph, &vault, cx));
@@ -258,7 +257,10 @@ fn add_themes(
     let mut left_out = LeftOutOptions::default();
     for (index, theme) in themes.iter().enumerate() {
         if steps.is_cancelled.load(Ordering::Relaxed) {
-            problems.push(format!("Theme {}: the import was cancelled", theme.name));
+            problems.push(tr!(
+                "Theme {name}: the import was cancelled",
+                name = theme.name
+            ));
             continue;
         }
         steps.current.store(index, Ordering::Relaxed);
@@ -272,7 +274,7 @@ fn add_themes(
             let added = match added {
                 Ok(added) => added,
                 Err(problem) => {
-                    problems.push(format!("Theme {}: {problem}", theme.name));
+                    problems.push(tr!("Theme {name}: {problem}", name = theme.name));
                     continue;
                 }
             };
@@ -281,18 +283,18 @@ fn add_themes(
             left_out.chosen += added.left_out.chosen;
             problems.extend(font_problems(&theme.name, &added.left_out_fonts));
             let icons = added.left_out_icons.iter().map(|icon| icon.reason);
-            problems.extend(file_problems(&theme.name, "icon", icons));
+            problems.extend(file_problems(&theme.name, icons, icons_of));
             let pictures = added.left_out_pictures.iter().copied();
-            problems.extend(file_problems(&theme.name, "background picture", pictures));
+            problems.extend(file_problems(&theme.name, pictures, pictures_of));
             if !added.choices.is_empty() {
                 options.insert(id.clone(), added.choices.into());
             }
         }
         if appearance.theme.as_ref() == Some(&theme.name) {
             if is_known && theme.has_choices() {
-                problems.push(format!(
-                    "Theme {}: it was in this vault already, so its options stay as they are",
-                    theme.name
+                problems.push(tr!(
+                    "Theme {name}: it was in this vault already, so its options stay as they are",
+                    name = theme.name
                 ));
             }
             used = Some(id);
@@ -300,10 +302,11 @@ fn add_themes(
     }
     steps.current.store(themes.len(), Ordering::Relaxed);
     if left_out.count > 0 {
-        problems.push(format!(
-            "Options of themes: {} change what Pitaya does not have, or in a way that it cannot \
-             follow. You had changed {} of them",
-            left_out.count, left_out.chosen
+        problems.push(tr!(
+            "Options of themes: {count} change what Pitaya does not have, or in a way that it \
+             cannot follow. You had changed {chosen} of them",
+            count = left_out.count,
+            chosen = left_out.chosen
         ));
     }
     let mut look = Look::new(appearance, used);
@@ -319,11 +322,11 @@ fn font_problems(theme: &str, left_out: &[LeftOutFont]) -> Vec<String> {
     }
     let problems = reasons.into_iter().map(|(reason, families)| {
         let fonts = match families.len() {
-            1 => "the font",
-            _ => "the fonts",
+            1 => tr!("the font"),
+            _ => tr!("the fonts"),
         };
         let families = families.join(", ");
-        format!("Theme {theme}: {fonts} {families} did not come along, because {reason}")
+        tr!("Theme {theme}: {fonts} {families} did not come along, because {reason}")
     });
     problems.collect()
 }
@@ -331,21 +334,26 @@ fn font_problems(theme: &str, left_out: &[LeftOutFont]) -> Vec<String> {
 /// One line for each reason why files of a theme did not come along.
 fn file_problems<R: Ord + Display>(
     theme: &str,
-    kind: &str,
     left_out: impl Iterator<Item = R>,
+    files_of: fn(usize) -> String,
 ) -> Vec<String> {
     let mut reasons: BTreeMap<R, usize> = BTreeMap::new();
     for reason in left_out {
         *reasons.entry(reason).or_default() += 1;
     }
     let problems = reasons.into_iter().map(|(reason, count)| {
-        let files = match count {
-            1 => format!("1 {kind}"),
-            _ => format!("{count} {kind}s"),
-        };
-        format!("Theme {theme}: {files} did not come along, because {reason}")
+        let files = files_of(count);
+        tr!("Theme {theme}: {files} did not come along, because {reason}")
     });
     problems.collect()
+}
+
+fn icons_of(count: usize) -> String {
+    tr!(count, one: "{count} icon", other: "{count} icons")
+}
+
+fn pictures_of(count: usize) -> String {
+    tr!(count, one: "{count} background picture", other: "{count} background pictures")
 }
 
 /// The id for a theme, and whether the vault has it already. Another theme can have the id that the
@@ -393,7 +401,7 @@ fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, V
     let mut works = |search: &str| match Filter::parse(search) {
         Ok(_) => true,
         Err(error) => {
-            problems.push(format!("The search “{search}” of the graph: {error}"));
+            problems.push(tr!("The search “{search}” of the graph: {error}"));
             false
         }
     };
@@ -442,8 +450,11 @@ fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, V
     take!(arrows text_fade node_size link_thickness);
     take!(center_force repel_force link_force link_distance);
     if kept > 0 {
-        let options = count(kept, "option");
-        problems.push(format!(
+        let options = {
+            let count = kept;
+            tr!(count, one: "{count} option", other: "{count} options")
+        };
+        problems.push(tr!(
             "{options} of the graph, because you had chosen something else here"
         ));
     }
@@ -500,19 +511,23 @@ fn add_hotkeys(
     });
 
     if !kept.is_empty() {
-        applied.problems.push(format!(
-            "The shortcuts of {}, because you had chosen something else here",
-            kept.join(", ")
+        applied.problems.push(tr!(
+            "The shortcuts of {commands}, because you had chosen something else here",
+            commands = kept.join(", ")
         ));
     }
     if added.is_empty() {
         return;
     }
     if is_shared {
-        let hotkeys = count(added.len(), "keyboard shortcut");
-        applied.problems.push(format!(
-            "{hotkeys}: the shortcuts of this vault sync, so they would change for everyone. They \
-             can be chosen on the Hotkeys page"
+        let hotkeys = {
+            let count = added.len();
+            tr!(count, one: "{count} keyboard shortcut",
+            other: "{count} keyboard shortcuts")
+        };
+        applied.problems.push(tr!(
+            "{hotkeys}: the shortcuts of this vault sync, so they would change for everyone. \
+             They can be chosen on the Hotkeys page"
         ));
         return;
     }

@@ -1,5 +1,6 @@
 //! The fonts that a theme brings, as files.
 
+use language::tr;
 use std::{collections::HashSet, fmt::Write, fs::File, io::Read, path::Path};
 
 use css::{FontFace, FontFamily, FontSource, Stylesheet};
@@ -18,17 +19,17 @@ pub struct LeftOutFont {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, thiserror::Error)]
 pub enum FontReason {
-    #[error("the files are not in the theme")]
+    #[error("{}", tr!("the files are not in the theme"))]
     Missing,
-    #[error("the theme takes it from the internet")]
+    #[error("{}", tr!("the theme takes it from the internet"))]
     Online,
-    #[error("what the theme has is damaged or not a font")]
+    #[error("{}", tr!("what the theme has is damaged or not a font"))]
     Broken,
-    #[error("what the theme has is too large")]
+    #[error("{}", tr!("what the theme has is too large"))]
     TooLarge,
-    #[error("what the theme has lacks the basic letters and digits")]
+    #[error("{}", tr!("what the theme has lacks the basic letters and digits"))]
     LacksLetters,
-    #[error("the theme has too many files of fonts")]
+    #[error("{}", tr!("the theme has too many files of fonts"))]
     TooMany,
 }
 

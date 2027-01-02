@@ -1,5 +1,6 @@
 //! The icons that a theme gives tasks, lists and callouts, as files.
 
+use language::tr;
 use std::{borrow::Cow, collections::HashMap};
 
 use css::{
@@ -49,13 +50,13 @@ pub struct LeftOutIcon {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, thiserror::Error)]
 pub enum IconReason {
-    #[error("the theme takes it from the internet")]
+    #[error("{}", tr!("the theme takes it from the internet"))]
     Online,
-    #[error("the theme names an icon that Pitaya does not have")]
+    #[error("{}", tr!("the theme names an icon that Pitaya does not have"))]
     Unknown,
-    #[error("it has more than one color")]
+    #[error("{}", tr!("it has more than one color"))]
     Colors,
-    #[error("the theme has too many icons")]
+    #[error("{}", tr!("the theme has too many icons"))]
     TooMany,
     #[error(transparent)]
     Refused(#[from] IconError),

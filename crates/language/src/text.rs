@@ -7,7 +7,7 @@ use crate::{Language, current};
 
 /// A text without values, in every language. It is as small as a reference, and whoever keeps one
 /// follows a change of the language.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Text(&'static [&'static str; Language::ALL.len()]);
 
 impl Text {

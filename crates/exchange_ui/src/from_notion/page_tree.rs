@@ -10,11 +10,10 @@ use gpui::{
     AnyElement, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
     ParentElement, Render, SharedString, Styled, Subscription, Toggled, Window, div, uniform_list,
 };
+use language::tr;
 use notion_client::{Choice, Id, Item, ItemKind, Parent, Root};
 use sync_ui::{TreeRow, dialog};
 use ui::{Button, ControlSize, IconName, TextField, TextFieldEvent, ThemeContext, rems_from_px};
-
-use crate::parts::count;
 
 const PADDING: f32 = 4.;
 const MOST_ROWS: usize = 8;
@@ -87,8 +86,8 @@ fn arranged(mut items: Vec<Item>) -> Vec<Node> {
         };
         let place = nodes.len();
         let title = match (&*item.title, &item.kind) {
-            ("", ItemKind::Page) => "Untitled".into(),
-            ("", ItemKind::Database { .. }) => "Untitled Database".into(),
+            ("", ItemKind::Page) => tr!("Untitled").into(),
+            ("", ItemKind::Database { .. }) => tr!("Untitled Database").into(),
             (title, _) => title.to_owned().into(),
         };
         let depth = parent.map_or(0, |parent: usize| nodes[parent].depth + 1);
@@ -112,8 +111,9 @@ fn arranged(mut items: Vec<Item>) -> Vec<Node> {
 
 impl PageTree {
     pub(super) fn new(items: Vec<Item>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let query =
-            cx.new(|cx| TextField::search("Find a page", window, cx).placeholder("Find a page"));
+        let query = cx.new(|cx| {
+            TextField::search(tr!("Find a page"), window, cx).placeholder(tr!("Find a page"))
+        });
         let events = cx.subscribe(&query, |this, _, event, cx| {
             if *event == TextFieldEvent::Changed {
                 this.arrange(cx);
@@ -165,17 +165,28 @@ impl PageTree {
         let chosen = chosen.filter(|(index, _)| !self.excluded.contains(index));
         let (databases, pages): (Vec<_>, Vec<_>) = chosen.partition(|(_, node)| node.is_database());
         if databases.is_empty() && pages.is_empty() {
-            return "Choose at least one page.".to_owned();
+            return tr!("Choose at least one page.").to_string();
         }
-        let mut text = count(pages.len(), "page");
-        if !databases.is_empty() {
-            text.push_str(&format!(" and {}", count(databases.len(), "database")));
-        }
+        let chosen = {
+            let count = pages.len();
+            tr!(count, one: "{count} page", other: "{count} pages")
+        };
+        let chosen = match databases.len() {
+            0 => chosen,
+            count => {
+                let databases = tr!(count, one: "{count} database", other: "{count} databases");
+                tr!("{pages} and {databases}", pages = chosen)
+            }
+        };
         let minutes = (pages.len() + databases.len()).div_ceil(PACE);
-        format!(
-            "{text}. Notion allows {PACE} requests a minute, so this takes at least {}, and longer \
-             with files or long pages.",
-            count(minutes, "minute")
+        let time = {
+            let count = minutes;
+            tr!(count, one: "{count} minute", other: "{count} minutes")
+        };
+        tr!(
+            "{chosen}. Notion allows {pace} requests a minute, so this takes at least {time}, \
+             and longer with files or long pages.",
+            pace = PACE
         )
     }
 
@@ -235,7 +246,7 @@ impl PageTree {
                 let all = 0..self.nodes.len();
                 return TreeRow {
                     id: "notion.all-pages".to_owned(),
-                    label: "Everything Shared".into(),
+                    label: tr!("Everything Shared").into(),
                     icon: IconName::Book,
                     state: self.state(all.clone()),
                     is_locked: false,
@@ -260,13 +271,14 @@ impl PageTree {
             if inside == 0 {
                 return place;
             }
+            let title = &node.title;
             let (icon, does) = match self.open.contains(&index) {
-                true => (IconName::DisclosureDown, "Close"),
-                false => (IconName::DisclosureRight, "Open"),
+                true => (IconName::DisclosureDown, tr!("Close {title}")),
+                false => (IconName::DisclosureRight, tr!("Open {title}")),
             };
             let id = format!("notion.open-{index}");
             place.child(
-                Button::icon_only(id, icon, format!("{does} {}", node.title))
+                Button::icon_only(id, icon, does)
                     .size(ControlSize::Small)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.open.remove(&index) {
@@ -277,7 +289,7 @@ impl PageTree {
             )
         });
         let place = node.parent.filter(|_| is_found);
-        let place = place.map(|parent| format!("In {}", self.nodes[parent].title).into());
+        let place = place.map(|parent| tr!("In {nodes}", nodes = self.nodes[parent].title).into());
         TreeRow {
             id: format!("notion.page-{index}"),
             label: node.title.clone(),
@@ -316,7 +328,7 @@ impl Render for PageTree {
         let colors = &cx.theme().colors;
         let height = rems_from_px(TreeRow::HEIGHT * MOST_ROWS as f32 + PADDING * 2.);
         let list = match self.rows.is_empty() {
-            true => dialog::note("No page has this name.", cx)
+            true => dialog::note(tr!("No page has this name."), cx)
                 .h(height)
                 .p(rems_from_px(10.))
                 .into_any_element(),

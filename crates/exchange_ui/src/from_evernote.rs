@@ -1,5 +1,6 @@
 //! The import from Evernote. What Evernote writes is known only to the crate `evernote`.
 
+use language::{Text, tr};
 use std::{path::PathBuf, sync::Arc};
 
 use evernote::{Source, import};
@@ -9,7 +10,7 @@ use workspace::Workspace;
 
 use crate::{apps::OtherApp, import_dialog::Coming, job::Origin, parts};
 
-const FAILURE: &str = "The Export Was Not Imported";
+const FAILURE: Text = tr!("The Export Was Not Imported");
 /// Reading larger files takes long enough to wonder whether it goes on.
 const LARGE: u64 = 100 << 20;
 
@@ -19,7 +20,7 @@ pub(crate) fn start(_: &mut Workspace, window: &mut Window, cx: &mut Context<Wor
         files: true,
         directories: false,
         multiple: true,
-        prompt: Some("Choose Exports".into()),
+        prompt: Some(tr!("Choose Exports").into()),
     };
     parts::choose_all(options, FAILURE, open, window, cx);
 }
@@ -29,7 +30,7 @@ async fn open(files: Vec<PathBuf>, workspace: WeakEntity<Workspace>, mut cx: Asy
     if sizes.map(|metadata| metadata.len()).sum::<u64>() > LARGE {
         workspace
             .update(&mut cx, |workspace, cx| {
-                let text = "Reading the export from Evernote…";
+                let text = tr!("Reading the export from Evernote…");
                 workspace.show_toast(Toast::new(ToastKind::Info, text), cx);
             })
             .ok();
@@ -41,11 +42,16 @@ async fn open(files: Vec<PathBuf>, workspace: WeakEntity<Workspace>, mut cx: Asy
     let name = source.name().map(str::to_owned);
     let coming = Coming {
         app: OtherApp::Evernote,
-        name: name.unwrap_or_else(|| format!("{} notebooks", source.notebook_count())),
+        name: name.unwrap_or_else(|| {
+            let count = source.notebook_count();
+            tr!(count, one: "{count} notebook", other: "{count} notebooks")
+        }),
         notes: source.note_count(),
         others: source.attachment_count(),
-        about: "Each notebook becomes a folder. Notes keep their dates, tags, tasks and files, and \
-                the links between them.",
+        about: tr!(
+            "Each notebook becomes a folder. Notes keep their dates, tags, tasks and files, and \
+             the links between them."
+        ),
         folder: OtherApp::Evernote.name().to_owned(),
         // A notebook can come later than another, and a note that moved between them only once.
         origin: Origin {

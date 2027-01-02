@@ -1,6 +1,7 @@
 //! Turns a page into the Markdown of a note.
 
 use import::{Findings, Fitted, Links, portable};
+use language::tr;
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
 
@@ -564,7 +565,7 @@ impl Page<'_> {
 pub(crate) fn missed(address: &str, file: &SourceFile) -> String {
     let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
     let name = crate::source::name_of(&name);
-    format!("{name} in {}", file.path)
+    tr!("{name} in {place}", place = file.path)
 }
 
 fn code_block(node: Node<'_>) -> Block {

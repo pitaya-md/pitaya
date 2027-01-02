@@ -157,9 +157,9 @@ mod tests {
             (["C (c(1).md)", "D (d.md)"], "Text"),
             (["Open", "Open"], "Text"),
         ] {
-            assert_eq!(found(&values), kind, "{values:?}");
+            assert_eq!(found(&values).as_str(), kind, "{values:?}");
         }
-        assert_eq!(kind(&["Yes"], 2, lead).name(), "Text");
-        assert_eq!(kind(&[], 2, lead).name(), "Text");
+        assert_eq!(kind(&["Yes"], 2, lead).name().as_str(), "Text");
+        assert_eq!(kind(&[], 2, lead).name().as_str(), "Text");
     }
 }

@@ -1,5 +1,6 @@
 //! The pictures that a theme puts behind the window, as files.
 
+use language::tr;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     iter,
@@ -25,11 +26,11 @@ const FOLDER: &str = "images";
 /// Why a picture of a theme did not come along.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, thiserror::Error)]
 pub enum PictureReason {
-    #[error("the theme takes it from the internet")]
+    #[error("{}", tr!("the theme takes it from the internet"))]
     Online,
-    #[error("it does not fill its place, but repeats or has a size of its own")]
+    #[error("{}", tr!("it does not fill its place, but repeats or has a size of its own"))]
     Repeated,
-    #[error("the theme has too many")]
+    #[error("{}", tr!("the theme has too many"))]
     TooMany,
     #[error(transparent)]
     Refused(#[from] PictureError),

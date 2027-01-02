@@ -1,5 +1,6 @@
 //! Turns the rich text of the API into Markdown, or into the plain text of a property.
 
+use language::tr;
 use notion_client::Id;
 use serde_json::Value;
 
@@ -143,7 +144,7 @@ impl Writer<'_> {
             Finding::LinkToNotion,
             match &*label {
                 "" => self.name.to_owned(),
-                label => format!("{label} in {}", self.name),
+                label => tr!("{name} in {place}", name = label, place = self.name),
             },
         );
         let mut line = Line::default();

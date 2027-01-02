@@ -5,6 +5,7 @@ mod account;
 mod page_tree;
 mod services;
 
+use language::{Text, tr};
 use std::{path::PathBuf, sync::Arc};
 
 use gpui::{
@@ -27,7 +28,7 @@ use crate::{
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
-        self, add_properties, buttons, count, folder_field, frame, heading, labeled_folder, muted,
+        self, add_properties, buttons, folder_field, frame, heading, labeled_folder, muted,
         problem_line, remove_properties, source_title, typed_folder,
     },
 };
@@ -37,8 +38,8 @@ pub use services::NotionServices;
 pub(crate) use services::init;
 
 const APP: &str = "Notion";
-const TITLE: &str = "Import from Notion";
-const FAILURE: &str = "The Export Was Not Imported";
+const TITLE: Text = tr!("Import from Notion");
+const FAILURE: Text = tr!("The Export Was Not Imported");
 /// Reading a larger archive takes long enough to wonder whether it goes on.
 const LARGE: u64 = 100 << 20;
 
@@ -51,7 +52,7 @@ pub(crate) fn choose_archive(_: &mut Workspace, window: &mut Window, cx: &mut Co
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("Choose Export".into()),
+        prompt: Some(tr!("Choose Export").into()),
     };
     parts::choose(options, FAILURE, open, window, cx);
 }
@@ -61,7 +62,7 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     if size > LARGE {
         workspace
             .update(&mut cx, |workspace, cx| {
-                let text = "Reading the export from Notion…";
+                let text = tr!("Reading the export from Notion…");
                 workspace.show_toast(Toast::new(ToastKind::Info, text), cx);
             })
             .ok();
@@ -69,7 +70,7 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     let read = cx.background_spawn(async move { Source::read(&archive) });
     let stage = match read.await {
         Ok(source) => Ok(Arc::new(source)),
-        Err(SourceError::NoPages) => Err("This file has no pages of Notion"),
+        Err(SourceError::NoPages) => Err(tr!("This file has no pages of Notion")),
         Err(error) => {
             workspace
                 .update(&mut cx, |workspace, cx| {
@@ -137,7 +138,7 @@ struct NotionDialog {
     /// That of an import before.
     earlier: Option<VaultPath>,
     /// Without it the archive cannot be used, and the dialog tells how to get one that can.
-    source: Result<Arc<Source>, &'static str>,
+    source: Result<Arc<Source>, Text>,
     problem: Option<String>,
     focus: FocusHandle,
     _subscription: Subscription,
@@ -145,7 +146,7 @@ struct NotionDialog {
 
 impl NotionDialog {
     fn new(
-        source: Result<Arc<Source>, &'static str>,
+        source: Result<Arc<Source>, Text>,
         earlier: Option<VaultPath>,
         vault: Entity<OpenVault>,
         workspace: WeakEntity<Workspace>,
@@ -195,29 +196,32 @@ impl NotionDialog {
         }
     }
 
-    fn refusal(&self, reason: &'static str, cx: &Context<Self>) -> impl IntoElement + use<> {
-        const STEPS: [&str; 5] = [
-            "In Notion, open the page you want and choose ••• at the top right, then Export.",
-            "Under Export format, choose HTML.",
-            "Turn on Include subpages.",
-            "Choose Export, and wait for the zip file.",
-            "Choose that file here, without unpacking it.",
+    fn refusal(&self, reason: Text, cx: &Context<Self>) -> impl IntoElement + use<> {
+        const STEPS: [Text; 5] = [
+            tr!("In Notion, open the page you want and choose ••• at the top right, then Export."),
+            tr!("Under Export format, choose HTML."),
+            tr!("Turn on Include subpages."),
+            tr!("Choose Export, and wait for the zip file."),
+            tr!("Choose that file here, without unpacking it."),
         ];
-        let why = "Only the HTML export says what kind of value each property has. To get one:";
-        let whole = "For everything at once, choose Settings → General → Export all workspace \
-                     content, also as HTML.";
+        let why =
+            tr!("Only the HTML export says what kind of value each property has. To get one:");
+        let whole = tr!(
+            "For everything at once, choose Settings → General → Export all workspace content, \
+             also as HTML."
+        );
         div()
             .flex()
             .flex_col()
             .gap(rems_from_px(14.))
             .debug_selector(|| "notion.refused".into())
-            .child(heading(reason.to_owned()))
-            .child(muted(why.to_owned(), cx))
+            .child(heading(reason))
+            .child(muted(why, cx))
             .child(steps(&STEPS))
-            .child(muted(whole.to_owned(), cx))
+            .child(muted(whole, cx))
             .child(
-                buttons().child(close_button("Close", cx)).child(
-                    Button::new("another", "Choose Another File…").on_click(
+                buttons().child(close_button(tr!("Close"), cx)).child(
+                    Button::new("another", tr!("Choose Another File…")).on_click(
                         cx.listener(|this, _, window, cx| this.choose_another(window, cx)),
                     ),
                 ),
@@ -233,24 +237,27 @@ impl NotionDialog {
 
     fn options(&self, source: &Source, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let notes = source.note_count();
-        let change = Button::new("change", "Change…")
+        let change = Button::new("change", tr!("Change…"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)));
-        let untyped = (!source.has_types()).then_some(
-            "This export is in Markdown & CSV, which does not say the types of properties. Dates, \
-             numbers, checkboxes and links are found by their values. Selects, statuses, people and \
-             formulas come as text. To have the types, and boards by status, export as HTML.",
+        let untyped = (!source.has_types()).then_some(tr!(
+            "This export is in Markdown & CSV, which does not say the types of properties. \
+             Dates, numbers, checkboxes and links are found by their values. Selects, statuses, \
+             people and formulas come as text. To have the types, and boards by status, export \
+             as HTML."
+        ));
+        let what = tr!(
+            "Pages become notes, with their files and the links between them. A database becomes \
+             one here, with a note for each of its rows. Nothing is downloaded, and you can go \
+             on working while the notes come."
         );
-        let what = "Pages become notes, with their files and the links between them. A database \
-                    becomes one here, with a note for each of its rows. Nothing is downloaded, and \
-                    you can go on working while the notes come.";
         let mut tables = source.tables().into_iter();
         let coming = match tables.any(|table| !table.columns.is_empty()) {
-            true => format!(
-                "{} and the properties of the databases",
-                count(notes, "note")
+            true => tr!(
+                "{notes} and the properties of the databases",
+                notes = crate::parts::notes(notes)
             ),
-            false => count(notes, "note"),
+            false => crate::parts::notes(notes),
         };
         let name = source.name().to_owned();
         div()
@@ -266,11 +273,11 @@ impl NotionDialog {
                 cx,
             ))
             .child(labeled_folder(&self.folder))
-            .child(muted(what.to_owned(), cx))
+            .child(muted(what, cx))
             .children(untyped.map(|untyped| {
                 div()
                     .debug_selector(|| "notion.untyped".into())
-                    .child(untyped)
+                    .child(untyped.as_str())
             }))
             .children(synced_line(&coming, &self.vault, cx))
             .children(
@@ -279,9 +286,9 @@ impl NotionDialog {
                     .map(|problem| problem_line(problem, cx)),
             )
             .child(
-                buttons().child(close_button("Cancel", cx)).child(
+                buttons().child(close_button(tr!("Cancel"), cx)).child(
                     div().debug_selector(|| "notion.start".into()).child(
-                        Button::new("start", "Import")
+                        Button::new("start", tr!("Import"))
                             .on_click(cx.listener(|this, _, _, cx| this.start(cx))),
                     ),
                 ),
@@ -293,9 +300,9 @@ impl NotionDialog {
 fn synced_line(coming: &str, vault: &Entity<OpenVault>, cx: &mut App) -> Option<Div> {
     let is_synced = VaultSync::of(vault, cx).read(cx).is_linked();
     is_synced.then(|| {
-        div().child(format!(
-            "This vault syncs, so {coming} will also go to your other devices and to the people who \
-             share it."
+        div().child(tr!(
+            "This vault syncs, so {coming} will also go to your other devices and to the people \
+             who share it."
         ))
     })
 }
@@ -305,28 +312,39 @@ fn outcome(import: &Import, is_from_account: bool) -> Outcome {
     if import.databases > 0 {
         let detail = match is_from_account {
             true => {
-                "The report lists what became of every property and every view, and has the formulas."
+                tr!(
+                    "The report lists what became of every property and every view, and has the \
+                     formulas."
+                )
             }
             false => {
-                "The table of each came along. Other views, filters and sorting are not in the \
-                 export. The report lists what became of every property."
+                tr!(
+                    "The table of each came along. Other views, filters and sorting are not in \
+                     the export. The report lists what became of every property."
+                )
             }
         };
-        let line = (count(import.databases, "database"), Some(detail.to_owned()));
-        outcome.parts.insert(0, ("Databases", vec![line]));
+        let line = (
+            {
+                let count = import.databases;
+                tr!(count, one: "{count} database", other: "{count} databases")
+            },
+            Some(detail.into()),
+        );
+        outcome.parts.insert(0, (tr!("Databases"), vec![line]));
     }
     outcome
 }
 
 /// What to do in Notion, one thing after the other.
-fn steps(steps: &[&'static str]) -> Div {
+fn steps(steps: &[Text]) -> Div {
     let steps = steps.iter().zip(1..).map(|(step, number)| {
         let place = div().flex_none().w(rems_from_px(14.));
         div()
             .flex()
             .gap(rems_from_px(8.))
             .child(place.child(format!("{number}.")))
-            .child(div().flex_1().min_w_0().child(*step))
+            .child(div().flex_1().min_w_0().child(step.as_str()))
     });
     div()
         .flex()
@@ -335,13 +353,13 @@ fn steps(steps: &[&'static str]) -> Div {
         .children(steps)
 }
 
-fn connections_button(label: &'static str) -> Button {
+fn connections_button(label: Text) -> Button {
     Button::new("connections", label)
         .variant(ButtonVariant::Secondary)
         .on_click(|_, _, cx| cx.open_url(CONNECTIONS))
 }
 
-fn close_button(label: &'static str, cx: &Context<NotionDialog>) -> Button {
+fn close_button(label: Text, cx: &Context<NotionDialog>) -> Button {
     Button::new("close", label)
         .variant(ButtonVariant::Ghost)
         .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)))

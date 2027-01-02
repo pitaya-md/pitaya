@@ -1,3 +1,4 @@
+use language::{Text, tr};
 use std::{
     fs::{self, File},
     path::Path,
@@ -10,7 +11,7 @@ use crate::{
     Findings, Import, ImportError, LeftOutReason, Target, Tree, TreeFile, Written, keep_times,
 };
 
-const LOST_LINK: &str = "Links that could not be kept right";
+const LOST_LINK: Text = tr!("Links that could not be kept right");
 
 impl Tree {
     /// Brings a folder with notes in Markdown as it is, with their links right in the new place. What is
@@ -28,7 +29,7 @@ impl Tree {
     }
 }
 
-fn bring(file: &TreeFile, links: &IncomingLinks, target: &Path) -> Written<Findings<&'static str>> {
+fn bring(file: &TreeFile, links: &IncomingLinks, target: &Path) -> Written<Findings<Text>> {
     let mut findings = Findings::default();
     if !file.path.is_markdown() {
         return Ok(copy(&file.location, target)?.map(|()| (findings, Vec::new())));
@@ -42,7 +43,10 @@ fn bring(file: &TreeFile, links: &IncomingLinks, target: &Path) -> Written<Findi
     if let Ok(text) = decode(bytes.clone()) {
         let (patch, unwritable) = links.patch(&file.path, &text);
         for link in unwritable {
-            findings.add(LOST_LINK, format!("{} in {}", link.text, link.path));
+            findings.add(
+                LOST_LINK,
+                tr!("{name} in {place}", name = link.text, place = link.path),
+            );
         }
         let text = patch.apply(&text);
         needs = links.attachments(&file.path, &text);

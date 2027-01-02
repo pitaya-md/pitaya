@@ -1,6 +1,7 @@
 //! Turns the blocks of a page into the Markdown of a note.
 
 use import::{Findings, Fitted, Links};
+use language::tr;
 use markdown::PatchError;
 use notion_client::{Block as Source, Id};
 use serde_json::Value;
@@ -225,7 +226,11 @@ impl<'a> Writer<'a> {
                 blocks.extend(self.blocks(&source.children));
                 if blocks.len() == before {
                     let kind = value["block_type"].as_str().unwrap_or(kind);
-                    let example = format!("{} in {}", kind.replace('_', " "), self.name);
+                    let example = tr!(
+                        "{name} in {place}",
+                        name = kind.replace('_', " "),
+                        place = self.name
+                    );
                     self.findings.add(Finding::Block, example);
                 }
             }
@@ -301,7 +306,7 @@ impl<'a> Writer<'a> {
         let caption = self.line(&value["caption"]);
         // Notion signs the address of a file that it keeps, and then it only works for a while.
         if address.contains("X-Amz-Signature=") {
-            self.miss("an embedded file");
+            self.miss(tr!("an embedded file").as_str());
             return add_line(&caption, blocks);
         }
         let text = self.web(address, &caption);
@@ -332,7 +337,7 @@ impl<'a> Writer<'a> {
     }
 
     pub(super) fn miss(&mut self, name: &str) {
-        let example = format!("{name} in {}", self.name);
+        let example = tr!("{name} in {place}", place = self.name);
         self.findings.add(Finding::MissingFile, example);
     }
 }

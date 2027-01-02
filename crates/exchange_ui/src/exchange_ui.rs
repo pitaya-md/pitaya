@@ -16,12 +16,15 @@ mod status;
 mod write_file;
 
 use gpui::App;
+use language::{Text, tr};
 use workspace::{Command, Commands, IdTaken, MenuName};
 
 use apps::{OtherApp, choose_app};
 use export_file::{Format, export};
 pub use from_notion::NotionServices;
 use job::VaultImport;
+
+language::translations!();
 
 const SHOW_RESULT: &str = "import.show-result";
 
@@ -30,24 +33,25 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     from_notion::init(cx);
     job::init(cx);
     status::register(cx)?;
-    let command = |id: &'static str, label: &'static str, format: Format| {
+    let command = |id: &'static str, label: Text, format: Format| {
         let command = Command::in_workspace(id, label, move |workspace, window, cx| {
             export(format, workspace, window, cx);
         });
         command
             .menu(MenuName::File, 4)
-            .submenu("Export")
+            .submenu(tr!("Export"))
             .note_menu(2)
             .more_menu(2)
     };
-    let cancel = Command::in_workspace("import.cancel", "Cancel Import", |workspace, _, cx| {
-        VaultImport::of(workspace.vault(), cx).update(cx, VaultImport::cancel);
-    });
+    let cancel =
+        Command::in_workspace("import.cancel", tr!("Cancel Import"), |workspace, _, cx| {
+            VaultImport::of(workspace.vault(), cx).update(cx, VaultImport::cancel);
+        });
     let cancel = cancel
         .offered_when(|workspace, cx| VaultImport::of(workspace.vault(), cx).read(cx).is_running());
     let result = Command::in_workspace(
         SHOW_RESULT,
-        "Show Import Result",
+        tr!("Show Import Result"),
         |workspace, window, cx| {
             let vault = workspace.vault().clone();
             VaultImport::show_last(&vault, workspace, window, cx);
@@ -58,24 +62,31 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         import.read(cx).last().is_some()
     });
     let commands = [
-        command("export.active-html", "Export as HTML…", Format::Html),
-        command("export.active-pdf", "Export as PDF…", Format::Pdf),
-        command("export.active-csv", "Export as CSV…", Format::Csv),
-        Command::in_workspace("import.app", "Import from Another App…", choose_app)
+        command("export.active-html", tr!("Export as HTML…"), Format::Html),
+        command("export.active-pdf", tr!("Export as PDF…"), Format::Pdf),
+        command("export.active-csv", tr!("Export as CSV…"), Format::Csv),
+        Command::in_workspace("import.app", tr!("Import from Another App…"), choose_app)
             .menu(MenuName::File, 4),
         Command::in_workspace(
             "import.obsidian-settings",
-            "Use Obsidian Settings of This Vault…",
+            tr!("Use Obsidian Settings of This Vault…"),
             from_obsidian::use_settings,
         ),
         cancel,
         result,
     ];
     let apps = OtherApp::ALL.map(|app| {
-        let label = format!("Import from {}…", app.name());
-        Command::in_workspace(app.command(), label, move |workspace, window, cx| {
-            app.start(workspace, window, cx);
-        })
+        Command::in_workspace(
+            app.command(),
+            app.command_label(),
+            move |workspace, window, cx| {
+                app.start(workspace, window, cx);
+            },
+        )
     });
-    Commands::register("Import and Export", commands.into_iter().chain(apps), cx)
+    Commands::register(
+        tr!("Import and Export"),
+        commands.into_iter().chain(apps),
+        cx,
+    )
 }

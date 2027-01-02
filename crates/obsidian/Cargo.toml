@@ -20,6 +20,7 @@ icon_files.workspace = true
 icons.workspace = true
 import.workspace = true
 jiff.workspace = true
+language.workspace = true
 log.workspace = true
 markdown.workspace = true
 notes_index.workspace = true
@@ -35,5 +36,6 @@ vault.workspace = true
 xxhash-rust.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     borrow::Cow,
     collections::{BTreeMap, HashMap, HashSet},
@@ -31,18 +32,18 @@ pub(crate) const LARGEST_PAGE: u64 = 64 << 20;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
-    #[error("could not read {}: {source}", .location.display())]
+    #[error("{}", tr!("could not read {location}: {source}", location = .location.display()))]
     Unreadable {
         location: PathBuf,
         source: io::Error,
     },
-    #[error("this file is not a zip archive, or it is damaged: {0}")]
+    #[error("{}", tr!("this file is not a zip archive, or it is damaged: {error}", error = .0))]
     Damaged(ArchiveError),
     #[error(
-        "the archive holds far more than its size allows, so it is damaged or not safe to open"
-    )]
+        "{}", tr!("the archive holds far more than its size allows, so it is damaged or not safe \
+                   to open"))]
     TooLarge,
-    #[error("this archive has no pages of Notion")]
+    #[error("{}", tr!("this archive has no pages of Notion"))]
     NoPages,
 }
 

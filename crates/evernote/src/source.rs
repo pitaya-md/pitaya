@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
@@ -68,12 +69,12 @@ impl Incoming for Item {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
-    #[error("could not read {}: {source}", .location.display())]
+    #[error("{}", tr!("could not read {location}: {source}", location = .location.display()))]
     Read {
         location: PathBuf,
         source: io::Error,
     },
-    #[error("this is not an export of Evernote")]
+    #[error("{}", tr!("this is not an export of Evernote"))]
     NoNotes,
 }
 
@@ -125,7 +126,9 @@ impl Source {
         let notebook = &self.files[file];
         let mut file = File::open(&notebook.location)?;
         if Notebook::state(&file.metadata()?) != (notebook.size, notebook.changed) {
-            return Err(io::Error::other("the export changed during the import"));
+            return Err(io::Error::other(
+                tr!("the export changed during the import").as_str(),
+            ));
         }
         file.seek(SeekFrom::Start(range.start))?;
         Ok(BufReader::new(file.take(range.end - range.start)))
@@ -178,7 +181,7 @@ impl Source {
                         let mut note = Note::default();
                         if let Err(error) = note.read(&mut xml) {
                             let title = match &*note.title {
-                                "" => "a note without a title",
+                                "" => tr!("a note without a title").as_str(),
                                 title => title,
                             };
                             let path = format!("{}: {title}", folder.name());
@@ -251,7 +254,7 @@ impl Source {
         if resource.is_damaged {
             self.left_out.push(LeftOut {
                 path: format!("{title}: {shown}"),
-                reason: LeftOutReason::Unreadable("its data is damaged".to_owned()),
+                reason: LeftOutReason::Unreadable(tr!("its data is damaged").into()),
             });
             return;
         }

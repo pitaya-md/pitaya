@@ -1,5 +1,6 @@
 //! What came of an import, for the person who started it.
 
+use language::{Text, tr};
 use std::rc::Rc;
 
 use gpui::{
@@ -14,14 +15,14 @@ use ui::{Button, ButtonVariant, Label, rems_from_px};
 use vault::VaultPath;
 use workspace::Workspace;
 
-use crate::parts::{buttons, count, frame, heading, left_out_lines, muted, story_part};
+use crate::parts::{buttons, files, frame, heading, left_out_lines, muted, story_part};
 
 type Line = (String, Option<String>);
 
 /// A page of the other app that the person may need after the import.
 pub(crate) struct Advice {
-    pub text: &'static str,
-    pub label: &'static str,
+    pub text: Text,
+    pub label: Text,
     pub address: &'static str,
 }
 
@@ -32,7 +33,7 @@ pub(crate) struct Outcome {
     pub is_whole: bool,
     /// What to know before the lists.
     pub notes: Vec<String>,
-    pub parts: Vec<(&'static str, Vec<Line>)>,
+    pub parts: Vec<(Text, Vec<Line>)>,
     /// What came into the settings of the vault.
     pub added: Vec<String>,
     /// Turns on what was on in the other app. Nothing runs before the person agrees.
@@ -46,34 +47,42 @@ impl Outcome {
         let came = import.notes + import.attachments;
         let folder = &import.folder;
         let title = match (came, import.here, &import.stopped) {
-            (0, _, Some(ImportError::Cancelled)) => "Import cancelled. Nothing new came".to_owned(),
-            (0, _, Some(_)) => "The import stopped. Nothing new came".to_owned(),
-            (0, 0, None) => format!("There was nothing to bring into “{folder}”"),
-            (0, _, None) => format!("Everything was in “{folder}” already"),
+            (0, _, Some(ImportError::Cancelled)) => {
+                tr!("Import cancelled. Nothing new came").into()
+            }
+            (0, _, Some(_)) => tr!("The import stopped. Nothing new came").into(),
+            (0, 0, None) => tr!("There was nothing to bring into “{folder}”"),
+            (0, _, None) => tr!("Everything was in “{folder}” already"),
             _ => came_into(folder, import.notes, import.attachments),
         };
         let mut notes = Vec::new();
         match &import.stopped {
             None => {}
             Some(ImportError::Cancelled) => notes.push(
-                "It was cancelled before the end. Import again to bring the rest. What is here \
-                 already does not come twice."
-                    .to_owned(),
+                tr!(
+                    "It was cancelled before the end. Import again to bring the rest. What is \
+                     here already does not come twice."
+                )
+                .into(),
             ),
-            Some(error) => notes.push(format!(
-                "It stopped before the end: {error}. Import again to bring the rest. What is here \
-                 already does not come twice."
+            Some(error) => notes.push(tr!(
+                "It stopped before the end: {error}. Import again to bring the rest. What is \
+                 here already does not come twice."
             )),
         }
         if came > 0 && import.here > 0 {
-            let here = count(import.here, "file");
-            notes.push(format!("{here} came before and stayed as they are here."));
+            notes.push({
+                let count = import.here;
+                tr!(count, one: "{count} file came before and stayed as it is here.",
+                other: "{count} files came before and stayed as they are here.")
+            });
         }
         if import.came_back > 0 {
-            let back = count(import.came_back, "file");
-            notes.push(format!(
-                "{back} came before, had been deleted here, and came again."
-            ));
+            notes.push({
+                let count = import.came_back;
+                tr!(count, one: "{count} file came before, had been deleted here, and came again.",
+                other: "{count} files came before, had been deleted here, and came again.")
+            });
         }
         let plain = |lines: Vec<String>| lines.into_iter().map(|line| (line, None)).collect();
         let findings = import.findings.iter().map(|(finding, count, examples)| {
@@ -84,12 +93,12 @@ impl Outcome {
             is_whole: import.stopped.is_none(),
             notes,
             parts: vec![
-                ("Still missing", plain(missing_lines(&import.missing))),
+                (tr!("Still missing"), plain(missing_lines(&import.missing))),
                 (
-                    "Did not come along",
+                    tr!("Did not come along"),
                     plain(left_out_lines(&import.left_out)),
                 ),
-                ("Different here", findings.collect()),
+                (tr!("Different here"), findings.collect()),
             ],
             report: import.report.clone(),
             ..Self::default()
@@ -97,7 +106,7 @@ impl Outcome {
     }
 
     /// Adds lines to a part, which comes last when it is new.
-    pub fn add(&mut self, title: &'static str, lines: impl IntoIterator<Item = Line>) {
+    pub fn add(&mut self, title: Text, lines: impl IntoIterator<Item = Line>) {
         match self.parts.iter_mut().find(|(own, _)| *own == title) {
             Some((_, own)) => own.extend(lines),
             None => self.parts.push((title, lines.into_iter().collect())),
@@ -116,16 +125,8 @@ impl Outcome {
 }
 
 fn came_into(folder: &VaultPath, notes: usize, others: usize) -> String {
-    let files = match (notes, others) {
-        (notes, 0) => count(notes, "note"),
-        (0, others) => count(others, "other file"),
-        _ => format!(
-            "{} and {}",
-            count(notes, "note"),
-            count(others, "other file")
-        ),
-    };
-    format!("{files} came into “{folder}”")
+    let files = files(notes, others);
+    tr!("{files} came into “{folder}”")
 }
 
 fn missing_lines(missing: &[String]) -> Vec<String> {
@@ -133,7 +134,7 @@ fn missing_lines(missing: &[String]) -> Vec<String> {
     let mut lines = missing[..missing.len().min(MOST_SHOWN)].to_vec();
     let hidden = missing.len() - lines.len();
     if hidden > 0 {
-        lines.push(format!("and {hidden} more"));
+        lines.push(tr!("and {hidden} more"));
     }
     lines
 }
@@ -164,9 +165,9 @@ impl ResultDialog {
     fn story(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let outcome = &self.outcome;
         let parts = outcome.parts.iter();
-        let parts = parts.filter_map(|(title, lines)| story_part(title, lines.clone(), cx));
+        let parts = parts.filter_map(|(title, lines)| story_part(*title, lines.clone(), cx));
         let offers = outcome.offers.clone().map(|offers| {
-            let title = "Plugins that were on in Obsidian";
+            let title = tr!("Plugins that were on in Obsidian");
             div()
                 .flex()
                 .flex_col()
@@ -182,7 +183,7 @@ impl ResultDialog {
                 .flex_col()
                 .items_start()
                 .gap(rems_from_px(8.))
-                .child(muted(advice.text.to_owned(), cx))
+                .child(muted(advice.text, cx))
                 .child(button.on_click(move |_, _, cx| cx.open_url(address)))
         });
         div()
@@ -194,7 +195,10 @@ impl ResultDialog {
             .children(outcome.notes.iter().map(|note| muted(note.clone(), cx)))
             .children(parts)
             .when(!outcome.added.is_empty(), |story| {
-                let text = format!("Also taken over: {}.", outcome.added.join(", "));
+                let text = tr!(
+                    "Also taken over: {added}.",
+                    added = outcome.added.join(", ")
+                );
                 story.child(muted(text, cx))
             })
             .children(offers)
@@ -217,7 +221,10 @@ impl Render for ResultDialog {
         let is_open = offers.is_some();
         let turn_on = offers.map(|offers| {
             let chosen = offers.read(cx).chosen_count(cx);
-            let label = format!("Turn On {}", count(chosen, "Plugin"));
+            let label = {
+                let count = chosen;
+                tr!(count, one: "Turn On {count} Plugin", other: "Turn On {count} Plugins")
+            };
             div().debug_selector(|| "import.turn-on".into()).child(
                 Button::new("turn-on", label)
                     .disabled(chosen == 0)
@@ -225,7 +232,7 @@ impl Render for ResultDialog {
             )
         });
         let report = self.outcome.report.clone().map(|report| {
-            Button::new("report", "Open Report")
+            Button::new("report", tr!("Open Report"))
                 .variant(ButtonVariant::Secondary)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     cx.emit(DismissEvent);
@@ -237,9 +244,16 @@ impl Render for ResultDialog {
                         .ok();
                 }))
         });
-        let done = Button::new("done", if is_open { "Leave Them Off" } else { "Done" })
-            .when(is_open, |it| it.variant(ButtonVariant::Secondary))
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
+        let done = Button::new(
+            "done",
+            if is_open {
+                tr!("Leave Them Off")
+            } else {
+                tr!("Done")
+            },
+        )
+        .when(is_open, |it| it.variant(ButtonVariant::Secondary))
+        .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let story = div().id("story").min_h_0().overflow_y_scroll();
         let content = div()
             .min_h_0()
@@ -256,7 +270,7 @@ impl Render for ResultDialog {
                     .children(turn_on),
             );
         let this = cx.weak_entity();
-        let header = DialogHeader::new("Import Result", move |_, cx| {
+        let header = DialogHeader::new(tr!("Import Result"), move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
         frame(&self.focus, header, content)
