@@ -3,9 +3,7 @@ package expo.modules.pitayanative
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.view.ViewGroup
 import androidx.core.view.WindowCompat
-import com.facebook.react.uimanager.util.ReactFindViewUtil
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -38,13 +36,6 @@ class PitayaNativeModule : Module() {
       val window = appContext.currentActivity?.window ?: return@AsyncFunction
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
       WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
-    }.runOnQueue(Queues.MAIN)
-
-    AsyncFunction("keepFocusOut") { nativeId: String ->
-      val root = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
-      val frame = ReactFindViewUtil.findView(root, nativeId) as? ViewGroup ?: return@AsyncFunction
-      frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-      frame.findFocus()?.clearFocus()
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("extractPdfText") { uri: String ->

@@ -11,7 +11,6 @@ import {
 } from "@/features/navigation/sheetPresentation"
 import { useStartHold } from "@/features/onboarding/startHold"
 import { PluginModalHost } from "@/features/plugins/PluginModalHost"
-import { WorkspaceHost } from "@/features/workspace/WorkspaceHost"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { useMobileRuntime } from "@/hooks/useMobileRuntime"
 
@@ -85,7 +84,6 @@ export function AppGate() {
 				</Stack.Protected>
 				<Stack.Screen name="invite" options={formSheetOptions("medium")} />
 			</Stack>
-			{inVault ? <WorkspaceHost /> : null}
 			{inVault ? <PluginModalHost /> : null}
 			{inVault ? <FileExplorerHost /> : null}
 			<ToastHost />

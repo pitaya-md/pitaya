@@ -40,7 +40,6 @@ export interface ExtensionSyncServices {
 	subscribePlugins(listener: () => void): () => void
 	enablePlugin(pluginId: string): Promise<void>
 	disablePlugin(pluginId: string): Promise<void>
-	saveEnabledPlugins(): Promise<void>
 	scheduleIdle?(task: () => void): () => void
 }
 
@@ -250,7 +249,6 @@ export function startExtensionSync(services: ExtensionSyncServices): () => void 
 			await runSequentially(plan.disable, async (id) => {
 				if (current.active) await services.disablePlugin(id).catch(() => undefined)
 			})
-			if (plan.enable.length > 0 || plan.disable.length > 0) await services.saveEnabledPlugins()
 		} else {
 			current.themes = null
 		}

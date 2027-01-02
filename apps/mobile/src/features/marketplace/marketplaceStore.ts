@@ -1,13 +1,13 @@
 import { getErrorMessage, useVaultStore } from "@pitaya/core"
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
 
-import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { followSavedBlocks } from "@/features/marketplace/blockedPlugins"
+import { refreshPlugins } from "@/features/plugins/pluginsStore"
 import { DEFAULT_THEME_FAMILY } from "@/features/themes/themeState"
 import { reloadCommunityThemes } from "@/features/themes/themeSync"
 import { askCore, CoreProblem, hasCore } from "@/platform/core"
 import { askVault, type CorePath, toCorePath } from "@/platform/coreVaults"
+import * as plugins from "@/platform/plugins"
 import { changeSettings, getSettings } from "@/platform/settingsState"
 import type {
 	InstalledItem,
@@ -184,24 +184,17 @@ export function useUpdateCount(): number {
 }
 
 async function lookForPlugins(): Promise<void> {
-	const directory = mobilePluginHost.getCommunityPluginsDir()
-	if (directory) await mobilePluginHost.discoverCommunityPlugins(directory)
+	await plugins.lookForPlugins()
+	await refreshPlugins()
 }
 
-/** Stops the plugin while its files change. It starts again unless it now asks for more. */
+/** Stops the plugin while its files change. If it now asks for more, it waits for the person. */
 async function changePlugin(id: string, change: () => Promise<void>): Promise<void> {
-	const before = usePluginStore.getState().plugins[id]
-	const wasOn = before?.status === "enabled"
-	if (wasOn) await mobilePluginHost.disablePlugin(id)
+	await plugins.pausePlugin(id)
 	try {
 		await change()
 	} finally {
 		await lookForPlugins()
-		const after = usePluginStore.getState().plugins[id]
-		const accepted = new Set<string>(before?.manifest.permissions)
-		const asksForMore = after?.manifest.permissions?.some((asked) => !accepted.has(asked))
-		if (wasOn && after && !asksForMore) await mobilePluginHost.enablePlugin(id)
-		if (wasOn) await mobilePluginHost.saveEnabledPlugins()
 	}
 }
 
@@ -235,7 +228,10 @@ export function installItem(kind: MarketplaceKind, id: string): Promise<void> {
 export async function uninstallItem(kind: MarketplaceKind, id: string): Promise<void> {
 	const installed = await readInstalledItems(kind)
 	const theme = installed?.find((item) => item.id === id)?.theme
-	await changeItem(kind, id, (core, vault) => core.uninstallItem(vault, kind, id))
+	await changeItem(kind, id, async (core, vault) => {
+		await core.uninstallItem(vault, kind, id)
+		if (kind === "plugin") await plugins.forgetPlugin(id)
+	})
 	if (theme && getSettings().appearance.theme === theme) {
 		await changeSettings({ appearance: { theme: DEFAULT_THEME_FAMILY } })
 	}

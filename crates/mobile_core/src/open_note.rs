@@ -543,9 +543,7 @@ impl OpenNote {
     /// Puts a text at the cursor, before the selected one or in its place.
     pub fn insert(&self, text: &str, replaces: bool) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
-        let Some(cursor) = state.cursor else {
-            return Ok(None);
-        };
+        let cursor = state.cursor.unwrap_or(Selection::caret(0));
         let snapshot = state.buffer.snapshot();
         let answer = match replaces {
             true => replace(&snapshot, cursor.range(), text.to_owned()),
@@ -1397,6 +1395,15 @@ mod tests {
             let other = pairs.enumerate().find(|(_, (whole, own))| whole != own);
             assert_eq!(other, None, "{:?}", self.text());
         }
+    }
+
+    #[test]
+    fn a_text_goes_to_the_start_of_a_note_that_nobody_touched() {
+        let mut view = View::new("one 🥝");
+        let update = view.note.insert("two ", false).unwrap().unwrap();
+        view.follow(&update);
+        assert_eq!(String::from_utf16(&view.units).unwrap(), "two one 🥝");
+        assert_eq!(view.note.text().text, "two one 🥝");
     }
 
     #[test]

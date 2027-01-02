@@ -1,13 +1,10 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
+import { useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
 import { ActivityIndicator } from "react-native"
-import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { toast } from "@/features/feedback/useToast"
 import {
 	addTemplate,
 	applyCommunityTheme,
@@ -32,10 +29,11 @@ import {
 	useMarketplaceAnswer,
 } from "@/features/marketplace/marketplaceStore"
 import {
-	enablePluginWithConsent,
+	setPluginOn,
 	setPluginsAllowed,
 	usePluginsAllowed,
 } from "@/features/plugins/pluginAccess"
+import { usePlugin } from "@/features/plugins/pluginsStore"
 import type { MarketplaceItem, MarketplaceKind } from "../../../modules/pitaya-core"
 import { useSettings } from "@/features/settings/useSettings"
 
@@ -66,18 +64,6 @@ async function confirmUninstall({ id, name }: MarketplaceItem, kind: Marketplace
 		confirmLabel: "Uninstall",
 	})
 	if (isConfirmed) await runForPage(kind, id, uninstallItem)
-}
-
-async function setPluginOn(id: string, isOn: boolean): Promise<void> {
-	try {
-		const record = usePluginStore.getState().plugins[id]
-		if (!record) return
-		if (!isOn) await mobilePluginHost.disablePlugin(id)
-		else if (!(await enablePluginWithConsent(record))) return
-		await mobilePluginHost.saveEnabledPlugins()
-	} catch (cause) {
-		toast(getErrorMessage(cause))
-	}
 }
 
 function InstallRow({
@@ -120,9 +106,9 @@ function InstallRow({
 }
 
 function PluginSwitchRow({ id }: { id: string }) {
-	const status = usePluginStore((state) => state.plugins[id]?.status)
-	if (!status) return null
-	return status === "enabled" ? (
+	const plugin = usePlugin(id)
+	if (!plugin) return null
+	return plugin.isOn && !plugin.waitsFor ? (
 		<FormRow onPress={() => void setPluginOn(id, false)} title="Turn off in this vault" />
 	) : (
 		<FormRow onPress={() => void setPluginOn(id, true)} tint title="Turn on…" />

@@ -25,18 +25,11 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/sync-api",
 	],
 	"@pitaya.md/api": [],
-	"@pitaya/plugin-host-core": [
-		"@pitaya/commands",
-		"@pitaya/platform",
-		"@pitaya/renderer",
-		"@pitaya.md/api",
-	],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
 		"@pitaya/commands",
 		"@pitaya/core",
 		"@pitaya/platform",
-		"@pitaya/plugin-host-core",
 		"@pitaya/properties",
 		"@pitaya/renderer",
 		"@pitaya/sync-api",
@@ -88,10 +81,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
-	"@pitaya/plugin-host-core": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
 	"@pitaya/platform": {
 		forbiddenImports: [...portableForbiddenImports, /^(expo|expo-[\w-]+|react-native[\w-]*)($|\/)/],
 		forbiddenIdentifiers: portableForbiddenIdentifiers.filter(
@@ -116,7 +105,7 @@ const commandSurfaceRules: readonly CommandSurfaceRule[] = [
 		allowedPaths: [
 			"packages/commands/src/index.ts",
 			"packages/commands/src/CommandRegistry.ts",
-			"packages/plugin-host-core/src/pluginContributions.ts",
+			"apps/mobile/src/features/plugins/startPlugins.ts",
 			"apps/mobile/src/bootstrap/appCommands.ts",
 			"apps/mobile/src/bootstrap/mobileHost.ts",
 		],

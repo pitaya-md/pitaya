@@ -19,8 +19,6 @@ interface PitayaNativeModule {
 	openFolderAccessSettings?(): Promise<void>
 	/** Android only. */
 	setNavigationBarDark?(dark: boolean): Promise<void>
-	/** Android only. Nothing inside the view that `nativeId` names takes the focus or the keyboard. */
-	keepFocusOut?(nativeId: string): Promise<void>
 	extractPdfText(uri: string): Promise<string[]>
 }
 

@@ -24,9 +24,6 @@
 			"path": "../../packages/platform"
 		},
 		{
-			"path": "../../packages/plugin-host-core"
-		},
-		{
 			"path": "../../packages/properties"
 		},
 		{

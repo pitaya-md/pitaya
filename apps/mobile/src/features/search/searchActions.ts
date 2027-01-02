@@ -4,6 +4,7 @@ import { isNoteCommand } from "@/features/editor/noteCommands"
 import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"
 import { showActiveNote } from "@/features/navigation/routes"
+import { mayWriteInNote } from "@/features/plugins/pluginsStore"
 
 export const ACTIONS_PREFIX = ">"
 
@@ -17,12 +18,16 @@ export function matchActions(commands: readonly CommandEntry[], query: string): 
 	})
 }
 
-/** A command of the editor changes the open note, so the note is shown before it runs. */
+/** The open note is shown before a command that may change it runs. */
 export function runAction(command: CommandEntry, query: string): void {
 	const run = () => {
 		executeCommand(command.id, { input: query, source: "palette" })
 	}
-	if (!isNoteCommand(command.id)) return run()
+	const isOfNote = isNoteCommand(command.id)
+	if (!isOfNote && !mayWriteInNote(command.id)) {
+		run()
+		return
+	}
 	const filePath = showActiveNote()
 	if (filePath) {
 		noteEditors.whenInFront(filePath, () => {
@@ -31,5 +36,6 @@ export function runAction(command: CommandEntry, query: string): void {
 				.then(run)
 				.catch((error) => console.error("[Command failed]", error))
 		})
-	} else toast("Open a note first")
+	} else if (isOfNote) toast("Open a note first")
+	else run()
 }
