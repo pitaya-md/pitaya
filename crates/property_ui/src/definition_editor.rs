@@ -6,6 +6,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
     prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use properties::{
     BaseType, Color, Factory, Label as Name, NewProperty, OptionId, OptionSort, PropertyDefinition,
     PropertyId, ResolvedProperty, SchemaError,
@@ -39,7 +40,7 @@ type OnDuplicate = Rc<dyn Fn(&str, &mut App)>;
 /// Something that the place of the editor does with the property, such as sorting by it.
 struct Command {
     icon: IconName,
-    label: &'static str,
+    label: Text,
     is_on: bool,
     run: Rc<dyn Fn(&mut App)>,
 }
@@ -106,7 +107,7 @@ impl DefinitionEditor {
         cx: &mut Context<Self>,
     ) -> Self {
         let name = cx.new(|cx| {
-            let mut field = TextField::new("Name", window, cx).size(ControlSize::Small);
+            let mut field = TextField::new(tr!("Name"), window, cx).size(ControlSize::Small);
             field.set_text(property_name(&property), cx);
             field
         });
@@ -167,7 +168,7 @@ impl DefinitionEditor {
     pub fn command(
         mut self,
         icon: IconName,
-        label: &'static str,
+        label: Text,
         is_on: bool,
         run: impl Fn(&mut App) + 'static,
     ) -> Self {
@@ -217,7 +218,7 @@ impl DefinitionEditor {
                 Some(index) => fields.swap_remove(index),
                 None => {
                     let field = cx.new(|cx| {
-                        let field = TextField::new("Name of the option", window, cx);
+                        let field = TextField::new(tr!("Name of the option"), window, cx);
                         let mut field = field.size(ControlSize::Mini);
                         field.set_text(option.label.as_str(), cx);
                         field
@@ -358,16 +359,16 @@ impl DefinitionEditor {
         let (Some(definition), Some(id)) = (self.definition(cx), self.id.clone()) else {
             return;
         };
-        let button = |label: &'static str, role| AlertButton {
+        let button = |label: Text, role| AlertButton {
             label: label.into(),
             role,
         };
         let alert = Alert {
-            title: format!("Delete the property “{}”?", definition.name).into(),
-            message: "Notes keep their values. This cannot be undone.".into(),
+            title: tr!("Delete the property “{name}”?", name = definition.name).into(),
+            message: tr!("Notes keep their values. This cannot be undone.").into(),
             buttons: vec![
-                button("Delete", ButtonRole::Destructive),
-                button("Cancel", ButtonRole::Cancel),
+                button(tr!("Delete"), ButtonRole::Destructive),
+                button(tr!("Cancel"), ButtonRole::Cancel),
             ],
         };
         let answer = show_alert(&alert, window, cx);
@@ -408,7 +409,7 @@ fn row(icon: IconName, label: impl Into<SharedString>, end: impl IntoElement, cx
 fn choice_row(
     id: &'static str,
     icon: IconName,
-    label: &'static str,
+    label: Text,
     chosen: impl Into<SharedString>,
     menu: impl Fn(Menu) -> Menu + 'static,
     cx: &App,
@@ -454,13 +455,13 @@ impl DefinitionEditor {
                 menu.item(item.icon(type_icon(&kind, &types)).checked(kind == current))
             })
         };
-        choice_row("type", IconName::Repeat, "Type", chosen, menu, cx)
+        choice_row("type", IconName::Repeat, tr!("Type"), chosen, menu, cx)
     }
 
     fn switch(
         id: &'static str,
         icon: IconName,
-        label: &'static str,
+        label: Text,
         is_on: bool,
         set: fn(&mut PropertyDefinition, Option<bool>),
         cx: &Context<Self>,
@@ -484,13 +485,13 @@ impl DefinitionEditor {
     }
 
     fn sort_setting(sort: OptionSort, cx: &Context<Self>) -> impl IntoElement + use<> {
-        const SORTS: [(OptionSort, &str); 2] = [
-            (OptionSort::Manual, "Manual"),
-            (OptionSort::Alphabetical, "Alphabetical"),
+        const SORTS: [(OptionSort, Text); 2] = [
+            (OptionSort::Manual, tr!("Manual")),
+            (OptionSort::Alphabetical, tr!("Alphabetical")),
         ];
         let this = cx.weak_entity();
         let chosen = SORTS.iter().find(|(known, _)| *known == sort);
-        let chosen = chosen.map_or("", |(_, name)| *name);
+        let chosen = chosen.map_or("", |(_, name)| name.as_str());
         let menu = move |menu: Menu| {
             SORTS.into_iter().fold(menu, |menu, (known, name)| {
                 let this = this.clone();
@@ -503,7 +504,7 @@ impl DefinitionEditor {
                 menu.item(item.checked(known == sort))
             })
         };
-        let label = format!("Sort Options, {chosen}");
+        let label = tr!("Sort Options, {chosen}");
         let trigger = Button::icon_only("sort", IconName::ArrowDownUp, label);
         Popover::menu(trigger.size(ControlSize::Mini), move |choices, _, _| {
             menu(choices)
@@ -521,7 +522,7 @@ impl DefinitionEditor {
         let option = definition.option(field.id.as_str())?;
         let (this, id, current) = (cx.weak_entity(), field.id.clone(), option.color);
         let dot = color_dot(option_color(current, cx.theme()));
-        let label = format!("Color of {}", option.label);
+        let label = tr!("Color of {label}", label = option.label);
         let start = css::Color {
             alpha: 1.,
             ..css_color(option_color(current, cx.theme()))
@@ -544,7 +545,7 @@ impl DefinitionEditor {
             });
             let (properties, property, option) = (properties.clone(), property.clone(), id.clone());
             let name = name.clone();
-            let custom = MenuItem::new("Custom Color…", move |window, cx| {
+            let custom = MenuItem::new(tr!("Custom Color…"), move |window, cx| {
                 choose_color(
                     name.clone(),
                     start,
@@ -558,7 +559,7 @@ impl DefinitionEditor {
                 .item(custom.checked(matches!(current, Color::Custom(_))))
         });
         let id = field.id.clone();
-        let label = format!("Delete {}", option.label);
+        let label = tr!("Delete {label}", label = option.label);
         let delete = Button::icon_only(("delete", index), IconName::Close, label)
             .size(ControlSize::Mini)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -580,10 +581,10 @@ impl DefinitionEditor {
         definition: &PropertyDefinition,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
-        let add = Button::icon_only("add-option", IconName::Plus, "Add Option")
+        let add = Button::icon_only("add-option", IconName::Plus, tr!("Add Option"))
             .size(ControlSize::Mini)
             .on_click(cx.listener(|this, _, _, cx| {
-                match Name::parse("New option") {
+                match Name::parse(tr!("New option").as_str()) {
                     Ok(name) => {
                         this.change(
                             move |it, factory| {
@@ -609,7 +610,7 @@ impl DefinitionEditor {
                     .pl(CELL_PADDING)
                     .child(
                         div().flex_1().child(
-                            Label::new("Options")
+                            Label::new(tr!("Options"))
                                 .size(LabelSize::Small)
                                 .tone(Tone::Muted),
                         ),
@@ -634,18 +635,18 @@ impl DefinitionEditor {
     }
 
     fn actions(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let action = |id: &'static str, icon, label: &'static str| {
+        let action = |id: &'static str, icon, label: Text| {
             Button::content(id, label, row(icon, label, div(), cx))
                 .in_cell()
                 .size(ControlSize::Small)
         };
         let is_defined = self.id.is_some();
         let duplicate = is_defined.then(|| {
-            action("duplicate", IconName::Copy, "Duplicate Property")
+            action("duplicate", IconName::Copy, tr!("Duplicate Property"))
                 .on_click(cx.listener(|this, _, _, cx| this.duplicate(cx)))
         });
         let remove = self.on_remove.clone().map(|on_remove| {
-            action("remove", IconName::Minus, "Remove from Note").on_click(cx.listener(
+            action("remove", IconName::Minus, tr!("Remove from Note")).on_click(cx.listener(
                 move |_, _, _, cx| {
                     on_remove(cx);
                     cx.emit(DismissEvent);
@@ -653,7 +654,7 @@ impl DefinitionEditor {
             ))
         });
         let delete = is_defined.then(|| {
-            action("delete", IconName::Trash, "Delete Property…")
+            action("delete", IconName::Trash, tr!("Delete Property…"))
                 .on_click(cx.listener(|this, _, window, cx| this.delete(window, cx)))
         });
         div()
@@ -769,7 +770,7 @@ impl Render for DefinitionEditor {
                     settings.child(Self::switch(
                         "multiple",
                         IconName::CheckAll,
-                        "Allow Several Values",
+                        tr!("Allow Several Values"),
                         definition.multiple == Some(true),
                         |it, is_on| it.multiple = is_on,
                         cx,
@@ -778,7 +779,7 @@ impl Render for DefinitionEditor {
                 .child(Self::switch(
                     "hide",
                     IconName::Eye,
-                    "Hide When Empty",
+                    tr!("Hide When Empty"),
                     definition.hide_when_empty == Some(true),
                     |it, is_on| it.hide_when_empty = is_on,
                     cx,

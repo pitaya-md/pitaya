@@ -5,6 +5,7 @@ use gpui::{
     App, AppContext, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString,
     Styled, Window, div,
 };
+use language::tr;
 use live_index::LiveIndex;
 use markdown::Date;
 use markdown_ui::OpenLink;
@@ -147,7 +148,7 @@ fn is_match(label: &str, query: &str) -> bool {
 }
 
 fn creates(query: &str) -> Choice<OptionKey> {
-    let label = format!("Create “{query}”");
+    let label = tr!("Create “{query}”");
     Choice {
         icon: Some(IconName::Plus),
         ..Choice::new(OptionKey::New(query.to_owned().into()), label)
@@ -261,8 +262,8 @@ impl ValueCell {
                 on_edit(edit, cx);
             };
             cx.new(|cx| {
-                ChoiceList::new("Find or create an option", find, choose, window, cx)
-                    .empty_text("Type a name to make the first option")
+                ChoiceList::new(tr!("Find or create an option"), find, choose, window, cx)
+                    .empty_text(tr!("Type a name to make the first option"))
                     .stays_open(is_many)
             })
         })
@@ -280,8 +281,8 @@ impl ValueCell {
                 on_edit(ValueEdit::Choose(tag.to_string()), cx);
             };
             cx.new(|cx| {
-                ChoiceList::new("Find or create a tag", find, choose, window, cx)
-                    .empty_text("A tag starts with a letter and has no spaces")
+                ChoiceList::new(tr!("Find or create a tag"), find, choose, window, cx)
+                    .empty_text(tr!("A tag starts with a letter and has no spaces"))
                     .stays_open(can_create)
             })
         })
@@ -313,7 +314,7 @@ impl ValueCell {
                 on_edit(ValueEdit::Choose(person.clone()), cx);
             };
             cx.new(|cx| {
-                ChoiceList::new("Find a person", find, choose, window, cx).stays_open(is_many)
+                ChoiceList::new(tr!("Find a person"), find, choose, window, cx).stays_open(is_many)
             })
         })
         .compact()

@@ -2,24 +2,27 @@
 
 use std::collections::BTreeMap;
 
+use language::{Text, tr};
 use properties::StoredSchema;
 use serde::Deserialize;
 use vault::{StatePath, StatePathError, Vault, VaultPath};
+
+language::translations!();
 
 /// Where each device kept its own colors before the vault shared them.
 const LOCAL_STATE: &str = "local.json";
 
 /// The colors that a tag can have, as the user reads them and as the file has them.
-pub const COLORS: [(&str, &str); 9] = [
-    ("Red", "#ef4444"),
-    ("Orange", "#f97316"),
-    ("Yellow", "#f59e0b"),
-    ("Green", "#22c55e"),
-    ("Teal", "#14b8a6"),
-    ("Blue", "#3b82f6"),
-    ("Purple", "#a855f7"),
-    ("Pink", "#ec4899"),
-    ("Gray", "#78716c"),
+pub const COLORS: [(Text, &str); 9] = [
+    (tr!("Red"), "#ef4444"),
+    (tr!("Orange"), "#f97316"),
+    (tr!("Yellow"), "#f59e0b"),
+    (tr!("Green"), "#22c55e"),
+    (tr!("Teal"), "#14b8a6"),
+    (tr!("Blue"), "#3b82f6"),
+    (tr!("Purple"), "#a855f7"),
+    (tr!("Pink"), "#ec4899"),
+    (tr!("Gray"), "#78716c"),
 ];
 
 /// The color of each tag, which is in lower case.

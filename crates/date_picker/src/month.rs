@@ -1,30 +1,7 @@
 use jiff::Zoned;
 use markdown::Date;
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
 pub(crate) const DAYS_OF_WEEK: usize = 7;
-const WEEKDAYS: [&str; DAYS_OF_WEEK] = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-];
 
 /// The date where the user is. `None` when the clock of the computer is far off.
 pub fn today() -> Option<Date> {
@@ -37,19 +14,18 @@ pub fn today() -> Option<Date> {
     )
 }
 
-fn month_name(date: Date) -> &'static str {
-    MONTHS[(usize::from(date.month()) + 11) % MONTHS.len()]
-}
-
 /// "December 25, 2026".
 pub fn long_date(date: Date) -> String {
-    format!("{} {}, {}", month_name(date), date.day(), date.year())
+    language::long_date_with_year(date.year().cast_signed(), date.month(), date.day())
 }
 
 /// "Friday, December 25".
 pub fn day_title(date: Date) -> String {
-    let weekday = WEEKDAYS[usize::from(date.weekday()) % WEEKDAYS.len()];
-    format!("{weekday}, {} {}", month_name(date), date.day())
+    let weekday = language::weekday(date.weekday() + 1);
+    format!(
+        "{weekday}, {}",
+        language::long_date(date.month(), date.day())
+    )
 }
 
 /// A month as a calendar shows it, in weeks that start on Monday.
@@ -76,7 +52,11 @@ impl Month {
 
     /// "December 2026".
     pub fn title(self) -> String {
-        format!("{} {}", month_name(self.first), self.first.year())
+        format!(
+            "{} {}",
+            language::month(self.first.month()),
+            self.first.year()
+        )
     }
 
     pub fn has(self, day: Date) -> bool {

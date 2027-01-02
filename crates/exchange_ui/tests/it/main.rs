@@ -219,7 +219,8 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
     };
     cx.update(|cx| mine.clone().save(&root, cx));
 
-    run("import.obsidian", &window, cx);
+    run("import.app", &window, cx);
+    window.click("import.obsidian", cx);
     cx.simulate_path_prompt_response(|_| Some(vec![folder.clone()]));
     cx.run_until_parked();
     window.click("obsidian.settings", cx);

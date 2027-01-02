@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, FontWeight, Hsla, IntoElement, ParentElement, Refineable, RenderOnce,
     SharedString, Styled, Window, div, prelude::FluentBuilder,
 };
+use language::tr;
 use markdown::Date;
 use properties::{BaseType, BuiltInType, Color, PropertyType, PropertyTypes, ResolvedProperty};
 use theme::Hook;
@@ -51,7 +52,7 @@ pub fn property_icon(property: &ResolvedProperty, types: &PropertyTypes) -> Icon
 /// The name to show. Without a definition the tags have only their key.
 pub fn property_name(property: &ResolvedProperty) -> &str {
     match property {
-        ResolvedProperty::Tags => "Tags",
+        ResolvedProperty::Tags => tr!("Tags").as_str(),
         property => property.name(),
     }
 }
@@ -79,15 +80,15 @@ pub fn option_color(color: Color, theme: &ActiveTheme) -> Hsla {
 
 pub fn color_name(color: Color) -> &'static str {
     match color {
-        Color::Blue => "Blue",
-        Color::Green => "Green",
-        Color::Red => "Red",
-        Color::Amber => "Amber",
-        Color::Gray => "Gray",
-        Color::Purple => "Purple",
-        Color::Pink => "Pink",
-        Color::Teal => "Teal",
-        Color::Custom(_) => "Custom",
+        Color::Blue => tr!("Blue").as_str(),
+        Color::Green => tr!("Green").as_str(),
+        Color::Red => tr!("Red").as_str(),
+        Color::Amber => tr!("Amber").as_str(),
+        Color::Gray => tr!("Gray").as_str(),
+        Color::Purple => tr!("Purple").as_str(),
+        Color::Pink => tr!("Pink").as_str(),
+        Color::Teal => tr!("Teal").as_str(),
+        Color::Custom(_) => tr!("Custom").as_str(),
     }
 }
 
@@ -210,10 +211,6 @@ pub fn color_dot(color: Hsla) -> impl IntoElement {
         .bg(color)
 }
 
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
 /// A color that the same name always has.
 pub fn tint(name: &str, theme: &ActiveTheme) -> Hsla {
     option_color(Color::for_name(name), theme)
@@ -253,29 +250,24 @@ pub(crate) fn person(name: String, theme: &ActiveTheme) -> AnyElement {
         .into_any_element()
 }
 
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /// A date this near is clear without its year.
 const NEAR_DAYS: i64 = 180;
 
 /// "Tomorrow", "Fri" in the next days, "Jan 12" when it is near, and the whole date for all others.
 pub(crate) fn near_date(date: Date, today: Date) -> String {
     match today.days_until(date) {
-        0 => "Today".to_owned(),
-        1 => "Tomorrow".to_owned(),
-        -1 => "Yesterday".to_owned(),
-        2..=6 => WEEKDAYS[usize::from(date.weekday()) % WEEKDAYS.len()].to_owned(),
-        days if days.abs() <= NEAR_DAYS => {
-            let month = MONTHS[(usize::from(date.month()) + 11) % MONTHS.len()];
-            format!("{month} {}", date.day())
-        }
+        0 => tr!("Today").to_string(),
+        1 => tr!("Tomorrow").to_string(),
+        -1 => tr!("Yesterday").to_string(),
+        2..=6 => language::short_weekday(date.weekday() + 1).to_string(),
+        days if days.abs() <= NEAR_DAYS => language::short_date(date.month(), date.day()),
         _ => short_date(date),
     }
 }
 
 /// "Dec 25, 2026".
 pub fn short_date(date: Date) -> String {
-    let month = MONTHS[(usize::from(date.month()) + 11) % MONTHS.len()];
-    format!("{month} {}, {}", date.day(), date.year())
+    language::short_date_with_year(date.year().cast_signed(), date.month(), date.day())
 }
 
 #[cfg(test)]

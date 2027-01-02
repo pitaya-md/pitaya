@@ -1,5 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
+use language::tr;
 use markdown::{Date, Document};
 use notes_index::{INBOX, NoteTask, Schedule, Snapshot};
 use vault::VaultPath;
@@ -54,7 +55,7 @@ impl TaskItem {
     /// The name of the note that has it.
     pub fn source_name(&self) -> &str {
         match self.is_in_inbox() {
-            true => "Inbox",
+            true => tr!("Inbox").as_str(),
             false => self.key.note.split_extension().0,
         }
     }

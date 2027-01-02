@@ -5,6 +5,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity, Window,
     div,
 };
+use language::tr;
 use live_index::{Answered, IndexQuery, LiveIndex};
 use notes_index::{TagNode, TagTree};
 use row_list::{FilterChanged, FilteredList, Row, RowList, RowListEvent, RowPlace};
@@ -91,7 +92,7 @@ impl TagsPanel {
         let open = |request, window: &mut Window, cx: &mut App| {
             cx.new(|cx| Self::new(request, window, cx))
         };
-        PanelKind::new(Self::ID, "Tags", IconName::Tag, Side::Left, open)
+        PanelKind::new(Self::ID, tr!("Tags"), IconName::Tag, Side::Left, open)
     }
 
     fn new(request: OpenPanel, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -99,8 +100,8 @@ impl TagsPanel {
         let tree =
             cx.new(|cx| IndexQuery::new(&index, |notes| Arc::new(notes.tag_tree().clone()), cx));
         let tags = VaultTags::of(&request.vault, cx);
-        let list = cx.new(|cx| RowList::new("Tags", cx));
-        let filtered = cx.new(|cx| FilteredList::new("Filter Tags", list.clone(), window, cx));
+        let list = cx.new(|cx| RowList::new(tr!("Tags"), cx));
+        let filtered = cx.new(|cx| FilteredList::new(tr!("Filter Tags"), list.clone(), window, cx));
         let expanded = request.state["expanded"].as_array().into_iter().flatten();
         let expanded = expanded.filter_map(|tag| tag.as_str().map(str::to_owned));
         Self {
@@ -145,8 +146,8 @@ impl TagsPanel {
             self.add_rows(root, 0, query, tags, &mut rows);
         }
         let empty_text = match query {
-            "" => "No note has a tag yet",
-            _ => "No tag has this name",
+            "" => tr!("No note has a tag yet"),
+            _ => tr!("No tag has this name"),
         };
         let list = self.filtered.read(cx).list().clone();
         let has_row = |tag: &SharedString| rows.iter().any(|row| row.tag == *tag);

@@ -1,4 +1,5 @@
 use gpui::{App, Context, Entity, SharedString, Task, WeakEntity, Window};
+use language::tr;
 use live_index::{FoundNote, LiveIndex, NoteSearch, title};
 use notes_index::Bookmarks;
 use ui::ListRow;
@@ -32,11 +33,11 @@ impl PickerDelegate for NoteChoice {
     type Match = FoundNote;
 
     fn placeholder(&self) -> SharedString {
-        format!("Where is “{}” now?", title(&self.lost)).into()
+        tr!("Where is “{lost}” now?", lost = title(&self.lost)).into()
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
-        "No note has this name".into()
+        tr!("No note has this name").into()
     }
 
     fn search(&mut self, query: String, cx: &mut Context<Picker<Self>>) -> Task<Vec<FoundNote>> {

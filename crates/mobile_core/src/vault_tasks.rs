@@ -422,7 +422,10 @@ pub fn add_task(
 /// The buttons of a message about a task.
 #[uniffi::export]
 pub fn reminder_actions() -> Result<String, CoreError> {
-    let actions = REMINDER_ACTIONS.map(|(id, label)| Action { id, label });
+    let actions = REMINDER_ACTIONS.map(|(id, label)| Action {
+        id,
+        label: label.as_str(),
+    });
     json(&actions)
 }
 

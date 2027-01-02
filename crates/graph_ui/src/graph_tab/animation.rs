@@ -3,6 +3,7 @@ use std::{sync::Arc, time::Duration};
 use gpui::{Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled, Window, div};
 use graph::Timeline;
 use jiff::{Zoned, tz::TimeZone};
+use language::tr;
 use ui::{Button, ControlSize, IconName, Label, Slider, Tone, menu_surface, rems_from_px};
 use workspace::{Location, Workspace};
 
@@ -125,8 +126,8 @@ impl GraphTab {
     ) -> Option<impl IntoElement + use<>> {
         let animation = self.animation.as_ref()?;
         let (icon, label) = match animation.is_paused {
-            true => (IconName::Play, "Play"),
-            false => (IconName::Pause, "Pause"),
+            true => (IconName::Play, tr!("Play")),
+            false => (IconName::Pause, tr!("Pause")),
         };
         let pause = Button::icon_only("graph-animation-pause", icon, label)
             .size(ControlSize::Small)
@@ -136,9 +137,13 @@ impl GraphTab {
                     cx.notify();
                 }
             }));
-        let stop = Button::icon_only("graph-animation-stop", IconName::Close, "End Animation")
-            .size(ControlSize::Small)
-            .on_click(cx.listener(|this, _, _, cx| this.end_animation(cx)));
+        let stop = Button::icon_only(
+            "graph-animation-stop",
+            IconName::Close,
+            tr!("End Animation"),
+        )
+        .size(ControlSize::Small)
+        .on_click(cx.listener(|this, _, _, cx| this.end_animation(cx)));
         let on_change = cx.listener(|this, part: &f64, _, cx| {
             if let Some(animation) = &mut this.animation {
                 animation.part = *part as f32;
@@ -147,7 +152,7 @@ impl GraphTab {
         });
         let time = Slider::new(
             "graph-animation-time",
-            "Time",
+            tr!("Time"),
             animation.part.into(),
             0.0..=1.,
         )

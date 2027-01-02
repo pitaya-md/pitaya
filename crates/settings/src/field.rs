@@ -445,16 +445,10 @@ fields! {
     }
     ImportExport {
         "Import" {
-            ImportObsidian "import-export.obsidian" {
-                label: "Obsidian vault",
-                description: "Copy notes, attachments, bookmarks, templates, and settings from Obsidian.",
-                keywords: ["obsidian", "migrate", "vault", "wikilinks"],
-                keys: [],
-            }
-            ImportNotion "import-export.notion" {
-                label: "Notion export",
-                description: "Copy the pages, files, and links of a zip that Notion exported as HTML.",
-                keywords: ["notion", "migrate", "workspace", "zip", "html"],
+            ImportApps "import-export.apps" {
+                label: "Another app",
+                description: "Bring notes, attachments and links from Obsidian or Notion, in the background.",
+                keywords: ["obsidian", "notion", "migrate", "workspace", "zip", "html"],
                 keys: [],
             }
             ImportFiles "import-export.batch-import" {

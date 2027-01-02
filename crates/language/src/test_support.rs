@@ -127,6 +127,7 @@ impl Found {
                     let [name, mark] = &before;
                     match mark.as_str() {
                         "!" => self.call(&name.clone(), group.stream()),
+                        "#" => {}
                         name if INTERNAL_METHODS.contains(&name) => {}
                         _ => self.tokens(group.stream()),
                     }
@@ -309,6 +310,10 @@ mod tests {
                 log::warn!("the file cannot be read");
                 format!("{name} is gone now");
                 call("workspace-id", "NoteEditor");
+                declare! {
+                    /// Not for the Screen
+                    NoteId
+                }
             }
             #[cfg(test)]
             mod tests { fn one() { call("Only in Tests"); } }

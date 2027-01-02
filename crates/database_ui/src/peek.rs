@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Subscription, Task, Window, div, relative,
 };
+use language::{Text, tr};
 use properties::{
     NOTE_ICON,
     database::{RowId, ViewKind},
@@ -220,11 +221,11 @@ impl DatabasePage {
         let note = match &peek.note {
             PeekNote::Loading { .. } => div()
                 .p(rems_from_px(PADDING))
-                .child(Spinner::new("opening", "Opening the note"))
+                .child(Spinner::new("opening", tr!("Opening the note")))
                 .into_any_element(),
             PeekNote::Shown { note, .. } => note.clone().into_any_element(),
             PeekNote::Failed(error) => {
-                let text = Label::new(format!("The note cannot be shown: {error}"));
+                let text = Label::new(tr!("The note cannot be shown: {error}"));
                 let text = text.tone(Tone::Error);
                 div()
                     .p(rems_from_px(PADDING))
@@ -263,7 +264,7 @@ impl DatabasePage {
             let rows = self.rows_as_shown(ready, cx);
             Some((rows.iter().position(|other| *other == row)?, rows.len()))
         });
-        let button = |id: &'static str, icon, name: &'static str| {
+        let button = |id: &'static str, icon, name: Text| {
             Button::icon_only(id, icon, name)
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Small)
@@ -279,21 +280,21 @@ impl DatabasePage {
         let before = place.and_then(|(index, _)| index.checked_sub(1));
         let after = place.and_then(|(index, count)| Some(index + 1).filter(|next| *next < count));
         let position = place.map(|(index, count)| {
-            let text = Label::new(format!("{} of {count}", index + 1));
+            let text = Label::new(tr!("{number} of {count}", number = index + 1));
             text.size(LabelSize::Small).tone(Tone::Muted)
         });
         let (in_tab, aside) = (row.clone(), row.clone());
-        let open = button("peek-tab", IconName::ExternalLink, "Open in Tab").on_click(cx.listener(
-            move |this, _, window, cx| {
+        let open = button("peek-tab", IconName::ExternalLink, tr!("Open in Tab")).on_click(
+            cx.listener(move |this, _, window, cx| {
                 this.open_row(in_tab.clone(), window, cx);
-            },
-        ));
-        let side = button("peek-side", IconName::Columns, "Open to the Side").on_click(
+            }),
+        );
+        let side = button("peek-side", IconName::Columns, tr!("Open to the Side")).on_click(
             cx.listener(move |this, _, window, cx| {
                 this.open_row_aside(aside.clone(), window, cx);
             }),
         );
-        let close = button("peek-close", IconName::Close, "Close").on_click(cx.listener(
+        let close = button("peek-close", IconName::Close, tr!("Close")).on_click(cx.listener(
             |this, _, window, cx| {
                 this.close_peek(window, cx);
             },
@@ -310,13 +311,13 @@ impl DatabasePage {
             .child(step(
                 "peek-before",
                 IconName::ChevronUp,
-                "Previous Note",
+                tr!("Previous Note"),
                 before,
             ))
             .child(step(
                 "peek-after",
                 IconName::ChevronDown,
-                "Next Note",
+                tr!("Next Note"),
                 after,
             ))
             .child(div().flex_1().px(rems_from_px(6.)).children(position))

@@ -83,8 +83,7 @@ pub(crate) fn is_shown(field: Field, cx: &App) -> bool {
         Field::LocalVaults => cx.has_global::<KnownVaults>(),
         Field::RemoteVaults => KnownVaults::has_sync(cx),
         Field::ImportFiles => has_command(IMPORT_FILES),
-        Field::ImportObsidian => has_command(IMPORT_OBSIDIAN),
-        Field::ImportNotion => has_command(IMPORT_NOTION),
+        Field::ImportApps => has_command(IMPORT_APP),
         Field::ExportNote => EXPORTS.iter().all(|(id, _)| has_command(id)),
         Field::ImageFolder => {
             let uses_folder = |config: Entity<VaultConfig>| {
@@ -99,8 +98,7 @@ pub(crate) fn is_shown(field: Field, cx: &App) -> bool {
 
 const CHECK_FOR_UPDATES: &str = "app.check-updates";
 const IMPORT_FILES: &str = "import.files";
-const IMPORT_OBSIDIAN: &str = "import.obsidian";
-const IMPORT_NOTION: &str = "import.notion";
+const IMPORT_APP: &str = "import.app";
 /// The commands that export the open note, with what each makes.
 const EXPORTS: [(&str, &str); 3] = [
     ("export.active-pdf", "PDF"),
@@ -565,8 +563,7 @@ impl FieldsPage {
             }
             Field::NotificationSound => switch(tasks.sound, |all, value| all.tasks.sound = value),
             Field::ImportFiles => command_button(IMPORT_FILES, "Choose…"),
-            Field::ImportObsidian => command_button(IMPORT_OBSIDIAN, "Import…"),
-            Field::ImportNotion => command_button(IMPORT_NOTION, "Import…"),
+            Field::ImportApps => command_button(IMPORT_APP, "Import…"),
             Field::ExportNote => return self.export(cx),
             Field::LocalVaults
             | Field::RemoteVaults

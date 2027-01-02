@@ -1,0 +1,22 @@
+{
+	"Add a Property": "Adicionar uma propriedade",
+	"Add a Property…": "Adicionar uma propriedade…",
+	"Copy Value": "Copiar valor",
+	"Create “{name}”": "Criar “{name}”",
+	"Done": "Pronto",
+	"Edit Properties": "Editar propriedades",
+	"Find or name a property": "Busque ou dê nome a uma propriedade",
+	"Fold Properties": "Recolher propriedades",
+	"New {kind} Property": "Nova propriedade do tipo {kind}",
+	"No property found": "Nenhuma propriedade encontrada",
+	"Open Link": "Abrir link",
+	"Properties": "Propriedades",
+	"Properties as text": "Propriedades como texto",
+	"Property Type": "Tipo da propriedade",
+	"Remove from Note": "Remover da nota",
+	"Settings of {property}": "Configurações de {property}",
+	"Show Properties as Text": "Mostrar propriedades como texto",
+	"Show or Hide Properties": "Mostrar ou esconder propriedades",
+	"The property was not added": "A propriedade não foi adicionada",
+	"These properties cannot be read: {error}": "Não é possível ler estas propriedades: {error}"
+}

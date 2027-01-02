@@ -7,6 +7,7 @@ use gpui::{
     UniformListScrollHandle, Window, canvas, div, img, linear_color_stop, linear_gradient, px,
     size, uniform_list,
 };
+use language::tr;
 use notes_index::Note;
 use properties::database::{RowFace, RowId};
 use property_ui::tint;
@@ -158,8 +159,9 @@ impl DatabasePage {
 
     pub(crate) fn gallery_view(&self, cx: &Context<Self>) -> AnyElement {
         if !self.has_tiles(cx) {
-            let title = "No notes to show";
-            let text = "New makes a note in this folder. A search or a filter can hide the others.";
+            let title = tr!("No notes to show");
+            let text =
+                tr!("New makes a note in this folder. A search or a filter can hide the others.");
             return self.missing_property(title, text).into_any_element();
         }
         let page = cx.entity();

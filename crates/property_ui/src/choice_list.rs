@@ -6,6 +6,7 @@ use gpui::{
     ScrollStrategy, SharedString, Styled, Subscription, UniformListScrollHandle, Window, div,
     prelude::FluentBuilder, uniform_list,
 };
+use language::tr;
 use ui::{
     ControlSize, Icon, IconName, IconSize, Label, LabelSize, ListRow, SelectNext, SelectPrevious,
     TextField, TextFieldEvent, ThemeContext, Tone, rems_from_px,
@@ -105,7 +106,7 @@ impl<K: 'static> ChoiceList<K> {
             field,
             find: Rc::new(find),
             choose: Rc::new(choose),
-            empty_text: "Nothing found".into(),
+            empty_text: tr!("Nothing found").into(),
             stays_open: false,
             choices: Rc::default(),
             selected: 0,

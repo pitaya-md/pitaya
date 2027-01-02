@@ -14,7 +14,7 @@ pub struct TagColor {
 #[uniffi::export]
 pub fn tag_palette() -> Vec<TagColor> {
     let colors = COLORS.iter().map(|(name, color)| TagColor {
-        name: (*name).to_owned(),
+        name: name.to_string(),
         color: (*color).to_owned(),
     });
     colors.collect()
