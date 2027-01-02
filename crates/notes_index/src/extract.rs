@@ -168,7 +168,7 @@ pub(crate) fn properties_of(frontmatter: Option<&Frontmatter>) -> &[markdown::Pr
         .unwrap_or_default()
 }
 
-fn visit_strings(value: &Value, visit: &mut impl FnMut(&str)) {
+pub(crate) fn visit_strings(value: &Value, visit: &mut impl FnMut(&str)) {
     match value {
         Value::String(text) => visit(text),
         Value::List(items) => items.iter().for_each(|item| visit_strings(item, visit)),

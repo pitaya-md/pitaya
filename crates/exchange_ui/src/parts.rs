@@ -1,23 +1,20 @@
-//! What the dialog of every import has: the new folder, how far the import is, and what came of it.
+//! What the dialogs of imports have in common.
 
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::path::PathBuf;
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use gpui::{
-    App, AppContext, AsyncWindowContext, Context, Div, Entity, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Styled, Task, WeakEntity,
-    Window, div, px,
+    App, AppContext, AsyncApp, AsyncWindowContext, Context, Div, Entity, FocusHandle, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Styled, WeakEntity, Window,
+    div, px,
 };
-use import::{Added, Fitted, LeftOut, Progress, Table, fit};
-use live_index::LiveIndex;
-use notes_index::Snapshot;
+use import::{Added, Fitted, LeftOut, Table, fit};
 use property_ui::VaultProperties;
 use settings_ui::DialogHeader;
-use ui::{Button, ButtonVariant, Label, ProgressBar, TextField, ThemeContext, Tone, rems_from_px};
-use vault::{Vault, VaultPath};
+use ui::{Button, Label, TextField, ThemeContext, Tone, rems_from_px};
+use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
-const TICK: Duration = Duration::from_millis(50);
 const WIDTH: f32 = 520.;
 const MOST_LEFT_OUT_SHOWN: usize = 20;
 
@@ -47,39 +44,23 @@ pub(crate) fn choose<F: Future<Output = ()>>(
     .detach();
 }
 
-/// The files of the open vault, and what its index knows once it read all notes.
-pub(crate) async fn vault_and_index(
-    vault: &Entity<OpenVault>,
-    cx: &mut AsyncWindowContext,
-) -> Result<(Vault, Snapshot)> {
-    let (files, settled) = cx.update(|_, cx| {
-        let files = vault.read(cx).vault().clone();
-        let index = LiveIndex::of(vault, cx);
-        (files, index.update(cx, |index, _| index.settled()))
-    })?;
-    let index = settled
-        .await
-        .context("The notes of this vault are not read")?;
-    Ok((files, index))
-}
-
 /// Finds or defines the properties of the vault that the databases in `tables` need.
 pub(crate) async fn add_properties(
     tables: Vec<Table>,
     vault: &Entity<OpenVault>,
-    cx: &mut AsyncWindowContext,
+    cx: &mut AsyncApp,
 ) -> Result<(Vec<Vec<Fitted>>, Added)> {
     if tables.iter().all(|table| table.columns.is_empty()) {
         return Ok((vec![Vec::new(); tables.len()], Added::default()));
     }
-    let added = cx.update(|_, cx| {
+    let added = cx.update(|cx| {
         VaultProperties::of(vault, cx).update(cx, |properties, cx| {
             properties.change(
                 move |schema, types, factory| fit(&tables, schema, types, factory),
                 cx,
             )
         })
-    })?;
+    });
     Ok(added.await?)
 }
 
@@ -87,40 +68,30 @@ pub(crate) async fn add_properties(
 pub(crate) async fn remove_properties(
     added: Added,
     vault: &Entity<OpenVault>,
-    cx: &mut AsyncWindowContext,
+    cx: &mut AsyncApp,
 ) -> Result<()> {
     if added.is_empty() {
         return Ok(());
     }
-    let removed = cx.update(|_, cx| {
+    let removed = cx.update(|cx| {
         VaultProperties::of(vault, cx).update(cx, |properties, cx| {
             properties.change(move |schema, types, _| added.remove(schema, types), cx)
         })
-    })?;
+    });
     Ok(removed.await?)
 }
 
-/// Draws the view again and again, for as long as the task lives.
-pub(crate) fn tick<T: 'static>(cx: &Context<T>) -> Task<()> {
-    cx.spawn(async move |this, cx| {
-        loop {
-            cx.background_executor().timer(TICK).await;
-            if this.update(cx, |_, cx| cx.notify()).is_err() {
-                return;
-            }
-        }
-    })
-}
-
-/// The field for the new folder, with a free name that comes from `name`.
+/// The field for the folder: that of an earlier import, or a free name that comes from `name`.
 pub(crate) fn folder_field(
     name: &str,
+    earlier: Option<&VaultPath>,
     vault: &Entity<OpenVault>,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<TextField> {
     let name = VaultPath::parse(name).ok();
     let name = name.map(|name| vault.read(cx).files().available_path(&name));
+    let name = earlier.cloned().or(name);
     cx.new(|cx| {
         let mut field = TextField::new("Folder", window, cx);
         if let Some(name) = name {
@@ -133,19 +104,20 @@ pub(crate) fn folder_field(
 /// The folder that the user typed, or what is wrong with it.
 pub(crate) fn typed_folder(
     field: &Entity<TextField>,
+    earlier: Option<&VaultPath>,
     vault: &Entity<OpenVault>,
     cx: &App,
 ) -> Result<VaultPath, String> {
     let text = field.read(cx).text(cx);
     let path = VaultPath::parse(text.trim().trim_matches('/'));
     let path = path.map_err(|error| match error {
-        vault::PathError::Empty => "Name the new folder".to_owned(),
+        vault::PathError::Empty => "Name the folder".to_owned(),
         error => error.to_string(),
     })?;
     if !path.is_followed() || path.is_config() {
         return Err("A folder that starts with a dot is hidden".to_owned());
     }
-    if vault.read(cx).files().contains(&path) {
+    if Some(&path) != earlier && vault.read(cx).files().contains(&path) {
         return Err(format!("“{path}” is there already. Choose another name"));
     }
     Ok(path)
@@ -156,7 +128,7 @@ pub(crate) fn labeled_folder(field: &Entity<TextField>) -> Div {
         .flex()
         .flex_col()
         .gap(rems_from_px(6.))
-        .child(Label::new("New folder in this vault").weight(FontWeight::MEDIUM))
+        .child(Label::new("Folder in this vault").weight(FontWeight::MEDIUM))
         .child(field.clone())
 }
 
@@ -198,29 +170,6 @@ pub(crate) fn problem_line(problem: &str, cx: &App) -> Div {
         .child(problem.to_owned())
 }
 
-/// A bar with the share of the files that are written, and a button that stops the import.
-pub(crate) fn running(
-    progress: &Arc<Progress>,
-    count: usize,
-    text: String,
-) -> impl IntoElement + use<> {
-    let share = progress.done() as f32 / count.max(1) as f32;
-    let progress = progress.clone();
-    let stop = Button::new("stop", "Cancel").on_click(move |_, _, _| progress.cancel());
-    busy("Importing", share, text, stop)
-}
-
-/// A bar that fills, what it says, and the button that stops it.
-pub(crate) fn busy(label: &'static str, share: f32, text: String, stop: Button) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(rems_from_px(14.))
-        .child(ProgressBar::new("progress", label, share))
-        .child(Label::new(text).tone(Tone::Secondary))
-        .child(buttons().child(stop.variant(ButtonVariant::Secondary)))
-}
-
 /// A part of the result: lines, some with a detail below. Nothing without lines.
 pub(crate) fn story_part(
     title: &'static str,
@@ -257,18 +206,6 @@ pub(crate) fn left_out_lines(left_out: &[LeftOut]) -> Vec<String> {
         lines.push(format!("and {hidden} more"));
     }
     lines
-}
-
-pub(crate) fn imported_title(folder: &VaultPath, notes: usize, others: usize) -> String {
-    let verb = if notes == 1 { "is" } else { "are" };
-    match others {
-        0 => format!("{} {verb} in “{folder}”", count(notes, "note")),
-        others => format!(
-            "{} and {} are in “{folder}”",
-            count(notes, "note"),
-            count(others, "other file")
-        ),
-    }
 }
 
 /// The dialog around its title and its content.

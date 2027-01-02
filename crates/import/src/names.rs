@@ -58,6 +58,19 @@ pub struct Names {
 }
 
 impl Names {
+    /// Keeps a name that exists already from being given.
+    pub(crate) fn keep(&mut self, path: &VaultPath) {
+        self.taken.insert(path.as_str().to_lowercase());
+    }
+
+    /// The path, with a number when its name is taken.
+    pub(crate) fn take_path(&mut self, path: VaultPath) -> VaultPath {
+        let parent = path.parent().unwrap_or_else(VaultPath::root);
+        let (stem, _) = path.split_extension();
+        let ending = path.name().strip_prefix(stem).unwrap_or_default();
+        self.take(&parent, stem, &[ending]).unwrap_or(path)
+    }
+
     /// The path of a name in `folder` with the first of `endings`. It gets a number when the name is
     /// taken with any of them.
     pub fn take(&mut self, folder: &VaultPath, name: &str, endings: &[&str]) -> Option<VaultPath> {

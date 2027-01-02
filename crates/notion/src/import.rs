@@ -1,10 +1,10 @@
-use std::{fs, io, path::Path};
+use std::{borrow::Cow, fs, io, path::Path};
 
 use import::{
-    Findings, Fitted, ImportError, Incoming, LeftOut, LeftOutReason, Progress, Table, fill_folder,
+    Findings, Fitted, Import, ImportError, Incoming, LeftOutReason, Plan, Table, Target, Written,
 };
-use notes_index::{IncomingError, IncomingLinks, Snapshot};
-use vault::{Vault, VaultPath};
+use notes_index::IncomingLinks;
+use vault::VaultPath;
 
 use crate::{
     Finding, Source,
@@ -16,38 +16,27 @@ use crate::{
     source::{LARGEST_PAGE, SourceFile},
 };
 
-/// What an import did.
-#[derive(Clone, Debug)]
-pub struct Import {
-    pub notes: usize,
-    pub attachments: usize,
-    pub databases: usize,
-    /// The note that says what became of the databases, by its path in the vault.
-    pub report: Option<VaultPath>,
-    pub findings: Findings<Finding>,
-    pub left_out: Vec<LeftOut>,
-}
-
-/// What goes into the new folder.
+/// What comes into the vault.
 enum Item<'a> {
     Copied(&'a SourceFile),
-    /// A note that is not in the archive.
-    Made(&'a VaultPath, String),
+    /// The note of a database that has no page.
+    Database(&'a VaultPath, &'a Database, &'a [Fitted]),
 }
 
 impl Incoming for Item<'_> {
     fn path(&self) -> &VaultPath {
         match self {
             Self::Copied(file) => file.path(),
-            Self::Made(path, _) => path,
+            Self::Database(path, ..) => path,
         }
     }
-}
 
-enum Written {
-    Note(Findings<Finding>),
-    Attachment,
-    Made,
+    fn key(&self) -> Cow<'_, str> {
+        match self {
+            Self::Copied(file) => file.key(),
+            Self::Database(_, database, _) => Cow::Borrowed(&database.key),
+        }
+    }
 }
 
 impl Source {
@@ -69,87 +58,72 @@ pub(crate) fn tables(databases: &[Database]) -> Vec<Table> {
     tables.collect()
 }
 
-/// Writes every page of `source` as a note into the new folder `folder` of `vault`, with the files
-/// that belong to them. The folder appears when everything is in it, and not at all when this fails or
-/// is cancelled.
+/// Writes every page of `source` as a note into the vault, with the files that belong to them. What is
+/// there when it stops before the end stays.
 ///
-/// `files` is what the index knows of `vault`, to keep links from leading to notes that were there
-/// before. `fitted` are the properties of the vault for [`Source::tables`].
+/// `fitted` are the properties of the vault for [`Source::tables`].
 pub fn import(
     source: &Source,
-    vault: &Vault,
-    files: &Snapshot,
-    folder: &VaultPath,
     fitted: &[Vec<Fitted>],
-    progress: &Progress,
+    target: &Target,
 ) -> Result<Import, ImportError> {
     let databases = source.databases.iter().zip(fitted);
     let unpaged = databases.filter(|(database, _)| !database.has_page);
-    let unpaged =
-        unpaged.filter_map(|(database, fitted)| Some((database.note.as_ref()?, database, fitted)));
-    let unpaged: Vec<_> = unpaged.collect();
-    let paths = source.files.iter().map(|file| &file.path);
-    let made = unpaged.iter().map(|(note, ..)| *note).chain(&source.report);
-    let links = IncomingLinks::new(files, folder, paths.chain(made))?;
-
-    let mut items: Vec<_> = source.files.iter().map(Item::Copied).collect();
-    for (note, database, fitted) in unpaged {
-        let text = database_note(database, fitted);
-        let text = text.map_err(|error| {
-            ImportError::write(Path::new(note.as_str()), io::Error::other(error))
-        })?;
-        items.push(Item::Made(note, text));
-    }
-    if let Some(note) = &source.report {
-        items.push(Item::Made(note, report(source, &links, fitted)));
-    }
-    let write = |item: &Item<'_>, target: &Path| match item {
+    let unpaged = unpaged.filter_map(|(database, fitted)| {
+        Some(Item::Database(database.note.as_ref()?, database, fitted))
+    });
+    let items: Vec<_> = unpaged
+        .chain(source.files.iter().map(Item::Copied))
+        .collect();
+    let plan = target.plan(&items)?;
+    let links = &plan.links;
+    let write = |item: &Item<'_>, location: &Path| match item {
         Item::Copied(file) if file.title.is_some() => {
-            write_note(source, &links, folder, file, fitted, target)
+            write_note(source, links, file, fitted, location)
         }
         Item::Copied(file) => {
-            let copied = source.archives[file.archive].copy(&file.entry, target, &source.allowance);
-            Ok(copied?.map(|()| Written::Attachment))
+            let archive = &source.archives[file.archive];
+            let copied = archive.copy(&file.entry, location, &source.allowance)?;
+            Ok(copied.map(|()| (Findings::default(), Vec::new())))
         }
-        Item::Made(_, text) => {
-            fs::write(target, text).map_err(|error| ImportError::write(target, error))?;
-            Ok(Ok(Written::Made))
+        Item::Database(path, database, fitted) => {
+            let text = database_note(database, fitted).map_err(|error| {
+                ImportError::write(Path::new(path.as_str()), io::Error::other(error))
+            })?;
+            fs::write(location, text).map_err(|error| ImportError::write(location, error))?;
+            Ok(Ok((Findings::default(), Vec::new())))
         }
     };
-    let filled = fill_folder(vault, folder, &source.folders, &items, progress, write)?;
+    let (mut import, written) = target.bring(&plan, &items, &source.folders, write)?;
 
-    let report = source.report.as_ref();
-    let report = report
-        .map(|report| folder.resolve(report.as_str()))
-        .transpose();
-    let mut import = Import {
-        notes: 0,
-        attachments: 0,
-        databases: source
-            .databases
-            .iter()
-            .filter(|database| database.note.is_some())
-            .count(),
-        report: report.map_err(IncomingError::from)?,
-        findings: Findings::default(),
-        left_out: source.left_out.clone(),
-    };
-    add_findings(&source.databases, &mut import.findings);
+    import.databases = new_databases(&source.databases, &plan, target);
+    let mut findings = Findings::default();
+    add_findings(&source.databases, &mut findings);
     for name in &source.lacking {
-        import.findings.add(Finding::RowsWithoutPage, name.clone());
+        findings.add(Finding::RowsWithoutPage, name.clone());
     }
-    import.left_out.extend(filled.left_out);
-    for written in filled.written {
-        match written {
-            Written::Note(findings) => {
-                import.notes += 1;
-                import.findings.merge(findings);
-            }
-            Written::Attachment => import.attachments += 1,
-            Written::Made => {}
-        }
-    }
+    written.into_iter().for_each(|own| findings.merge(own));
+    import.findings = findings.map(Finding::text);
+    import.left_out.extend(source.left_out.iter().cloned());
+    let details = match source.databases.is_empty() {
+        true => String::new(),
+        false => report(source, links, fitted),
+    };
+    import.report("Notion", &details, target);
     Ok(import)
+}
+
+/// How many databases are in the vault now and were not before.
+pub(crate) fn new_databases(databases: &[Database], plan: &Plan, target: &Target) -> usize {
+    let snapshot = target.vault.snapshot();
+    let notes = databases
+        .iter()
+        .filter_map(|database| database.note.as_ref());
+    let is_new = |note: &&VaultPath| {
+        let place = plan.links.place(note);
+        !plan.is_here(note) && place.is_some_and(|place| snapshot.contains(place))
+    };
+    notes.filter(is_new).count()
 }
 
 /// What is different about the properties themselves.
@@ -170,11 +144,10 @@ pub(crate) fn add_findings(databases: &[Database], findings: &mut Findings<Findi
 fn write_note(
     source: &Source,
     links: &IncomingLinks,
-    folder: &VaultPath,
     file: &SourceFile,
     fitted: &[Vec<Fitted>],
     target: &Path,
-) -> Result<Result<Written, LeftOutReason>, ImportError> {
+) -> Written<Findings<Finding>> {
     let unreadable = |reason: String| Ok(Err(LeftOutReason::Unreadable(reason)));
     let archive = &source.archives[file.archive];
     let bytes = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
@@ -186,13 +159,14 @@ fn write_note(
         Err(error) => return unreadable(error.to_string()),
     };
     let note = match file.head {
-        Some(_) => markdown_page::note(source, links, folder, file, &bytes, fitted),
-        None => convert::note(source, links, folder, file, &bytes, fitted),
+        Some(_) => markdown_page::note(source, links, file, &bytes, fitted),
+        None => convert::note(source, links, file, &bytes, fitted),
     };
     let (text, findings) = match note {
         Ok(note) => note,
         Err(error) => return unreadable(error.to_string()),
     };
-    fs::write(target, text).map_err(|error| ImportError::write(target, error))?;
-    Ok(Ok(Written::Note(findings)))
+    fs::write(target, &text).map_err(|error| ImportError::write(target, error))?;
+    let needs = links.attachments(&file.path, &text);
+    Ok(Ok((findings, needs)))
 }

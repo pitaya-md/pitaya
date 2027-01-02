@@ -8,11 +8,13 @@ mod account;
 use std::{
     fs,
     io::{Cursor, Write},
+    path::PathBuf,
+    sync::Arc,
 };
 
-use import::{Added, Fitted, ImportError, LeftOutReason, Progress, fit};
+use import::{Added, Fitted, Import, ImportError, LeftOutReason, Progress, Record, fit};
 use notes_index::{Index, Snapshot};
-use notion::{Finding, Import, Source, SourceError, import};
+use notion::{Finding, Source, SourceError, import};
 use pretty_assertions::assert_eq;
 use properties::{
     BuiltInType, Factory, Label, NewProperty, PropertyDefinition, PropertyTypes, VaultSchema,
@@ -56,6 +58,8 @@ struct Target {
     folder: TempDir,
     vault: Vault,
     index: Snapshot,
+    /// It goes with the folder.
+    record: PathBuf,
 }
 
 impl Target {
@@ -69,30 +73,45 @@ impl Target {
         while index.read_batch() {}
         let index = index.snapshot();
         Self {
+            record: folder.path().join(".pitaya/record.jsonl"),
             folder,
             vault,
             index,
         }
     }
 
-    fn import(&self, source: &Source, progress: &Progress) -> Result<Import, ImportError> {
+    fn import(&self, source: &Source) -> Import {
         let (fitted, _) = fitted(source, &mut VaultSchema::default());
-        self.import_with(source, &fitted, progress)
+        import(source, &fitted, &self.as_target()).unwrap()
     }
 
-    fn import_with(
-        &self,
-        source: &Source,
-        fitted: &[Vec<Fitted>],
-        progress: &Progress,
-    ) -> Result<Import, ImportError> {
-        let folder = VaultPath::parse("Notion").unwrap();
-        import(source, &self.vault, &self.index, &folder, fitted, progress)
+    fn as_target(&self) -> import::Target {
+        import::Target {
+            vault: self.vault.clone(),
+            index: self.index.clone(),
+            folder: VaultPath::parse("Notion").unwrap(),
+            record: Record::read(&self.record, "").unwrap(),
+            progress: Arc::new(Progress::default()),
+        }
     }
 
     fn read(&self, path: &str) -> String {
         fs::read_to_string(self.folder.path().join(path)).unwrap()
     }
+}
+
+fn found(import: &Import) -> Vec<(&'static str, usize)> {
+    let findings = import.findings.iter();
+    findings.map(|(text, count, _)| (text, count)).collect()
+}
+
+fn texts(findings: &[(Finding, usize)]) -> Vec<(&'static str, usize)> {
+    let texts = findings
+        .iter()
+        .map(|(finding, count)| (finding.text(), *count));
+    let mut texts: Vec<_> = texts.collect();
+    texts.sort_unstable();
+    texts
 }
 
 fn with_factory<T>(run: impl FnOnce(&mut Factory<'_>) -> T) -> T {
@@ -187,12 +206,12 @@ fn pages_become_notes_with_their_files_and_links() {
     assert_eq!((source.note_count(), source.attachment_count()), (3, 1));
 
     let target = Target::new(&["Home.md"]);
-    let import = target.import(&source, &Progress::default()).unwrap();
+    let import = target.import(&source);
     assert_eq!((import.notes, import.attachments), (3, 1));
     assert_eq!(import.left_out, []);
     let findings: Vec<_> = import.findings.iter().collect();
     let missing = "gone.pdf in Home.md".to_owned();
-    assert_eq!(findings, [(Finding::MissingFile, 1, &[missing][..])]);
+    assert_eq!(findings, [(Finding::MissingFile.text(), 1, &[missing][..])]);
     assert_eq!(
         target.read("Notion/Home.md"),
         "See [[Plan - now|Plan: now?]] and [[PLAN- now|that one]].\n\n![[á.png|200]]\n\ngone\n"
@@ -220,7 +239,7 @@ fn names_that_a_disk_does_not_take_are_changed_and_nothing_leaves_the_folder() {
     ]))
     .unwrap();
     let target = Target::new(&[]);
-    let import = target.import(&source, &Progress::default()).unwrap();
+    let import = target.import(&source);
     let left_out: Vec<_> = import.left_out.iter().collect();
     assert_eq!(left_out.len(), 2);
     assert!(
@@ -263,10 +282,11 @@ fn blocks_keep_their_form() {
     let name = format!("Page {HOME}.html");
     let source = read(&archive(&[(&name, &page("Page", body))])).unwrap();
     let target = Target::new(&[]);
-    let import = target.import(&source, &Progress::default()).unwrap();
-    let findings = import.findings.iter().map(|(finding, ..)| finding);
-    let findings: Vec<_> = findings.collect();
-    assert_eq!(findings, [Finding::Database, Finding::TextColor]);
+    let import = target.import(&source);
+    assert_eq!(
+        found(&import),
+        texts(&[(Finding::Database, 1), (Finding::TextColor, 1)])
+    );
     let expected = "# 1. *Plan*
 
 snake_case \\*star\\* \\#tag \\$x$ \\[a](b)
@@ -305,19 +325,28 @@ bad
 }
 
 #[test]
-fn another_archive_is_refused_and_a_stopped_import_leaves_nothing() {
+fn another_archive_is_refused_and_the_same_one_does_not_come_twice() {
     let other = read(&archive(&[("site/index.html", b"<html></html>")]));
     assert!(matches!(other, Err(SourceError::NoPages)));
     assert!(matches!(read(b"text"), Err(SourceError::Damaged(_))));
 
-    let name = format!("Plan {PLAN}.html");
-    let source = read(&archive(&[(&name, &page("Plan", ""))])).unwrap();
+    let plan = page("Plan", "<img src=\"Plan/a.png\"/>");
+    let export = |name: &str, more: &[(&str, &[u8])]| {
+        let (note, file) = (format!("{name} {PLAN}.html"), format!("{name}/a.png"));
+        let files: [(&str, &[u8]); 2] = [(&note, &plan), (&file, b"picture")];
+        read(&archive(&[&files, more].concat())).unwrap()
+    };
     let target = Target::new(&[]);
-    let progress = Progress::default();
-    progress.cancel();
-    let stopped = target.import(&source, &progress);
-    assert!(matches!(stopped, Err(ImportError::Cancelled)));
+    let first = target.as_target();
+    first.progress.cancel();
+    let stopped = import(&export("Plan", &[]), &[], &first).unwrap();
+    assert!(matches!(stopped.stopped, Some(ImportError::Cancelled)));
     assert!(!target.folder.path().join("Notion").exists());
+
+    assert_eq!(target.import(&export("Plan", &[])).notes, 1);
+    let home = (format!("Home {HOME}.html"), page("Home", ""));
+    let again = target.import(&export("Renamed", &[(&home.0, &home.1)]));
+    assert_eq!((again.here, again.notes, again.attachments), (2, 1, 0));
 }
 
 #[test]
@@ -453,14 +482,9 @@ fn a_database_is_a_folder_of_notes_with_typed_properties() {
     }
 
     let target = Target::new(&[]);
-    let import = target
-        .import_with(&source, &fitted, &Progress::default())
-        .unwrap();
-    assert_eq!((import.notes, import.databases), (5, 2));
-    let findings = import
-        .findings
-        .iter()
-        .map(|(finding, count, _)| (finding, count));
+    let into = target.as_target();
+    let import = import(&source, &fitted, &into).unwrap();
+    assert_eq!((import.notes, import.databases), (6, 2));
     let expected = [
         (Finding::Database, 1),
         (Finding::Relation, 1),
@@ -471,7 +495,7 @@ fn a_database_is_a_folder_of_notes_with_typed_properties() {
         (Finding::UnknownProperty, 1),
         (Finding::MissingFile, 1),
     ];
-    assert_eq!(findings.collect::<Vec<_>>(), expected);
+    assert_eq!(found(&import), texts(&expected));
 
     // The table that shows a row without a page stays.
     assert_eq!(
@@ -589,15 +613,11 @@ fn an_export_in_markdown_has_only_the_types_that_every_value_shows() {
     let source = read(&archive(&[("Export-1-Part-1.zip", &inner)])).unwrap();
     assert!(!source.has_types());
     let target = Target::new(&[]);
-    let import = target.import(&source, &Progress::default()).unwrap();
+    let import = target.import(&source);
     assert_eq!(
         (import.notes, import.attachments, import.databases),
-        (4, 2, 1)
+        (5, 2, 1)
     );
-    let findings = import
-        .findings
-        .iter()
-        .map(|(finding, count, _)| (finding, count));
     let expected = [
         (Finding::RowsWithoutPage, 1),
         (Finding::Relation, 1),
@@ -605,7 +625,7 @@ fn an_export_in_markdown_has_only_the_types_that_every_value_shows() {
         (Finding::WholeDate, 1),
         (Finding::MissingFile, 1),
     ];
-    assert_eq!(findings.collect::<Vec<_>>(), expected);
+    assert_eq!(found(&import), texts(&expected));
 
     assert_eq!(
         target.read("Notion/Home.md"),
@@ -683,7 +703,7 @@ fn a_page_that_starts_with_a_divider_has_no_properties_from_its_text() {
         ]))
         .unwrap();
         let target = Target::new(&[]);
-        target.import(&source, &Progress::default()).unwrap();
+        target.import(&source);
         let text = "***\n\nmine: 1\n\n---\n\nEnd\n";
         assert_eq!(target.read("Notion/Home.md"), text);
         let titled = format!("---\naliases:\n  - \"A: b\"\n---\n{text}");
