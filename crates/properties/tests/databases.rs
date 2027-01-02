@@ -86,6 +86,26 @@ fn a_moved_row_only_changes_the_value_of_its_group() {
 }
 
 #[test]
+fn a_move_keeps_the_place_of_the_rows_that_a_filter_hides() {
+    let view = "{id: v, type: board, group: status, order: [D, Hidden, A, B, C], \
+                filters: [{key: points, op: gte, value: 2}]}";
+    let points = |name| row(name, "points: 2");
+    let rows = [
+        points("A"),
+        points("B"),
+        points("C"),
+        points("D"),
+        row("Hidden", "points: 1"),
+    ];
+    let database = Database::new(config(&[view]), rows, environment());
+    let shown = database.evaluate("v", "").expect("the view");
+    assert_eq!(shown.rows().len(), 4);
+    let order = database.moved_order(shown.view(), "Work/C.md", "Work/A.md", false);
+    let order = order.expect("both rows are there");
+    assert_eq!(order, ["D", "Hidden", "C", "A", "B"]);
+}
+
+#[test]
 fn settings_of_a_newer_version_stay_in_the_note() {
     let source = "---\ndatabase:\n  version: 1\n  theme: dark\n  views:\n    \
         - {id: line, type: timeline, zoom: 2}\n    \

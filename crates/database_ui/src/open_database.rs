@@ -16,7 +16,7 @@ use properties::{
     database::{
         ConfigError, Database, DatabaseConfig, DatabaseNote, Environment, Evaluation, GroupKey,
         Row, RowId, SettingsError, View, change_settings, database_note_path, is_row_path,
-        new_row_text, reorder_titles, row_title,
+        new_row_text, row_title,
     },
     system_value,
 };
@@ -608,9 +608,9 @@ impl OpenDatabase {
         cx: &App,
     ) -> Task<Result<(), EditError<SettingsError>>> {
         let order = self.ready().and_then(|ready| {
-            let rows = ready.evaluation.rows().iter();
-            let rows: Vec<_> = rows.filter_map(|id| ready.database.row(*id)).collect();
-            reorder_titles(&rows, dragged.as_str(), target.as_str(), is_after)
+            let (dragged, target) = (dragged.as_str(), target.as_str());
+            let view = ready.view();
+            ready.database.moved_order(view, dragged, target, is_after)
         });
         match order {
             Some(order) => self.change_view(move |view| view.order.clone_from(&order), cx),

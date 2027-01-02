@@ -33,7 +33,6 @@ pub use preset::{
     BuiltPreset, Preset, PresetError, PresetNote, PresetOption, PresetProperty, shared_values,
 };
 pub use row::{Row, RowFace, excerpt};
-pub use sort::reorder_titles;
 pub use store::{Change, Database, RowId};
 
 /// Stands for the title of the note in filters and sorts.
