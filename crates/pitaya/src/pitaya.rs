@@ -19,7 +19,7 @@ use std::{
 use agent_ui::AgentProgram;
 use anyhow::{Context as _, bail};
 use async_channel::{Receiver, Sender};
-use gpui::{App, QuitMode, WindowingRequest};
+use gpui::{App, Application, QuitMode, WindowingRequest};
 use settings_ui::DeviceConfig;
 use sync_ui::SyncServices;
 use workspace::{
@@ -215,10 +215,19 @@ pub fn launch(
 }
 
 /// Runs the app until it quits. `on_start` is called when its windows are opening.
-pub fn run(mut arguments: Arguments, on_start: impl FnOnce(&mut App) + 'static) {
+pub fn run(arguments: Arguments, on_start: impl FnOnce(&mut App) + 'static) {
+    run_on(gpui_platform::application(), arguments, on_start);
+}
+
+/// [`run`] on a platform of the caller.
+pub fn run_on(
+    app: Application,
+    mut arguments: Arguments,
+    on_start: impl FnOnce(&mut App) + 'static,
+) {
     let started = Instant::now();
     let store = AppStore::load(arguments.data_dir.join("state.json"));
-    let mut app = gpui_platform::application()
+    let mut app = app
         .with_assets(ui::Assets)
         .with_quit_mode(QuitMode::Explicit);
     if arguments.in_background {
