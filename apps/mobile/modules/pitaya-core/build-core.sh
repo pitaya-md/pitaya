@@ -9,7 +9,7 @@ set -euo pipefail
 
 module="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$module/../../../.." && pwd)"
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"
 cd "$root"
 
 if ! command -v rustup >/dev/null; then
