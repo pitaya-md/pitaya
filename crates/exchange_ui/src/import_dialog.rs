@@ -23,6 +23,8 @@ use crate::{
     },
 };
 
+type Bring = Arc<dyn Fn(&Target) -> Result<Import, ImportError> + Send + Sync>;
+
 /// Notes that are ready to come.
 #[derive(Clone)]
 pub(crate) struct Coming {
@@ -36,7 +38,7 @@ pub(crate) struct Coming {
     /// A name for the folder, when none got an import before.
     pub folder: String,
     pub origin: Origin,
-    pub import: Arc<dyn Fn(&Target) -> Result<Import, ImportError> + Send + Sync>,
+    pub import: Bring,
 }
 
 impl Coming {

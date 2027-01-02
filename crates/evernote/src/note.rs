@@ -244,5 +244,5 @@ fn filled(text: &str) -> Option<String> {
 /// Evernote writes times as `20240131T235959Z`, always in that of Greenwich.
 fn time(text: &str) -> Option<Timestamp> {
     let time = text.trim().trim_end_matches('Z').parse::<DateTime>().ok()?;
-    Some(TimeZone::UTC.to_timestamp(time).ok()?)
+    TimeZone::UTC.to_timestamp(time).ok()
 }
