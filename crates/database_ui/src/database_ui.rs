@@ -13,6 +13,7 @@ mod folders;
 mod gallery;
 mod group;
 mod header_button;
+mod lifted_card;
 mod new_database;
 mod open_database;
 mod page;

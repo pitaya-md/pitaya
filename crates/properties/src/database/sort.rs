@@ -150,9 +150,14 @@ impl RowKey {
     }
 }
 
-/// The manual order after a person drops one row on another. Returns nothing when a row is
+/// The manual order after a person drops one row before or after another. Returns nothing when a row is
 /// missing or the two are the same.
-pub fn reorder_titles(rows: &[&Row], dragged: &str, target: &str) -> Option<Vec<String>> {
+pub fn reorder_titles(
+    rows: &[&Row],
+    dragged: &str,
+    target: &str,
+    is_after: bool,
+) -> Option<Vec<String>> {
     let title = |path: &str| {
         rows.iter()
             .find(|row| *row.path == *path)
@@ -165,6 +170,6 @@ pub fn reorder_titles(rows: &[&Row], dragged: &str, target: &str) -> Option<Vec<
         .filter(|title| title != dragged)
         .collect();
     let index = titles.iter().position(|title| title == target)?;
-    titles.insert(index, dragged.clone());
+    titles.insert(index + usize::from(is_after), dragged.clone());
     Some(titles)
 }

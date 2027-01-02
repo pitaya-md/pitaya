@@ -43,6 +43,11 @@ impl Spring {
         self.target = target;
     }
 
+    /// Moves the value without its target, for what was laid out in another place.
+    pub fn shift(&mut self, by: f32) {
+        self.state.position += by;
+    }
+
     pub fn value(&self) -> f32 {
         self.state.position
     }
@@ -52,7 +57,12 @@ impl Spring {
     }
 
     pub fn is_still(&self) -> bool {
-        self.config.is_settled(self.state, self.target, STILL)
+        self.is_near(STILL)
+    }
+
+    /// Whether it stays within this distance of its target.
+    pub fn is_near(&self, distance: f32) -> bool {
+        self.config.is_settled(self.state, self.target, distance)
     }
 
     /// Goes on for this long. With less motion it is at its target at once.

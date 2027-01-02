@@ -13,7 +13,10 @@ use ui::{Card, ContextMenu, Menu, ThemeContext, rems_from_px};
 use vault::VaultPath;
 use workspace::NoteSpot;
 
-use crate::{open_database::Ready, page::DatabasePage, row_drag::DraggedRow, table::row_menu};
+use crate::{
+    lifted_card::HeldCard, open_database::Ready, page::DatabasePage, row_drag::DraggedRow,
+    table::row_menu,
+};
 
 /// How far below the last card that shows the next ones are ready.
 const OVERDRAW: f32 = 400.;
@@ -116,14 +119,17 @@ impl DatabasePage {
             .w_full()
             .min_w_0()
             .child(NoteSpot::row(path.clone(), 0, face));
+        let page = cx.weak_entity();
         let place = match dragged {
             None => place,
-            Some(group) => {
-                let row = DraggedRow {
-                    path: path.clone(),
-                    title: live_index::title(path).to_owned().into(),
-                    group,
-                };
+            Some(Some(group)) => {
+                let row = DraggedRow::new(path, Some(group));
+                place.on_drag(row, move |row, grip, window, cx| {
+                    HeldCard::lift(&page, row, grip, window, cx)
+                })
+            }
+            Some(None) => {
+                let row = DraggedRow::new(path, None);
                 place.on_drag(row, |row, _, _, cx| cx.new(|_| row.clone()))
             }
         };

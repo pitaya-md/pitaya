@@ -1,10 +1,10 @@
-use std::{any::Any, time::Duration};
+use std::{any::Any, cell::Cell, rc::Rc, time::Duration};
 
 use gpui::{
-    AnyElement, App, AvailableSpace, Bounds, Context, Div, DragMoveEvent, FontWeight,
-    InteractiveElement, IntoElement, IsZero, ParentElement, Pixels, Point, SharedString,
-    StatefulInteractiveElement, Styled, Task, WeakEntity, Window, canvas, div, list, point, px,
-    size,
+    Animation, AnimationExt, AnyElement, App, AvailableSpace, Bounds, Context, Div, DragMoveEvent,
+    FontWeight, Hsla, InteractiveElement, IntoElement, IsZero, ParentElement, Pixels, Point,
+    SharedString, StatefulInteractiveElement, Styled, Task, WeakEntity, Window, canvas, div,
+    ease_out_quint, list, point, px, size,
 };
 use language::{Text, tr};
 use properties::{
@@ -12,7 +12,7 @@ use properties::{
     database::{GroupKey, RowId},
 };
 use ui::{
-    Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, Menu, ThemeContext, Tone,
+    Button, ButtonVariant, Card, ControlSize, IconName, Label, LabelSize, Menu, ThemeContext, Tone,
     rems_from_px,
 };
 use vault::VaultPath;
@@ -23,6 +23,7 @@ use crate::{
     card::{CardList, CardValues},
     cell::Step,
     group::{group_color, group_id, group_label, group_name},
+    lifted_card::{CARD_GAP, Motions},
     open_database::{NewRow, Ready},
     page::{DatabasePage, PAGE_PADDING, page_item},
     row_drag::DraggedRow,
@@ -30,37 +31,71 @@ use crate::{
 
 const COLUMN_TINT: f32 = 0.18;
 const COLUMN_WIDTH: f32 = 264.;
-const COLUMN_PADDING: f32 = 8.;
+pub(crate) const COLUMN_PADDING: f32 = 8.;
 const MOST_VALUES: usize = 3;
 /// How near to an edge of the board a card scrolls it.
 const EDGE: f32 = 56.;
 const MOST_DRIFT: f32 = 16.;
+/// The same for the cards of a column.
+const LIST_EDGE: f32 = 32.;
+const MOST_LIST_DRIFT: f32 = 9.;
 const DRIFT_PAUSE: Duration = Duration::from_millis(16);
+const COUNT_TURN: Duration = Duration::from_millis(260);
+const ROOM_TINT: f32 = 0.2;
 
 /// The groups that show as columns, and where the keyboard is.
 #[derive(Default)]
 pub(crate) struct Board {
-    columns: Vec<Column>,
+    pub(crate) columns: Vec<Column>,
     across: Across,
     /// The column and the line in it that the keyboard goes to.
     target: (usize, usize),
-    /// A card that the keyboard moves to the column of a group. The focus goes with it.
-    moved: Option<(VaultPath, String)>,
-    /// Scrolls sideways while a card is held at an edge.
+    pub(crate) motions: Motions,
+    /// Scrolls while a card is held at an edge.
     drift: Option<Drift>,
 }
 
 struct Drift {
+    /// Sideways, and in the column with this place.
     step: Pixels,
+    list_step: Option<(usize, Pixels)>,
     _run: Task<()>,
 }
 
-struct Column {
+pub(crate) struct Column {
     /// See [`group_id`].
-    id: String,
+    pub(crate) id: String,
     group: usize,
     /// Below them is a button for a new one, which has the line after the last card.
-    cards: CardList,
+    pub(crate) cards: CardList,
+    /// Where it was drawn.
+    pub(crate) bounds: Rc<Cell<Bounds<Pixels>>>,
+    counted: Cell<Option<usize>>,
+    /// Where the last new count came from, and how many there were.
+    turned: Cell<(f32, usize)>,
+}
+
+impl Board {
+    pub(crate) fn area(&self) -> Bounds<Pixels> {
+        self.across.handle().bounds()
+    }
+
+    pub(crate) fn show_column(&self, index: usize) {
+        self.across.show_item(index);
+    }
+
+    pub(crate) fn column_of(&self, group: &GroupKey) -> Option<&Column> {
+        let id = group_id(group);
+        self.columns.iter().find(|column| column.id == id)
+    }
+
+    pub(crate) fn group_of(&self, column: &str, ready: Option<&Ready>) -> Option<GroupKey> {
+        let groups = ready?.evaluation.groups().iter();
+        let group = groups
+            .into_iter()
+            .find(|group| group_id(&group.key) == column);
+        group.map(|group| group.key.clone())
+    }
 }
 
 /// What a column shows, from the back to the front.
@@ -113,6 +148,11 @@ impl ColumnParts {
     }
 }
 
+fn room_color(group: &GroupKey, cx: &App) -> Hsla {
+    let quiet = cx.theme().colors.fill_quiet_strong;
+    group_color(group, cx).map_or(quiet, |color| color.opacity(ROOM_TINT))
+}
+
 fn is_from(dragged: &dyn Any, group: &GroupKey) -> bool {
     let dragged = dragged.downcast_ref::<DraggedRow>();
     dragged.is_some_and(|dragged| dragged.group.as_ref() == Some(group))
@@ -135,6 +175,7 @@ impl DatabasePage {
         let Some(ready) = self.ready(cx).filter(|ready| ready.group_key().is_some()) else {
             return;
         };
+        let mut born = None;
         let groups = ready.evaluation.groups().iter().enumerate();
         let shown = groups.filter(|(_, group)| match group.key {
             GroupKey::NoValue => !group.rows.is_empty(),
@@ -149,13 +190,29 @@ impl DatabasePage {
                     id,
                     group: 0,
                     cards: CardList::new(),
+                    bounds: Rc::default(),
+                    counted: Cell::default(),
+                    turned: Cell::default(),
                 },
             };
             column.group = index;
-            column.cards.follow(&group.rows);
+            let out = |row: &RowId| {
+                let row = ready.database.row(*row);
+                row.is_some_and(|row| self.board.motions.is_out(&row.path, &column.id))
+            };
+            let cards: Vec<_> = group.rows.iter().copied().filter(|row| !out(row)).collect();
+            if self.board.motions.awaits_card && known.is_some() {
+                let new = cards.iter().find(|card| !column.cards.cards.contains(card));
+                born = born.take().or_else(|| ready.path(*new?));
+            }
+            column.cards.follow(&cards);
             column
         });
-        self.board.columns = columns.collect();
+        let columns = columns.collect();
+        self.board.columns = columns;
+        if let Some(row) = born {
+            self.board.motions.welcome(row);
+        }
     }
 
     pub(crate) fn has_columns(&self) -> bool {
@@ -173,12 +230,22 @@ impl DatabasePage {
         if let Some(shown) = self.board.columns.get(column) {
             let line = line.min(shown.cards.cards.len());
             shown.cards.show(line);
-            self.board.target = (column, line);
-            self.board.moved = None;
             self.board.across.show_item(column);
-            window.focus(&self.entry, cx);
-            cx.notify();
+            self.focus_line(column, line, window, cx);
         }
+    }
+
+    /// Gives the focus to a card that is in sight already.
+    pub(crate) fn focus_line(
+        &mut self,
+        column: usize,
+        line: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.board.target = (column, line);
+        window.focus(&self.entry, cx);
+        cx.notify();
     }
 
     fn step_from_card(
@@ -227,30 +294,6 @@ impl DatabasePage {
         self.go_to_card(column, line, window, cx);
     }
 
-    /// The new value comes back from the note, and with it the column of the card.
-    pub(crate) fn follow_moved_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((row, group)) = self.board.moved.take() else {
-            return;
-        };
-        let id = self
-            .ready(cx)
-            .and_then(|ready| ready.database.id(row.as_str()));
-        let mut columns = self.board.columns.iter().enumerate();
-        let column = columns.find(|(_, column)| column.id == group);
-        let place = column.and_then(|(index, column)| {
-            let line = column
-                .cards
-                .cards
-                .iter()
-                .position(|card| Some(*card) == id)?;
-            Some((index, line))
-        });
-        match place {
-            Some((column, line)) => self.go_to_card(column, line, window, cx),
-            None => self.board.moved = Some((row, group)),
-        }
-    }
-
     /// Changes the value that the board is grouped by. The other values of a list stay.
     pub(crate) fn move_to_group(
         &self,
@@ -270,30 +313,30 @@ impl DatabasePage {
         }
     }
 
-    fn move_to_column(
+    pub(crate) fn step_to_column(
         &mut self,
         row: &VaultPath,
-        from: usize,
-        to: Option<usize>,
+        from: &str,
+        step: isize,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let group = |index: usize| {
-            let column = self.board.columns.get(index)?;
-            let group = self.ready(cx)?.evaluation.groups().get(column.group)?;
-            Some((group.key.clone(), column.id.clone()))
-        };
-        if let (Some((from, _)), Some((to, id))) = (group(from), to.and_then(group)) {
-            self.board.moved = Some((row.clone(), id));
-            self.move_to_group(row, Some(&from), &to, cx);
+        let columns = &self.board.columns;
+        let to = columns.iter().position(|column| column.id == from);
+        let to = to.and_then(|index| columns.get(index.checked_add_signed(step)?));
+        let group = |id: &str| self.board.group_of(id, self.ready(cx));
+        if let (Some(from), Some(to)) = (group(from), to.and_then(|to| group(&to.id))) {
+            self.send_card(row, &from, &to, window, cx);
         }
     }
 
-    pub(crate) fn board_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn board_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.board.columns.is_empty() {
             let title = tr!("Board needs a select property");
             let text = tr!("Add a select property such as Status to a note of this folder.");
             return self.missing_property(title, text).into_any_element();
         }
+        self.move_cards(window, cx);
         let (column, line) = self.board.target;
         let column = column.min(self.board.columns.len() - 1);
         let shown = &self.board.columns[column];
@@ -310,8 +353,12 @@ impl DatabasePage {
             .pt(rems_from_px(4.))
             .pb(rems_from_px(16.))
             .on_drag_move(cx.listener(Self::drag_card))
+            .on_drop(cx.listener(|this, dragged: &DraggedRow, window, cx| {
+                this.drop_card(dragged.group.as_ref(), window, cx);
+            }))
             .children(columns);
-        across.view(area).into_any_element()
+        let view = across.view(area).children(self.lifted_view(cx));
+        view.into_any_element()
     }
 
     /// Brings the columns outside of the window to a card that is held at an edge.
@@ -321,11 +368,15 @@ impl DatabasePage {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let step = drift_at(event.event.position, event.bounds);
-        if step.is_zero() {
+        let position = event.event.position;
+        self.aim_card(position, cx);
+        let step = drift_at(position, event.bounds);
+        let list_step = self.list_drift_at(position);
+        if step.is_zero() && list_step.is_none() {
             self.board.drift = None;
         } else if let Some(drift) = &mut self.board.drift {
             drift.step = step;
+            drift.list_step = list_step;
         } else {
             let run = cx.spawn(async move |this, cx| {
                 loop {
@@ -336,16 +387,48 @@ impl DatabasePage {
                     }
                 }
             });
-            self.board.drift = Some(Drift { step, _run: run });
+            self.board.drift = Some(Drift {
+                step,
+                list_step,
+                _run: run,
+            });
         }
     }
 
+    fn list_drift_at(&self, position: Point<Pixels>) -> Option<(usize, Pixels)> {
+        let mut columns = self.board.columns.iter();
+        let index = columns.position(|column| column.bounds.get().contains(&position))?;
+        let list = &self.board.columns[index].cards.list;
+        let (view, edge) = (list.viewport_bounds(), px(LIST_EDGE));
+        let before = (view.top() + edge - position.y).clamp(px(0.), edge);
+        let after = (position.y - view.bottom() + edge).clamp(px(0.), edge);
+        let step = px(MOST_LIST_DRIFT) * ((after - before) / edge);
+        let can_scroll = list.max_offset_for_scrollbar().y > px(0.);
+        (can_scroll && !step.is_zero()).then_some((index, step))
+    }
+
     fn drift(&mut self, cx: &mut Context<Self>) -> bool {
-        let step = self.board.drift.as_ref().map(|drift| drift.step);
-        let step = step.filter(|_| cx.has_active_drag());
-        let goes_on = step.is_some_and(|step| self.board.across.scroll_by(step));
+        let drift = self.board.drift.as_ref().filter(|_| cx.has_active_drag());
+        let Some((step, list_step)) = drift.map(|drift| (drift.step, drift.list_step)) else {
+            self.board.drift = None;
+            return false;
+        };
+        let went_across = !step.is_zero() && self.board.across.scroll_by(step);
+        let went_along = list_step.is_some_and(|(index, step)| {
+            let list = self
+                .board
+                .columns
+                .get(index)
+                .map(|column| &column.cards.list);
+            list.is_some_and(|list| {
+                let before = list.scroll_px_offset_for_scrollbar();
+                list.scroll_by(step);
+                list.scroll_px_offset_for_scrollbar() != before
+            })
+        });
+        let goes_on = went_across || went_along;
         match goes_on {
-            true => cx.notify(),
+            true => self.aim_again(cx),
             false => self.board.drift = None,
         }
         goes_on
@@ -354,7 +437,6 @@ impl DatabasePage {
     fn column(&self, index: usize, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let (ready, column) = (self.ready(cx)?, self.board.columns.get(index)?);
         let group = ready.evaluation.groups().get(column.group)?;
-        let count = Label::new(group.rows.len().to_string());
         let context = self.rows.read(cx).context();
         let theme = cx.theme();
         let color = group_color(&group.key, cx);
@@ -376,10 +458,11 @@ impl DatabasePage {
             .child(
                 div()
                     .flex_none()
-                    .child(count.size(LabelSize::Small).tone(Tone::Secondary)),
+                    .child(self.count(column, group.rows.len())),
             );
-        let lines =
-            cx.processor(move |page: &mut Self, line, _, cx| page.card_line(index, line, cx));
+        let lines = cx.processor(move |page: &mut Self, line, window, cx| {
+            page.card_line(index, line, window, cx)
+        });
         let ground = color.map_or(theme.colors.fill_quiet, |color| color.opacity(COLUMN_TINT));
         let marked = color.unwrap_or(theme.colors.accent);
         let target = group.key.clone();
@@ -409,9 +492,11 @@ impl DatabasePage {
                 .into_any_element(),
             foot: self.new_card(index, column, &group.key, cx),
         };
+        let place_of_column = column.bounds.clone();
         let page = cx.weak_entity();
         let body = canvas(
             move |bounds, window, cx| {
+                place_of_column.set(bounds);
                 parts.lay_out(bounds, window, cx, |room, cx| {
                     let page = page.upgrade()?;
                     let column = page.read(cx).board.columns.get(index)?;
@@ -428,9 +513,14 @@ impl DatabasePage {
                 .flex_none()
                 .w(rems_from_px(COLUMN_WIDTH))
                 .h_full()
-                .can_drop(can_drop())
-                .on_drop(cx.listener(move |this, dragged: &DraggedRow, _, cx| {
-                    this.move_to_group(&dragged.path, dragged.group.as_ref(), &target, cx);
+                .can_drop(move |_, _, _| is_open)
+                .on_drop(cx.listener(move |this, dragged: &DraggedRow, window, cx| {
+                    let group = dragged.group.as_ref();
+                    match this.board.motions.is_held() {
+                        true => this.drop_card(group, window, cx),
+                        false if group == Some(&target) => {}
+                        false => this.move_to_group(&dragged.path, group, &target, cx),
+                    }
                 }))
                 .child(body.size_full()),
         )
@@ -447,15 +537,76 @@ impl DatabasePage {
             .px(rems_from_px(COLUMN_PADDING))
     }
 
-    fn card_line(&self, index: usize, line: usize, cx: &Context<Self>) -> AnyElement {
-        let card = || {
+    fn card_line(
+        &self,
+        index: usize,
+        line: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let card = |cx: &Context<Self>| {
             let (ready, column) = (self.ready(cx)?, self.board.columns.get(index)?);
             let group = ready.evaluation.groups().get(column.group)?;
-            self.card(index, &group.key, *column.cards.cards.get(line)?, ready, cx)
+            let row = *column.cards.cards.get(line)?;
+            let room = self.room_view(&column.id, line, room_color(&group.key, cx), cx);
+            let card = self.card(&column.id, &group.key, row, ready, cx)?;
+            let card = self
+                .column_line((index, line), cx)
+                .pb(px(CARD_GAP))
+                .child(card);
+            Some((room, card, ready.path(row)))
         };
-        self.column_line((index, line), cx)
-            .pb(rems_from_px(8.))
-            .children(card())
+        let Some((room, shown, row)) = card(cx) else {
+            return div().into_any_element();
+        };
+        let share = row.and_then(|row| self.board.motions.is_born(&row));
+        let Some(share) = share else {
+            return div()
+                .w_full()
+                .children(room)
+                .child(shown)
+                .into_any_element();
+        };
+        let width = self.board.columns[index].bounds.get().size.width;
+        let space = size(AvailableSpace::Definite(width), AvailableSpace::MinContent);
+        let height = shown
+            .into_any_element()
+            .layout_as_root(space, window, cx)
+            .height;
+        let grown = card(cx).map(|(_, card, _)| card);
+        div()
+            .w_full()
+            .h(height * share)
+            .overflow_hidden()
+            .opacity(share.min(1.))
+            .children(grown)
+            .into_any_element()
+    }
+
+    /// How many notes a column has. A new number comes from the side that it counts to.
+    fn count(&self, column: &Column, count: usize) -> AnyElement {
+        let before = column.counted.replace(Some(count));
+        let (from, id) = match before {
+            Some(before) if before != count => {
+                let from = if count > before { 9. } else { -9. };
+                column.turned.set((from, column.turned.get().1 + 1));
+                column.turned.get()
+            }
+            _ => column.turned.get(),
+        };
+        let label = Label::new(count.to_string())
+            .size(LabelSize::Small)
+            .tone(Tone::Secondary);
+        let label = div().relative().child(label);
+        if id == 0 {
+            return label.into_any_element();
+        }
+        let turn = Animation::new(COUNT_TURN).with_easing(ease_out_quint());
+        let id = SharedString::from(format!("count-{}-{id}", column.id));
+        label
+            .with_animation(id, turn, move |label, share| {
+                label.top(px(from * (1. - share))).opacity(share)
+            })
             .into_any_element()
     }
 
@@ -478,15 +629,35 @@ impl DatabasePage {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.add_row(new.clone(), window, cx);
             }));
-        self.column_line((index, column.cards.cards.len()), cx)
+        let line = column.cards.cards.len();
+        let button = self
+            .column_line((index, line), cx)
             .pb(rems_from_px(8.))
+            .child(button);
+        div()
+            .w_full()
+            .children(self.room_view(&column.id, line, room_color(group, cx), cx))
             .child(button)
             .into_any_element()
     }
 
+    pub(crate) fn board_card(
+        &self,
+        id: SharedString,
+        path: &VaultPath,
+        ready: &Ready,
+        cx: &Context<Self>,
+    ) -> Card {
+        let values = CardValues {
+            hidden: ready.group_key(),
+            most: MOST_VALUES,
+        };
+        self.note_card(id, path, values, ready, cx)
+    }
+
     fn card(
         &self,
-        column: usize,
+        column: &str,
         group: &GroupKey,
         row: RowId,
         ready: &Ready,
@@ -494,11 +665,7 @@ impl DatabasePage {
     ) -> Option<impl IntoElement + use<>> {
         let path = ready.path(row)?;
         let id = SharedString::from(format!("{}/{path}", group_id(group)));
-        let values = CardValues {
-            hidden: ready.group_key(),
-            most: MOST_VALUES,
-        };
-        let card = self.note_card(id.clone(), &path, values, ready, cx);
+        let card = self.board_card(id.clone(), &path, ready, cx);
         if !ready.can_change_group() {
             return Some(self.note_place(id, &path, None, card, |menu, _| menu, cx));
         }
@@ -511,20 +678,24 @@ impl DatabasePage {
             groups.iter().fold(menu, |menu, (group, name)| {
                 let is_here = *group == from;
                 let (row, from, to) = (row.clone(), from.clone(), group.clone());
-                let move_there = page_item(name.clone(), page, move |page, _, cx| {
-                    page.move_to_group(&row, Some(&from), &to, cx);
+                let move_there = page_item(name.clone(), page, move |page, window, cx| {
+                    page.send_card(&row, &from, &to, window, cx);
                 });
                 menu.item(move_there.checked(is_here).disabled(is_here))
             })
         };
         let (back, on) = (path.clone(), path.clone());
+        let (left, right) = (column.to_owned(), column.to_owned());
         let place = self.note_place(id, &path, Some(Some(group.clone())), card, more, cx);
         let place = place
-            .on_action(cx.listener(move |this, _: &MoveToPreviousGroup, _, cx| {
-                this.move_to_column(&back, column, column.checked_sub(1), cx);
-            }))
-            .on_action(cx.listener(move |this, _: &MoveToNextGroup, _, cx| {
-                this.move_to_column(&on, column, Some(column + 1), cx);
+            .debug_selector(|| format!("card-{path}"))
+            .on_action(
+                cx.listener(move |this, _: &MoveToPreviousGroup, window, cx| {
+                    this.step_to_column(&back, &left, -1, window, cx);
+                }),
+            )
+            .on_action(cx.listener(move |this, _: &MoveToNextGroup, window, cx| {
+                this.step_to_column(&on, &right, 1, window, cx);
             }));
         Some(place)
     }
