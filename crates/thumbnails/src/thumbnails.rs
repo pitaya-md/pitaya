@@ -28,6 +28,21 @@ pub struct Picture {
     pub bytes: u64,
 }
 
+/// Where a picture shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub size: Size<DevicePixels>,
+    pub fit: Fit,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fit {
+    /// The place is full. What does not fit is cut off on both sides.
+    Cover,
+    /// All of the picture shows.
+    Whole,
+}
+
 /// The pictures that a view needs, and those that it needed before while there is room for them.
 pub struct Thumbnails {
     most_bytes: usize,
@@ -41,7 +56,7 @@ pub struct Thumbnails {
 
 struct Thumbnail {
     picture: Picture,
-    room: Size<DevicePixels>,
+    place: Place,
     state: State,
     problem: Option<PictureError>,
     /// Stays while the picture is read in another state or for another place.
@@ -78,31 +93,29 @@ impl Thumbnails {
         }
     }
 
-    /// Says which pictures show now, each in a place of this size. The entity notifies when one
-    /// has been read.
+    /// Says which pictures show now, each only once. The entity notifies when one has been read.
     pub fn show(
         &mut self,
-        pictures: impl IntoIterator<Item = Picture>,
-        room: Size<DevicePixels>,
+        pictures: impl IntoIterator<Item = (Picture, Place)>,
         cx: &mut Context<Self>,
     ) {
         self.now += 1;
         self.wanted.clear();
-        for picture in pictures {
+        for (picture, place) in pictures {
             self.wanted.push(picture.location.clone());
             let location = picture.location.clone();
             let known = self.known.entry(location).or_insert_with(|| Thumbnail {
                 picture: picture.clone(),
-                room,
+                place,
                 state: State::Waiting,
                 problem: None,
                 image: None,
                 last_shown: 0,
             });
             known.last_shown = self.now;
-            if known.picture != picture || known.room != room {
+            if known.picture != picture || known.place != place {
                 known.picture = picture;
-                known.room = room;
+                known.place = place;
                 known.state = State::Waiting;
             }
         }
@@ -138,16 +151,16 @@ impl Thumbnails {
             }
             known.state = State::Reading;
             self.reading += 1;
-            let (picture, room, svg) = (known.picture.clone(), known.room, cx.svg_renderer());
+            let (picture, place, svg) = (known.picture.clone(), known.place, cx.svg_renderer());
             let read = cx.background_spawn(async move {
-                let image = read::read(&picture.location, room, &svg);
+                let image = read::read(&picture.location, place, &svg);
                 (picture, image)
             });
             cx.spawn(async move |this, cx| {
                 let (picture, image) = read.await;
                 this.update(cx, |this, cx| {
                     this.reading -= 1;
-                    this.take(&picture, room, image, cx);
+                    this.take(&picture, place, image, cx);
                     this.read_next(cx);
                 })
                 .ok();
@@ -159,12 +172,12 @@ impl Thumbnails {
     fn take(
         &mut self,
         picture: &Picture,
-        room: Size<DevicePixels>,
+        place: Place,
         image: Result<Arc<RenderImage>, PictureError>,
         cx: &mut Context<Self>,
     ) {
         let known = self.known.get_mut(&picture.location);
-        let Some(known) = known.filter(|known| known.picture == *picture && known.room == room)
+        let Some(known) = known.filter(|known| known.picture == *picture && known.place == place)
         else {
             return;
         };
