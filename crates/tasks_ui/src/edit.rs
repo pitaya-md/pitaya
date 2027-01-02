@@ -127,7 +127,7 @@ pub fn run(
                 workspace.show_toast(toast, cx);
             }
             Ok(_) => {}
-            Err(error) => workspace.report(tr!("The task was not changed").as_str(), &error, cx),
+            Err(error) => workspace.report(tr!("The task was not changed"), &error, cx),
         });
         if shown.is_err() {
             log::info!("the window closed before a task was changed");

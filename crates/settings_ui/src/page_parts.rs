@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use gpui::{AnyView, App, BorrowAppContext, Entity, Global, Render, Window};
+use language::Text;
 use settings::{Entry, Page};
 
 use crate::VaultConfig;
@@ -14,7 +15,7 @@ pub enum PartPlace {
     /// no place.
     Start,
     /// As the first rows of the section with this title.
-    Rows(&'static str),
+    Rows(Text),
     /// After the last section.
     End,
 }

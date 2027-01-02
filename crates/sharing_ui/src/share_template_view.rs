@@ -91,7 +91,7 @@ impl ShareTemplateView {
                         Self::show(Subject::Database(database), name, workspace, window, cx);
                     }
                     Err(error) => {
-                        workspace.report(tr!("The database cannot be shared").as_str(), &error, cx)
+                        workspace.report(tr!("The database cannot be shared"), &error, cx)
                     }
                 })
                 .ok();

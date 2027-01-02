@@ -268,14 +268,19 @@ pub(crate) fn show_menu(menu: &Menu, place: MenuPlace, window: &Window) -> Recei
 }
 
 /// GPUI builds the menu bar at once, but it may be called while the app still launches.
-pub(crate) fn set_menu_bar_icons(icons: &[(SharedString, IconName)]) {
+pub(crate) fn finish_menu_bar(icons: &[(SharedString, IconName)], windows: SharedString) {
     let icons = icons.to_vec();
     on_run_loop(move || {
         let Some(main_thread) = MainThreadMarker::new() else {
             return;
         };
-        if let Some(menu) = NSApplication::sharedApplication(main_thread).mainMenu() {
+        let app = NSApplication::sharedApplication(main_thread);
+        if let Some(menu) = app.mainMenu() {
             set_icons(&menu, &icons);
+            // GPUI only knows this menu by its English title.
+            let title = NSString::from_str(&windows);
+            let windows = menu.itemWithTitle(&title).and_then(|item| item.submenu());
+            app.setWindowsMenu(windows.as_deref());
         }
     });
 }

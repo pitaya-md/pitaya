@@ -11,6 +11,7 @@ use gpui::{
     ParentElement, PathPromptOptions, Pixels, Render, Resource, SharedString, Styled, Subscription,
     Task, WeakEntity, Window, canvas, div, fill, px, size,
 };
+use language::{Text, tr};
 use markdown_ui::{LinkTarget, LivePreview, NoteEditor, NoteMode, OpenLink, actions::InsertImage};
 use notes_index::find_picture;
 use parking_lot::RwLock;
@@ -40,8 +41,8 @@ use crate::{
     workspace_view::{Workspace, sentence},
 };
 
-const VIEW_ONLY: &str = "You can only view this note. Someone who manages the vault can let you \
-                         edit it.";
+const VIEW_ONLY: Text =
+    tr!("You can only view this note. Someone who manages the vault can let you edit it.");
 const DROP_MARK_WIDTH: Pixels = px(2.);
 
 /// A note in a tab: an editor on the text of its document, its Live Preview, the bars over it, and
@@ -444,7 +445,7 @@ impl NoteView {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Add".into()),
+            prompt: Some(tr!("Add").into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(chosen) = chosen.await else {
@@ -568,7 +569,7 @@ impl NoteView {
     fn report_attachment(&self, error: &dyn std::fmt::Display, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| {
-                workspace.report("The file was not added to the note", error, cx);
+                workspace.report(tr!("The file was not added to the note"), error, cx);
             })
             .ok();
     }
@@ -649,35 +650,43 @@ impl NoteView {
         let (text, actions) = match document.problem() {
             None if !is_read_only => return None,
             None if document.has_set_text_aside() => (
-                format!("{VIEW_ONLY} What you wrote last was not saved, and a copy of it is kept."),
-                vec![("Show Copy", DocumentAction::ShowCopy)],
+                format!(
+                    "{VIEW_ONLY} {}",
+                    tr!("What you wrote last was not saved, and a copy of it is kept.")
+                ),
+                vec![(tr!("Show Copy"), DocumentAction::ShowCopy)],
             ),
-            None => (VIEW_ONLY.to_owned(), Vec::new()),
+            None => (VIEW_ONLY.to_string(), Vec::new()),
             Some(Problem::Failed(error)) => (
-                format!("This note is not saved. {}", sentence(error.to_string())),
-                vec![("Try Again", DocumentAction::Save)],
+                tr!(
+                    "This note is not saved. {error}",
+                    error = sentence(error.to_string())
+                ),
+                vec![(tr!("Try Again"), DocumentAction::Save)],
             ),
             Some(Problem::Changed(_)) => (
-                "Another program changed this note while you were writing.".to_owned(),
+                tr!("Another program changed this note while you were writing.").to_string(),
                 vec![
-                    ("Keep Mine", DocumentAction::KeepText),
-                    ("Use Theirs", DocumentAction::UseFile),
-                    ("Keep Both", DocumentAction::KeepBoth),
+                    (tr!("Keep Mine"), DocumentAction::KeepText),
+                    (tr!("Use Theirs"), DocumentAction::UseFile),
+                    (tr!("Keep Both"), DocumentAction::KeepBoth),
                 ],
             ),
             Some(Problem::Deleted) if is_read_only && document.has_set_text_aside() => (
-                "This note is no longer in the vault. The text is still here, and a copy of what \
-                 you wrote last is kept."
-                    .to_owned(),
-                vec![("Show Copy", DocumentAction::ShowCopy)],
+                tr!(
+                    "This note is no longer in the vault. The text is still here, and a copy of \
+                     what you wrote last is kept."
+                )
+                .to_string(),
+                vec![(tr!("Show Copy"), DocumentAction::ShowCopy)],
             ),
             Some(Problem::Deleted) if is_read_only => (
-                "This note is no longer in the vault. The text is still here.".to_owned(),
+                tr!("This note is no longer in the vault. The text is still here.").to_string(),
                 Vec::new(),
             ),
             Some(Problem::Deleted) => (
-                "Another program deleted this note. The text is still here.".to_owned(),
-                vec![("Restore Note", DocumentAction::KeepText)],
+                tr!("Another program deleted this note. The text is still here.").to_string(),
+                vec![(tr!("Restore Note"), DocumentAction::KeepText)],
             ),
         };
         let tone = match document.problem().is_some() || document.has_set_text_aside() {
@@ -685,23 +694,26 @@ impl NoteView {
             false => Tone::Secondary,
         };
         let theme = cx.theme();
-        let buttons = actions.into_iter().map(|(label, action)| {
-            let document = self.document.clone();
-            Button::new(label, label)
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Mini)
-                .on_click(move |_, window, cx| {
-                    document.update(cx, |document, cx| match action {
-                        DocumentAction::ShowCopy => {
-                            window.dispatch_action(Box::new(ShowRecoveredTexts), cx);
-                        }
-                        DocumentAction::Save => document.save(cx),
-                        DocumentAction::KeepText => document.keep_text(cx),
-                        DocumentAction::UseFile => document.use_file(cx),
-                        DocumentAction::KeepBoth => document.keep_both(cx),
-                    });
-                })
-        });
+        let buttons = actions
+            .into_iter()
+            .enumerate()
+            .map(|(index, (label, action))| {
+                let document = self.document.clone();
+                Button::new(("notice", index), label)
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Mini)
+                    .on_click(move |_, window, cx| {
+                        document.update(cx, |document, cx| match action {
+                            DocumentAction::ShowCopy => {
+                                window.dispatch_action(Box::new(ShowRecoveredTexts), cx);
+                            }
+                            DocumentAction::Save => document.save(cx),
+                            DocumentAction::KeepText => document.keep_text(cx),
+                            DocumentAction::UseFile => document.use_file(cx),
+                            DocumentAction::KeepBoth => document.keep_both(cx),
+                        });
+                    })
+            });
         Some(
             div()
                 .debug_selector(|| "note-notice".into())
@@ -871,7 +883,7 @@ fn drop_mark(editor: Entity<Editor>, place: usize) -> impl IntoElement {
 
 /// Tabs with notes, and with other files that are text.
 pub(crate) fn note_kind() -> ItemKind {
-    ItemKind::new(NoteView::KIND, "Note", open).opens(is_text)
+    ItemKind::new(NoteView::KIND, tr!("Note"), open).opens(is_text)
 }
 
 fn is_text(path: &VaultPath) -> bool {
@@ -894,7 +906,7 @@ pub(crate) fn open(
         workspace,
     } = request;
     let Some(path) = location.path else {
-        return Task::ready(Err(anyhow::anyhow!("the tab names no note")));
+        return Task::ready(Err(anyhow::anyhow!(tr!("the tab names no note"))));
     };
     let position = NotePosition::from(&location.state);
     let document = vault.update(cx, |vault, cx| vault.open_document(&path, cx));
@@ -916,11 +928,11 @@ pub(crate) fn open(
 fn show_copy(event: &DocumentEvent, workspace: &Workspace, cx: &mut App) {
     match event {
         DocumentEvent::CopySaved(copy) => {
-            let text = format!("Your version is in “{}”", title(copy));
+            let text = tr!("Your version is in “{copy}”", copy = title(copy));
             workspace.show_toast(Toast::new(ToastKind::Success, text), cx);
         }
         DocumentEvent::CopyFailed(error) => {
-            workspace.report("The copy was not saved", &**error, cx);
+            workspace.report(tr!("The copy was not saved"), &**error, cx);
         }
     }
 }

@@ -19,6 +19,7 @@ futures.workspace = true
 gpui.workspace = true
 icons.workspace = true
 indexmap.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 native_ui.workspace = true
 picture_files.workspace = true
@@ -33,4 +34,5 @@ wuff.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 anyhow.workspace = true
 gpui_platform.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

@@ -2,6 +2,7 @@
 
 use editor::{Bias, ChangeSet, FindQuery, Selection, Snapshot};
 use gpui::{Context, Window};
+use language::tr;
 use std::{
     collections::{HashMap, HashSet},
     ops::Range,
@@ -108,18 +109,18 @@ impl Vim {
         cx: &mut Context<Self>,
     ) {
         if self.is_in_found {
-            return self.show_message("`:g` cannot run in another `:g`", cx);
+            return self.show_message(tr!("`:g` cannot run in another `:g`"), cx);
         }
         let (pattern, command) = split_first(line);
         if !pattern.is_empty() {
             shared(cx).search = Some(Search::typed(&pattern, true));
         }
         let Some(search) = shared(cx).search.clone() else {
-            return self.show_message("Type what the lines have, as in `:g/word/d`", cx);
+            return self.show_message(tr!("Type what the lines have, as in `:g/word/d`"), cx);
         };
         let name = name_in(command);
         if !command.is_empty() && !name.is_empty() && !is_own(name, cx) {
-            return self.show_message(format!("`:g` cannot run {name}"), cx);
+            return self.show_message(tr!("`:g` cannot run {name}"), cx);
         }
         let snapshot = self.snapshot(cx);
         let text = self.text(&snapshot, cx);
@@ -181,7 +182,7 @@ impl Vim {
         let plain = line.strip_prefix('!');
         let keys = parse_keys(plain.unwrap_or(line).trim_start());
         if keys.is_empty() {
-            return self.show_message("Type the keys to press, as in `:normal dw`", cx);
+            return self.show_message(tr!("Type the keys to press, as in `:normal dw`"), cx);
         }
         let is_plain = plain.is_some();
         let Some(rows) = rows else {
@@ -204,7 +205,7 @@ impl Vim {
     /// `:sort` puts lines in order: all of them, or those of a range.
     pub(crate) fn sort(&mut self, line: &str, rows: Option<Range<usize>>, cx: &mut Context<Self>) {
         let Some(order) = Order::parse(line) else {
-            return self.show_message(format!("Not an order: {}", line.trim()), cx);
+            return self.show_message(tr!("Not an order: {line}", line = line.trim()), cx);
         };
         let snapshot = self.snapshot(cx);
         let text = self.text(&snapshot, cx);

@@ -4,6 +4,7 @@ use gpui::{
     Action, App, BorrowAppContext, Context, Entity, Global, KeyBindingContextPredicate, Menu,
     MenuItem, SharedString, Task, Window,
 };
+use language::{Language, Name, Text, tr};
 use rustc_hash::FxHashSet;
 pub use settings::Scope as KeyScope;
 use settings_ui::Hotkeys;
@@ -29,8 +30,8 @@ pub(crate) struct RunCommand(pub Arc<str>);
 /// Something the user can do. Every surface that offers it reads the same [`Commands`].
 pub struct Command {
     id: Arc<str>,
-    label: SharedString,
-    group: SharedString,
+    label: Name,
+    group: Name,
     action: Box<dyn Action>,
     handler: Option<Handler>,
     scope: KeyScope,
@@ -38,7 +39,7 @@ pub struct Command {
     has_fixed_keys: bool,
     yields_to_focus: bool,
     menu: Option<(MenuName, usize)>,
-    submenu: Option<SharedString>,
+    submenu: Option<Name>,
     file_menu: Option<usize>,
     more_menu: Option<usize>,
     other_names: &'static [&'static str],
@@ -152,14 +153,14 @@ impl MenuName {
         Self::Help,
     ];
 
-    fn label(self) -> &'static str {
+    pub fn label(self) -> Text {
         match self {
-            Self::File => "File",
-            Self::Edit => "Edit",
-            Self::Format => "Format",
-            Self::View => "View",
-            Self::Window => "Window",
-            Self::Help => "Help",
+            Self::File => tr!("File"),
+            Self::Edit => tr!("Edit"),
+            Self::Format => tr!("Format"),
+            Self::View => tr!("View"),
+            Self::Window => tr!("Window"),
+            Self::Help => tr!("Help"),
         }
     }
 }
@@ -170,16 +171,12 @@ impl Command {
 
     /// `id` never changes, because `hotkeys.json` names the command by it: `file.new`, or
     /// `<plugin>:<command>` for one of a plugin. No other command may have an equal `action`.
-    pub fn new(
-        id: impl Into<Arc<str>>,
-        label: impl Into<SharedString>,
-        action: impl Action,
-    ) -> Self {
+    pub fn new(id: impl Into<Arc<str>>, label: impl Into<Name>, action: impl Action) -> Self {
         Self {
             id: id.into(),
             label: label.into(),
             action: Box::new(action),
-            group: SharedString::default(),
+            group: Name::default(),
             handler: None,
             scope: KeyScope::Global,
             has_fixed_keys: false,
@@ -202,7 +199,7 @@ impl Command {
     /// A command that does something in the window that has the focus.
     pub fn in_workspace(
         id: impl Into<Arc<str>>,
-        label: impl Into<SharedString>,
+        label: impl Into<Name>,
         run: impl Fn(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
     ) -> Self {
         let id = id.into();
@@ -242,7 +239,7 @@ impl Command {
 
     /// Puts the command into a menu inside of its group in the menu bar, and of its place in
     /// [`more_menu`](Self::more_menu), with the others there that name the same title.
-    pub fn submenu(mut self, title: impl Into<SharedString>) -> Self {
+    pub fn submenu(mut self, title: impl Into<Name>) -> Self {
         self.submenu = Some(title.into());
         self
     }
@@ -344,16 +341,21 @@ impl Command {
         &self.id
     }
 
-    pub fn label(&self) -> &SharedString {
-        &self.label
+    pub fn label(&self) -> SharedString {
+        self.label.text()
+    }
+
+    /// Guides use this name.
+    pub(crate) fn english_label(&self) -> &str {
+        self.label.in_language(Language::English)
     }
 
     pub(crate) fn other_names(&self) -> &'static [&'static str] {
         self.other_names
     }
 
-    pub(crate) fn submenu_title(&self) -> Option<&SharedString> {
-        self.submenu.as_ref()
+    pub(crate) fn submenu_title(&self) -> Option<SharedString> {
+        self.submenu.as_ref().map(Name::text)
     }
 
     pub fn has_fixed_keys(&self) -> bool {
@@ -361,7 +363,7 @@ impl Command {
     }
 
     pub(crate) fn menu_item(&self) -> ui::MenuItem {
-        let mut item = ui::MenuItem::action(self.label.clone(), self.action.boxed_clone());
+        let mut item = ui::MenuItem::action(self.label(), self.action.boxed_clone());
         if let Some(icon) = self.icon {
             item = item.icon(icon);
         }
@@ -373,7 +375,7 @@ impl Command {
 
     fn menu_bar_item(&self) -> MenuItem {
         MenuItem::Action {
-            name: self.label.clone(),
+            name: self.label(),
             action: self.action.boxed_clone(),
             os_action: None,
             checked: false,
@@ -400,7 +402,7 @@ impl Command {
     }
 
     /// The title that the settings list the command under.
-    pub fn group(&self) -> &SharedString {
+    pub fn group(&self) -> &Name {
         &self.group
     }
 
@@ -438,7 +440,7 @@ impl Commands {
     /// Adds commands under the title that the settings list them under. Adds none when the id of
     /// one is taken.
     pub fn register(
-        group: impl Into<SharedString>,
+        group: impl Into<Name>,
         commands: impl IntoIterator<Item = Command>,
         cx: &mut App,
     ) -> Result<(), IdTaken> {
@@ -517,7 +519,7 @@ impl Commands {
 
     /// What people call an action, for a button or a menu.
     pub fn label(action: &dyn Action, cx: &App) -> SharedString {
-        Self::find(action, cx).map_or_else(|| action.name().into(), |command| command.label.clone())
+        Self::find(action, cx).map_or_else(|| action.name().into(), |command| command.label())
     }
 
     /// The entry of a context menu for a registered command.
@@ -601,7 +603,7 @@ impl Commands {
         let commands = Self::all(cx);
         let icons = commands
             .iter()
-            .filter_map(|command| Some((command.label.clone(), command.icon?)));
+            .filter_map(|command| Some((command.label(), command.icon?)));
         icons.collect()
     }
 }
@@ -627,7 +629,7 @@ fn with_submenus(group: Vec<&Command>) -> Vec<MenuItem> {
             .iter()
             .filter(|command| command.submenu.as_ref() == Some(title));
         let submenu =
-            Menu::new(title.clone()).items(commands.map(|command| command.menu_bar_item()));
+            Menu::new(title.text()).items(commands.map(|command| command.menu_bar_item()));
         items.push(MenuItem::submenu(submenu));
     }
     items

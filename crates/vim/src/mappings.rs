@@ -1,6 +1,7 @@
 //! Keys that stand for other keys. They last until the app closes.
 
 use gpui::{App, Context, Window};
+use language::tr;
 use std::{rc::Rc, time::Duration};
 
 use crate::{
@@ -123,7 +124,7 @@ impl Vim {
             }
             (MapCommand::Unmap, Some(name)) => {
                 if shared.lines.remove(name).is_none() {
-                    self.show_message(format!("No such mapping: {from}"), cx);
+                    self.show_message(tr!("No such mapping: {from}"), cx);
                 }
             }
             (MapCommand::Unmap, None) => {
@@ -131,11 +132,11 @@ impl Vim {
                 let before = shared.mappings.clone();
                 shared.unmap(&keys, &ALL_PLACES);
                 if shared.mappings == before {
-                    self.show_message(format!("No such mapping: {from}"), cx);
+                    self.show_message(tr!("No such mapping: {from}"), cx);
                 }
             }
             (MapCommand::Map { .. }, _) if from.is_empty() || to.is_empty() => {
-                self.show_message("Type the keys and what they stand for", cx);
+                self.show_message(tr!("Type the keys and what they stand for"), cx);
             }
             (MapCommand::Map { .. }, Some(name)) => {
                 shared.lines.insert(name.to_owned(), to.to_owned());

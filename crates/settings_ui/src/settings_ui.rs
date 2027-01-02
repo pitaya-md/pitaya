@@ -45,6 +45,8 @@ pub use window::{
     SettingsWindow, open_asking_dialog, open_dialog, open_settings, open_settings_and,
 };
 
+language::translations!();
+
 actions!(
     settings_ui,
     [

@@ -7,6 +7,7 @@ use futures::{
 use gpui::{
     Action, App, Context, ParentElement, SharedString, Styled, Task, WeakEntity, Window, div,
 };
+use language::{Language, Text, tr};
 use rustc_hash::FxHashSet;
 use search::{CancelToken, Candidate, FuzzyMatch, FuzzySet};
 use ui::{IconName, IconTile, KeybindingHint, Label, LabelSize, ListRow, Tone, rems_from_px};
@@ -32,6 +33,8 @@ pub struct CommandDelegate {
 struct Entry {
     id: Arc<str>,
     label: SharedString,
+    /// In English, which guides use, and in lower case.
+    english_label: String,
     group: SharedString,
     other_names: &'static [&'static str],
     action: Box<dyn Action>,
@@ -40,7 +43,7 @@ struct Entry {
     tile: IconTile,
 }
 
-const RECENT: &str = "Recent";
+const RECENT: Text = tr!("Recent");
 
 /// A command that the palette shows.
 pub struct CommandMatch {
@@ -125,14 +128,15 @@ impl CommandDelegate {
         let entries: Rc<[Entry]> = available
             .map(|command| Entry {
                 id: command.id().clone(),
-                label: command.label().clone(),
-                group: command.group().clone(),
+                label: command.label(),
+                english_label: command.english_label().to_lowercase(),
+                group: command.group().text(),
                 other_names: command.other_names(),
                 action: command.action().boxed_clone(),
                 keys: KeybindingHint::for_action(command.action(), window, cx),
                 icon: command
                     .shown_icon()
-                    .unwrap_or_else(|| group_icon(command.group())),
+                    .unwrap_or_else(|| group_icon(command.group().in_language(Language::English))),
                 tile: command.tile(),
             })
             .collect();
@@ -154,15 +158,15 @@ impl PickerDelegate for CommandDelegate {
     type Match = CommandMatch;
 
     fn placeholder(&self) -> SharedString {
-        "What do you want to do?".into()
+        tr!("What do you want to do?").into()
     }
 
     fn verb(&self) -> SharedString {
-        "Run".into()
+        tr!("Run").into()
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
-        "No command has this name".into()
+        tr!("No command has this name").into()
     }
 
     fn search(&mut self, query: String, cx: &mut Context<Picker<Self>>) -> Task<Vec<CommandMatch>> {
@@ -185,6 +189,7 @@ impl PickerDelegate for CommandDelegate {
             !words.is_empty()
                 && !is_found.contains(index)
                 && (entry.group.to_lowercase().starts_with(&words)
+                    || entry.english_label.contains(&words)
                     || entry
                         .other_names
                         .iter()

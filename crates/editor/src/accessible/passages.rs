@@ -315,7 +315,7 @@ impl Passage {
                 }
                 #[cfg(target_os = "macos")]
                 if let Part::Heading(level) = part {
-                    let description = format!("heading level {level}");
+                    let description = language::tr!("heading level {level}");
                     builder.parent_node().set_role_description(description);
                 }
                 if !has_children {

@@ -7,6 +7,7 @@ use std::{
 };
 
 use gpui::{App, AppContext as _, Global, Task, Window};
+use language::{Text, tr};
 use ui::{Alert, AlertButton, ButtonRole, show_alert};
 use vault::{VaultInfo, VaultPath};
 
@@ -206,7 +207,7 @@ fn name(path: &Path) -> String {
     name.to_string_lossy().into_owned()
 }
 
-fn button(label: &'static str, role: ButtonRole) -> AlertButton {
+fn button(label: Text, role: ButtonRole) -> AlertButton {
     AlertButton {
         label: label.into(),
         role,
@@ -215,13 +216,13 @@ fn button(label: &'static str, role: ButtonRole) -> AlertButton {
 
 fn say_why(path: &Path, error: &io::Error, window: &mut Window, cx: &mut App) -> Task<()> {
     let message = match error.kind() {
-        io::ErrorKind::NotFound => format!("{} does not exist.", path.display()),
+        io::ErrorKind::NotFound => tr!("{path} does not exist.", path = path.display()),
         _ => format!("{}: {error}", path.display()),
     };
     let alert = Alert {
-        title: format!("“{}” cannot be opened", name(path)).into(),
+        title: tr!("“{name}” cannot be opened", name = name(path)).into(),
         message: message.into(),
-        buttons: vec![button("OK", ButtonRole::Cancel)],
+        buttons: vec![button(tr!("OK"), ButtonRole::Cancel)],
     };
     let answer = show_alert(&alert, window, cx);
     cx.spawn(async move |_| {
@@ -235,16 +236,16 @@ fn offer_vault(file: &Path, window: &mut Window, cx: &mut App) -> Task<()> {
         return Task::ready(());
     };
     let alert = Alert {
-        title: format!("“{}” is not in a vault", name(file)).into(),
-        message: format!(
-            "Pitaya opens files that are in a vault. You can open the folder “{}” as one, which adds \
-             a folder “.pitaya” to it.",
-            name(&folder)
+        title: tr!("“{file}” is not in a vault", file = name(file)).into(),
+        message: tr!(
+            "Pitaya opens files that are in a vault. You can open the folder “{folder}” \
+                      as one, which adds a folder “.pitaya” to it.",
+            folder = name(&folder)
         )
         .into(),
         buttons: vec![
-            button("Open Folder as Vault", ButtonRole::Default),
-            button("Cancel", ButtonRole::Cancel),
+            button(tr!("Open Folder as Vault"), ButtonRole::Default),
+            button(tr!("Cancel"), ButtonRole::Cancel),
         ],
     };
     let answer = show_alert(&alert, window, cx);

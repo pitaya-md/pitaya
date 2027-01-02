@@ -5,6 +5,7 @@ use gpui::{
     Subscription, TitlebarOptions, WeakEntity, Window, WindowBounds, WindowHandle, WindowOptions,
     div, prelude::FluentBuilder, px, relative, size, transparent_black,
 };
+use language::tr;
 use native_ui::{Backdrop, BackdropStyle};
 use settings::{Match, search};
 use theme::Hook;
@@ -92,7 +93,7 @@ fn show_settings(page: Option<&str>, mut then: Option<Then>, cx: &mut App) {
         window_background: native_ui::settings(cx).material.window_background(),
         window_min_size: Some(size(px(640.), px(400.))),
         titlebar: Some(TitlebarOptions {
-            title: Some("Settings".into()),
+            title: Some(tr!("Settings").into()),
             appears_transparent: true,
             traffic_light_position: None,
         }),
@@ -225,8 +226,9 @@ fn window_color(cx: &App) -> Option<Hsla> {
 
 impl SettingsWindow {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search =
-            cx.new(|cx| TextField::search("Search settings", window, cx).placeholder("Search"));
+        let search = cx.new(|cx| {
+            TextField::search(tr!("Search settings"), window, cx).placeholder(tr!("Search"))
+        });
         let scroll = ScrollHandle::new();
         cx.set_global(Scrolled {
             handle: scroll.clone(),
@@ -429,7 +431,7 @@ impl SettingsWindow {
                             .tone(Tone::Secondary),
                     )
             });
-            let row = ListRow::new(id.clone(), page.title().clone())
+            let row = ListRow::new(id.clone(), page.title())
                 .icon(page.icon())
                 .kind(ListRowKind::Navigation)
                 .selected(Some(&id) == shown.as_ref())
@@ -447,7 +449,7 @@ impl SettingsWindow {
 
     fn render_results(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
         if self.results.is_empty() {
-            let nothing = Label::new("No settings found").tone(Tone::Muted);
+            let nothing = Label::new(tr!("No settings found")).tone(Tone::Muted);
             return vec![div().p(rems_from_px(10.)).child(nothing).into_any_element()];
         }
         let results = self.results.iter().enumerate().map(|(index, found)| {
@@ -519,7 +521,7 @@ impl SettingsWindow {
 
     fn render_page(&self, window: &Window, cx: &App) -> impl IntoElement + use<> {
         let shown = self.content.as_ref();
-        let title = shown.map(|shown| shown.page.heading_text().clone());
+        let title = shown.map(|shown| shown.page.heading_text());
         let has_other_vaults = KnownVaults::open_count(cx) > 1;
         let vault = shown.filter(|_| has_other_vaults).and_then(|shown| {
             let config = shown.config.as_ref()?.upgrade()?;
@@ -589,7 +591,7 @@ impl SettingsWindow {
                             .children(failures.into_iter().enumerate().map(|(index, failure)| {
                                 let row = SettingsRow::new(
                                     format!("failure-{index}"),
-                                    "There is a problem with a settings file",
+                                    tr!("There is a problem with a settings file"),
                                 )
                                 .problem(Some(failure));
                                 div()

@@ -168,7 +168,7 @@ impl Rename {
         if std::mem::replace(&mut cx.default_global::<Renames>().is_running, true) {
             cx.defer_in(window, |workspace, _, cx| {
                 let reason = tr!("another rename is not finished yet");
-                workspace.report(tr!("The file was not renamed").as_str(), &reason, cx);
+                workspace.report(tr!("The file was not renamed"), &reason, cx);
             });
             return Task::ready(false);
         }

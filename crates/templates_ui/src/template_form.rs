@@ -322,7 +322,7 @@ impl TemplateForm {
             Err(error) => {
                 self.workspace
                     .update(cx, |workspace, cx| {
-                        workspace.report(tr!("The template was not saved").as_str(), &error, cx);
+                        workspace.report(tr!("The template was not saved"), &error, cx);
                     })
                     .ok();
             }

@@ -12,4 +12,4 @@ pub(crate) fn show_menu(_: &Menu, _: MenuPlace, _: &Window) -> Receiver<Option<u
     async_channel::bounded(1).1
 }
 
-pub(crate) fn set_menu_bar_icons(_: &[(SharedString, IconName)]) {}
+pub(crate) fn finish_menu_bar(_: &[(SharedString, IconName)], _: SharedString) {}

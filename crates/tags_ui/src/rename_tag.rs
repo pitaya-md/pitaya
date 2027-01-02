@@ -22,7 +22,7 @@ pub fn rename_tag(from: String, to: TagName, window: &mut Window, cx: &mut Conte
         workspace
             .update(cx, |workspace, cx| match done {
                 Ok(outcome) => show(&from, &to, outcome, workspace, cx),
-                Err(error) => workspace.report(tr!("The tag was not renamed").as_str(), &error, cx),
+                Err(error) => workspace.report(tr!("The tag was not renamed"), &error, cx),
             })
             .ok();
     })
@@ -49,11 +49,7 @@ async fn run(
     })?;
     if let Err(error) = colors.await {
         workspace.update(cx, |workspace, cx| {
-            workspace.report(
-                tr!("The color of the tag was not kept").as_str(),
-                &error,
-                cx,
-            );
+            workspace.report(tr!("The color of the tag was not kept"), &error, cx);
         })?;
     }
     Ok(outcome)
@@ -109,7 +105,7 @@ fn show(
             1 => tr!("“{note}” could not be changed"),
             _ => tr!("“{note}” and others could not be changed"),
         };
-        workspace.report(&failure, &reason, cx);
+        workspace.report(failure, &reason, cx);
         return;
     }
     let toast = Toast::new(ToastKind::Success, tr!("#{from} is now {to}"));

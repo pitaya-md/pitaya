@@ -3,6 +3,7 @@
 use std::{cmp::Reverse, rc::Rc};
 
 use gpui::{App, AppContext, Context, Entity, Global, Task, Window};
+use language::tr;
 use markdown_ui::{LinkTarget, OpenLink, Subpath, address_scheme};
 use note_text::{FileLink, LinkedPlace, find_place};
 use ui::{Alert, AlertButton, ButtonRole, Toast, ToastKind, show_alert};
@@ -217,21 +218,21 @@ impl Workspace {
             "http" | "https" | "mailto" => cx.open_url(&address),
             // These can run a program.
             "file" | "javascript" | "data" | "vbscript" => {
-                let toast = Toast::new(ToastKind::Info, "This link was not opened")
-                    .description("It leads to a file outside the vault or to a script.");
+                let toast = Toast::new(ToastKind::Info, tr!("This link was not opened"))
+                    .description(tr!("It leads to a file outside the vault or to a script."));
                 self.show_toast(toast, cx);
             }
             _ => {
                 let alert = Alert {
-                    title: "Open this link in another app?".into(),
+                    title: tr!("Open this link in another app?").into(),
                     message: address.clone().into(),
                     buttons: vec![
                         AlertButton {
-                            label: "Open".into(),
+                            label: tr!("Open").into(),
                             role: ButtonRole::Default,
                         },
                         AlertButton {
-                            label: "Cancel".into(),
+                            label: tr!("Cancel").into(),
                             role: ButtonRole::Cancel,
                         },
                     ],
@@ -264,8 +265,7 @@ impl Workspace {
                 LinkEnd::File(path) => this.open_at(path, subpath, place, window, cx),
                 LinkEnd::Missing(Some(path)) => this.offer_note(path, place, window, cx),
                 LinkEnd::Missing(None) => {
-                    let toast =
-                        Toast::new(ToastKind::Info, format!("“{name}” is not in the vault"));
+                    let toast = Toast::new(ToastKind::Info, tr!("“{name}” is not in the vault"));
                     this.show_toast(toast, cx);
                 }
             })
@@ -283,15 +283,15 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let alert = Alert {
-            title: format!("Create “{}”?", title(&path)).into(),
-            message: "There is no note with this name yet.".into(),
+            title: tr!("Create “{name}”?", name = title(&path)).into(),
+            message: tr!("There is no note with this name yet.").into(),
             buttons: vec![
                 AlertButton {
-                    label: "Create Note".into(),
+                    label: tr!("Create Note").into(),
                     role: ButtonRole::Default,
                 },
                 AlertButton {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     role: ButtonRole::Cancel,
                 },
             ],

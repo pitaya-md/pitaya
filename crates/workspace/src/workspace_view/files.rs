@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use futures::FutureExt;
 use gpui::{App, AppContext, ClipboardItem, Context, Global, Task, Window};
+use language::tr;
 use ui::{Alert, AlertButton, ButtonRole, ModalKind, Toast, ToastKind, show_alert};
 use vault::{FileName, RecoveredId, RecoveredItem, TrashId, Vault, VaultPath};
 
@@ -78,7 +79,7 @@ impl Workspace {
     }
 
     pub(super) fn new_note(&mut self, _: &NewNote, window: &mut Window, cx: &mut Context<Self>) {
-        let Ok(name) = FileName::parse("Untitled.md") else {
+        let Ok(name) = FileName::parse(tr!("Untitled.md").as_str()) else {
             return;
         };
         let path = self.target_folder(window, cx).join(&name);
@@ -109,7 +110,7 @@ impl Workspace {
             .update(cx, |vault, cx| vault.create_note(path, cx));
         self.then(
             created,
-            "The note was not created",
+            tr!("The note was not created"),
             window,
             cx,
             move |this, path, window, cx| this.open_and_reveal(place, path, reveal, window, cx),
@@ -122,7 +123,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Ok(name) = FileName::parse("Untitled") else {
+        let Ok(name) = FileName::parse(tr!("Untitled").as_str()) else {
             return;
         };
         let path = self.target_folder(window, cx).join(&name);
@@ -131,7 +132,7 @@ impl Workspace {
             .update(cx, |vault, cx| vault.create_folder(path, cx));
         self.then(
             created,
-            "The folder was not created",
+            tr!("The folder was not created"),
             window,
             cx,
             |this, path, window, cx| {
@@ -174,7 +175,7 @@ impl Workspace {
                 self.move_file(path.clone(), folder.join(&name), window, cx)
             }
             Err(error) => {
-                self.report("The file was not renamed", &error, cx);
+                self.report(tr!("The file was not renamed"), &error, cx);
                 Task::ready(false)
             }
         }
@@ -210,7 +211,7 @@ impl Workspace {
             let moved = moved.await;
             if let Err(error) = &moved {
                 let report = |this: &mut Self, cx: &mut Context<Self>| {
-                    this.report("The file was not moved", error, cx);
+                    this.report(tr!("The file was not moved"), error, cx);
                 };
                 this.update(cx, report).ok();
             }
@@ -225,7 +226,7 @@ impl Workspace {
         let copied = self.vault.read(cx).duplicate(path, cx);
         self.then(
             copied,
-            "The file was not copied",
+            tr!("The file was not copied"),
             window,
             cx,
             |_, _, _, _| {},
@@ -249,7 +250,7 @@ impl Workspace {
         let trashed = self.vault.update(cx, |vault, cx| vault.trash(path, cx));
         self.then(
             trashed,
-            "The file was not moved to the trash",
+            tr!("The file was not moved to the trash"),
             window,
             cx,
             move |this, id, _, cx| this.offer_undo(name, id, cx),
@@ -258,8 +259,8 @@ impl Workspace {
 
     fn offer_undo(&mut self, name: String, id: TrashId, cx: &mut Context<Self>) {
         let this = cx.weak_entity();
-        let toast = Toast::new(ToastKind::Success, format!("“{name}” is in the trash")).action(
-            "Undo",
+        let toast = Toast::new(ToastKind::Success, tr!("“{name}” is in the trash")).action(
+            tr!("Undo"),
             move |window, cx| {
                 this.update(cx, |this, cx| {
                     this.restore(id.clone(), window, cx).detach();
@@ -289,7 +290,7 @@ impl Workspace {
                         this.open_path(path, None, window, cx);
                     }
                 }
-                Err(error) => this.report("The file was not restored", &error, cx),
+                Err(error) => this.report(tr!("The file was not restored"), &error, cx),
             })
             .ok();
             is_restored
@@ -305,14 +306,14 @@ impl Workspace {
         let texts = self.vault.read(cx).run(read_recovered, cx);
         self.then(
             texts,
-            "Recovered texts could not be read",
+            tr!("Recovered texts could not be read"),
             window,
             cx,
             |this, texts, window, cx| {
                 let workspace = cx.weak_entity();
                 let view = cx.new(|cx| RecoveredTexts::new(texts, workspace, cx));
                 this.modals.update(cx, |modals, cx| {
-                    modals.open(ModalKind::Dialog, "Recovered texts", view, window, cx);
+                    modals.open(ModalKind::Dialog, tr!("Recovered texts"), view, window, cx);
                 });
             },
         );
@@ -325,11 +326,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Task<bool> {
-        let name = item.name.as_deref().unwrap_or("Recovered.md");
+        let name = item.name.as_deref().unwrap_or(tr!("Recovered.md").as_str());
         let path = match VaultPath::parse(name) {
             Ok(path) => path,
             Err(error) => {
-                self.report("The text was not restored", &error, cx);
+                self.report(tr!("The text was not restored"), &error, cx);
                 return Task::ready(false);
             }
         };
@@ -342,7 +343,7 @@ impl Workspace {
             let is_restored = restored.is_ok();
             this.update_in(cx, |this, window, cx| match restored {
                 Ok(saved) => this.open_path(saved.path, None, window, cx),
-                Err(error) => this.report("The text was not restored", &error, cx),
+                Err(error) => this.report(tr!("The text was not restored"), &error, cx),
             })
             .ok();
             is_restored
@@ -359,9 +360,9 @@ impl Workspace {
                 Ok(bytes) => {
                     let text = String::from_utf8_lossy(&bytes).into_owned();
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
-                    this.show_toast(Toast::new(ToastKind::Success, "Text copied"), cx);
+                    this.show_toast(Toast::new(ToastKind::Success, tr!("Text copied")), cx);
                 }
-                Err(error) => this.report("The text was not copied", &error, cx),
+                Err(error) => this.report(tr!("The text was not copied"), &error, cx),
             })
             .ok();
         })
@@ -376,15 +377,15 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Task<bool> {
         let alert = Alert {
-            title: "Delete this text for good?".into(),
-            message: "It is in no note, and it does not go to the trash.".into(),
+            title: tr!("Delete this text for good?").into(),
+            message: tr!("It is in no note, and it does not go to the trash.").into(),
             buttons: vec![
                 AlertButton {
-                    label: "Delete".into(),
+                    label: tr!("Delete").into(),
                     role: ButtonRole::Destructive,
                 },
                 AlertButton {
-                    label: "Keep".into(),
+                    label: tr!("Keep").into(),
                     role: ButtonRole::Cancel,
                 },
             ],
@@ -400,7 +401,7 @@ impl Workspace {
                 .await;
             if let Err(error) = &deleted {
                 this.update(cx, |this, cx| {
-                    this.report("The text was not deleted", error, cx);
+                    this.report(tr!("The text was not deleted"), error, cx);
                 })
                 .ok();
             }
@@ -412,18 +413,20 @@ impl Workspace {
         let recovered = self.vault.read(cx).run(vault::Vault::recovered, cx);
         self.then(
             recovered,
-            "Recovered texts could not be read",
+            tr!("Recovered texts could not be read"),
             window,
             cx,
             |this, found, _, cx| {
                 if found.is_empty() {
                     return;
                 }
-                let text = match found.len() {
-                    1 => "A text was kept that could not go into its note".to_owned(),
-                    count => format!("{count} texts were kept that could not go into their notes"),
-                };
-                let toast = Toast::new(ToastKind::Info, text).action("Show", |window, cx| {
+                let count = found.len();
+                let text = tr!(
+                    count,
+                    one: "{count} text was kept that could not go into its note",
+                    other: "{count} texts were kept that could not go into their notes"
+                );
+                let toast = Toast::new(ToastKind::Info, text).action(tr!("Show"), |window, cx| {
                     window.dispatch_action(Box::new(ShowRecoveredTexts), cx);
                 });
                 this.show_toast(toast, cx);

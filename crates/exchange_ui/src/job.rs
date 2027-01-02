@@ -397,7 +397,7 @@ fn finish(
             let error = format!("{error:#}");
             log::error!("{title}: {error}");
             workspace
-                .update(cx, |workspace, cx| workspace.report(&title, &error, cx))
+                .update(cx, |workspace, cx| workspace.report(title, &error, cx))
                 .ok();
             return;
         }

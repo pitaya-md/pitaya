@@ -8,6 +8,7 @@ use std::{
 };
 
 use gpui::{ClipboardEntry, ClipboardItem, Image};
+use language::tr;
 use markdown_ui::is_image;
 use settings::{EditorSettings, ImageStorage};
 use vault::{FileName, PathError, Vault, VaultPath};
@@ -65,7 +66,7 @@ impl Attachment {
             Self::File(file) if file.is_dir() => {
                 return Err(io::Error::new(
                     io::ErrorKind::IsADirectory,
-                    "a note can hold files, and this is a folder",
+                    tr!("a note can hold files, and this is a folder").as_str(),
                 ));
             }
             Self::File(file) => (portable_name(&file), fs::read(&file)?),

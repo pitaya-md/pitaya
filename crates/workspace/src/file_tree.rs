@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
     IntoElement, ParentElement, Render, Styled, Subscription, Task, WeakEntity, Window, div,
 };
+use language::tr;
 use rustc_hash::FxHashSet;
 use serde::Deserialize;
 use serde_json::Value;
@@ -60,7 +61,7 @@ impl FileTree {
         let open = |request, window: &mut Window, cx: &mut App| {
             cx.new(|cx| Self::new(request, window, cx))
         };
-        PanelKind::new(Self::ID, "Notes", IconName::Folder, Side::Left, open).section()
+        PanelKind::new(Self::ID, tr!("Notes"), IconName::Folder, Side::Left, open).section()
     }
 
     fn new(request: OpenPanel, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -70,7 +71,7 @@ impl FileTree {
             workspace,
         } = request;
         let expanded: Vec<VaultPath> = Vec::deserialize(state).unwrap_or_default();
-        let tree = cx.new(|cx| Tree::new("Files", cx).movable());
+        let tree = cx.new(|cx| Tree::new(tr!("Files"), cx).movable());
         let subscriptions = [
             cx.subscribe_in(&tree, window, Self::handle_tree_event),
             cx.subscribe_in(&vault, window, |this, _, event, window, cx| match event {
@@ -239,7 +240,7 @@ impl FileTree {
             return;
         };
         let field = cx.new(|cx| {
-            let mut field = TextField::new("New name", window, cx);
+            let mut field = TextField::new(tr!("New name"), window, cx);
             let is_folder = self
                 .vault
                 .read(cx)

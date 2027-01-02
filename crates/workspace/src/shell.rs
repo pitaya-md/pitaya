@@ -9,6 +9,7 @@ use gpui::{
     SharedString, Styled, Subscription, Task, TitlebarOptions, Window, WindowBounds, WindowHandle,
     WindowOptions, div, point, prelude::FluentBuilder, px, size,
 };
+use language::tr;
 use settings::{Field, Page, VaultFile, VaultSettings};
 use settings_ui::{
     VaultConfig, active_vault, create_vault, open_settings, provide_fields, set_active_vault,
@@ -287,7 +288,7 @@ pub(crate) fn choose_vault(cx: &mut App) {
         files: false,
         directories: true,
         multiple: false,
-        prompt: Some("Open Vault".into()),
+        prompt: Some(tr!("Open Vault").into()),
     });
     cx.spawn(async move |cx| {
         if let Ok(Ok(Some(paths))) = chosen.await
@@ -306,7 +307,7 @@ pub(crate) fn ask_for_new_folder(cx: &mut App) {
         .and_then(|vault| vault.path.parent().map(Path::to_owned))
         .or_else(std::env::home_dir)
         .unwrap_or_default();
-    let chosen = cx.prompt_for_new_path(&parent, Some("My Notes"));
+    let chosen = cx.prompt_for_new_path(&parent, Some(tr!("My Notes").as_str()));
     cx.spawn(async move |cx| {
         let Ok(Ok(Some(path))) = chosen.await else {
             return;
@@ -637,7 +638,7 @@ impl Shell {
                 }
                 workspace.update(cx, |workspace, cx| {
                     if let Some(Err(error)) = located {
-                        workspace.report("That folder was not opened", &error, cx);
+                        workspace.report(tr!("That folder was not opened"), &error, cx);
                     }
                     if workspace.vault().read(cx).is_lost() {
                         workspace.show_lost(cx);

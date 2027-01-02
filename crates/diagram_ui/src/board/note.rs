@@ -122,7 +122,7 @@ pub(crate) fn insert_drawing(
     });
     match is_inserted {
         Ok(()) => show_board(workspace, document, &Copy { id, nth: 0 }, window, cx),
-        Err(error) => workspace.report(tr!("The drawing could not be added").as_str(), &error, cx),
+        Err(error) => workspace.report(tr!("The drawing could not be added"), &error, cx),
     }
 }
 
