@@ -16,6 +16,7 @@ path = "src/drawing.rs"
 base64ct.workspace = true
 html-escape.workspace = true
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+large_stack.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 system_fonts.workspace = true

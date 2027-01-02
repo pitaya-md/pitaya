@@ -41,6 +41,7 @@ image_base = { path = "crates/image_base" }
 html_markdown = { path = "crates/html_markdown" }
 import = { path = "crates/import" }
 language_model = { path = "crates/language_model" }
+large_stack = { path = "crates/large_stack" }
 link_rename = { path = "crates/link_rename" }
 live_index = { path = "crates/live_index" }
 markdown = { path = "crates/markdown" }

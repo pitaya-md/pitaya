@@ -9,6 +9,7 @@ use gpui::{
     SvgSize, SvgTextFont, Task, WeakEntity, Window, div, img, prelude::FluentBuilder, px, relative,
     size,
 };
+use large_stack::with_large_stack;
 use markdown_ui::{LinkTarget, OpenLink};
 use mermaid::{Canceller, Look, Svg};
 use ui::{
@@ -20,7 +21,6 @@ use workspace::{Document, Workspace};
 use crate::{
     board::{Copy, open_board, show_board},
     look::look,
-    roomy::roomy,
     source::{Content, Kind},
     tab::open_diagram,
     viewer::show_diagram,
@@ -304,7 +304,9 @@ impl DiagramView {
             return;
         }
         let svg = svg.clone();
-        let words = cx.background_spawn(async move { roomy(|| diagram_words(&svg)).flatten() });
+        let words = cx.background_spawn(async move {
+            with_large_stack("diagram", || diagram_words(&svg)).flatten()
+        });
         self.listening = Some(cx.spawn(async move |this, cx| {
             let words = words.await;
             this.update(cx, |this, cx| {
@@ -350,8 +352,10 @@ impl DiagramView {
                 cx.background_executor().timer(pause).await;
             }
             let read = cx.background_spawn(async move {
-                roomy(|| State::read(&content, look.as_ref(), &handle, &renderer))
-                    .unwrap_or_else(|| State::Broken(UNREADABLE.into()))
+                with_large_stack("diagram", || {
+                    State::read(&content, look.as_ref(), &handle, &renderer)
+                })
+                .unwrap_or_else(|| State::Broken(UNREADABLE.into()))
             });
             let state = read.await;
             this.update(cx, |this, cx| {
@@ -393,7 +397,9 @@ impl DiagramView {
         let renderer = cx.svg_renderer();
         let svg = parsed.svg.clone();
         let painted = cx.background_spawn(async move {
-            roomy(|| renderer.render_parsed(&svg, SvgSize::Size(size)))
+            with_large_stack("diagram", || {
+                renderer.render_parsed(&svg, SvgSize::Size(size))
+            })
         });
         let task = cx.spawn(async move |this, cx| {
             let painted = painted.await;
