@@ -504,6 +504,7 @@ impl Engine {
                     | Problem::NoAccess
                     | Problem::Plan(_)
                     | Problem::ServerTooOld
+                    | Problem::AppTooOld
                     | Problem::WrongKey,
                 ),
                 _,
@@ -631,7 +632,7 @@ impl Engine {
                 todo.attempts += 1;
                 let mut wait = Duration::from_secs(FILE_RETRIES[retry]);
                 let is_full = reason == ServerError::VaultFull.to_string();
-                if is_full {
+                if is_full || reason == ServerError::ServerFull.to_string() {
                     wait = wait.min(LONGEST_FULL_RETRY);
                 }
                 todo.due = now + wait;

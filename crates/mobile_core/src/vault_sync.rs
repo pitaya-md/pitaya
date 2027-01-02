@@ -462,6 +462,7 @@ impl From<&sync_engine::Problem> for ProblemLine {
             Problem::NoAccess => ("noAccess", "You no longer have access to this vault."),
             Problem::Plan(block) => (plan_problem(*block), "The plan does not include sync."),
             Problem::ServerTooOld => ("serverTooOld", "The server is too old for this app."),
+            Problem::AppTooOld => ("server", "This app is too old for the server."),
             Problem::WrongKey => ("wrongKey", "The key does not open this vault."),
             Problem::VaultLost => ("vaultLost", "The folder of the vault is gone."),
             Problem::Device(reason) => ("device", reason.as_str()),
