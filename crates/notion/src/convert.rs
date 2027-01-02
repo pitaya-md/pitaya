@@ -3,7 +3,6 @@
 use import::{Findings, Fitted, portable};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
-use vault::VaultPath;
 
 use crate::{
     Finding, Source,
@@ -30,7 +29,6 @@ const LONGEST_ICON: usize = 32;
 pub(crate) fn note(
     source: &Source,
     links: &IncomingLinks,
-    folder: &VaultPath,
     file: &SourceFile,
     html: &[u8],
     fitted: &[Vec<Fitted>],
@@ -38,7 +36,7 @@ pub(crate) fn note(
     let dom = Dom::parse(html);
     let mut page = Page {
         source,
-        links: Links { links, folder },
+        links: Links { links },
         file,
         findings: Findings::default(),
         collection_title: None,

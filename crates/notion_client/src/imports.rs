@@ -236,7 +236,9 @@ pub struct Download {
 impl Download {
     /// Brings everything that is not here yet or changed in Notion. This takes long: it is not for the
     /// thread of a window.
-    pub fn run(&self, client: &Client, progress: &Progress) -> Result<Summary> {
+    ///
+    /// Answers what is here, and why it stopped before the end.
+    pub fn run(&self, client: &Client, progress: &Progress) -> (Summary, Option<Error>) {
         let crawl = Crawl::new(client, &self.folder, &self.choice.excluded, progress);
         crawl.run(&self.choice.roots)
     }

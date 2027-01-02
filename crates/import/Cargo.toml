@@ -1,6 +1,6 @@
 [package]
 name = "import"
-description = "What every import from another app needs: a folder that appears complete, and an account of what came."
+description = "What every import from another app needs: notes that come whole, a record of them, and a report."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,6 +15,13 @@ path = "src/import.rs"
 [dependencies]
 log.workspace = true
 notes_index.workspace = true
+parking_lot.workspace = true
 properties.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 vault.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tempfile.workspace = true
