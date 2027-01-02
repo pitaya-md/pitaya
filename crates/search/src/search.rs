@@ -33,6 +33,8 @@ pub use store::{LoadError, SaveError};
 pub use text_search::TextSearch;
 pub use tokens::for_each_token as for_each_word;
 
+language::translations!();
+
 /// The text that a reader of the note sees, without most marks of Markdown.
 pub fn plain_text(body: &str) -> String {
     plain_text::PlainText::parse(body).text

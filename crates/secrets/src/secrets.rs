@@ -4,6 +4,7 @@
 #[cfg_attr(target_os = "linux", path = "secret_service.rs")]
 mod keychain;
 
+use language::tr;
 use std::{collections::HashMap, fmt};
 
 use parking_lot::Mutex;
@@ -12,6 +13,8 @@ use thiserror::Error;
 use zeroize::Zeroizing;
 
 pub use keychain::Keychain;
+
+language::translations!();
 
 /// Text that never appears in debug output and leaves memory when it is dropped.
 #[derive(Clone, PartialEq, Eq)]
@@ -49,7 +52,7 @@ impl<'de> Deserialize<'de> for Secret {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("the keychain is not available: {0}")]
+#[error("{}", tr!("the keychain is not available: {reason}", reason = .0))]
 pub struct SecretError(pub String);
 
 /// Where a session is kept between two starts of the app. Each name holds one value.

@@ -1,6 +1,7 @@
 //! Files that the person may no longer open. The copy here goes to the trash, and no text of it is
 //! sent again, because the place where it was can be open to more people by now.
 
+use language::{Text, tr};
 use sync::{ContentHash, PathMap, SyncPath};
 use sync_client::Error as ServerError;
 use vault::VaultPath;
@@ -15,9 +16,9 @@ use crate::{
     store::Seen,
 };
 
-const WITHHELD: &str =
-    "it comes from a file that you can no longer open. To sync it, save it under another name";
-const UNSENT: &str = "with changes that were never sent";
+const WITHHELD: Text =
+    tr!("it comes from a file that you can no longer open. To sync it, save it under another name");
+const UNSENT: Text = tr!("with changes that were never sent");
 
 /// The name of a file, in two parts, without the number that a copy gets when its name is taken.
 fn name_of(path: &SyncPath) -> (&str, &str) {
@@ -153,7 +154,7 @@ impl Engine {
         let detail = if record.ancestor == Some(seen.hash) {
             ""
         } else {
-            UNSENT
+            UNSENT.as_str()
         };
         self.logged(Outcome::Done, ActivityKind::Lost, path, detail)
     }
@@ -178,7 +179,7 @@ impl Engine {
         if self.store.file(path).is_some() && !place.is_config() {
             return self.trash_lost(path, place).map(Some);
         }
-        Ok(Some(Outcome::Later(WITHHELD.to_owned())))
+        Ok(Some(Outcome::Later(WITHHELD.into())))
     }
 
     /// What was lost stays so when its folder gets another name.

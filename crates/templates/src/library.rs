@@ -1,3 +1,4 @@
+use language::tr;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
@@ -37,13 +38,13 @@ pub enum TemplateError {
     StatePath(#[from] StatePathError),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
-    #[error("there is no template \"{0}\"")]
+    #[error("{}", tr!("there is no template \"{name}\"", name = .0))]
     Missing(String),
-    #[error("a template needs a name")]
+    #[error("{}", tr!("a template needs a name"))]
     NoName,
-    #[error("a new note needs a title")]
+    #[error("{}", tr!("a new note needs a title"))]
     NoTitle,
-    #[error("a new note goes to a folder of the vault that is not the one of the app")]
+    #[error("{}", tr!("a new note goes to a folder of the vault that is not the one of the app"))]
     OutsideVault,
 }
 

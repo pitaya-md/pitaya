@@ -14,8 +14,10 @@ path = "src/picture_files.rs"
 
 [dependencies]
 image = { workspace = true, features = ["jpeg", "png", "webp"] }
+language.workspace = true
 thiserror.workspace = true
 usvg.workspace = true
 
 [dev-dependencies]
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+language = { workspace = true, features = ["test-support"] }

@@ -1,3 +1,4 @@
+use language::tr;
 use std::path::Path;
 
 use css::ColorScheme;
@@ -19,19 +20,20 @@ pub enum PackageError {
     Refused(#[from] Refusal),
     #[error(transparent)]
     Web(#[from] WebError),
-    #[error("the release has no {0}")]
+    #[error("{}", tr!("the release has no {file}", file = .0))]
     Missing(String),
-    #[error("the author took down the files of this version")]
+    #[error("{}", tr!("the author took down the files of this version"))]
     Gone,
-    #[error("{0} is not the file that the marketplace checked, so nothing was installed")]
+    #[error("{}", tr!("{file} is not the file that the marketplace checked, so nothing was \
+                       installed", file = .0))]
     Changed(String),
-    #[error("its manifest is not valid: {0}")]
+    #[error("{}", tr!("its manifest is not valid: {error}", error = .0))]
     Plugin(serde_json::Error),
-    #[error("its manifest is not valid: {0}")]
+    #[error("{}", tr!("its manifest is not valid: {error}", error = .0))]
     Theme(#[from] theme::ManifestError),
-    #[error("its manifest names a file outside of it: {0}")]
+    #[error("{}", tr!("its manifest names a file outside of it: {error}", error = .0))]
     Path(#[from] PathError),
-    #[error("the release is of \"{0}\"")]
+    #[error("{}", tr!("the release is of \"{id}\"", id = .0))]
     OtherId(String),
 }
 

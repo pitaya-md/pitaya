@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io::{self, Read},
     sync::{
@@ -500,7 +501,7 @@ pub(crate) fn read_up_to(body: Box<dyn Read + Send>, max: u64) -> Result<Vec<u8>
     let failed = |error: io::Error| TransportError::Failed(error.to_string());
     let read = body.take(max + 1).read_to_end(&mut bytes).map_err(failed)?;
     if read as u64 > max {
-        return Err(TransportError::Failed("the answer is too long".to_owned()));
+        return Err(TransportError::Failed(tr!("the answer is too long").into()));
     }
     Ok(bytes)
 }

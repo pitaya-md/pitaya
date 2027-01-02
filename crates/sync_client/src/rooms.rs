@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     collections::VecDeque,
     io::{self, Read, Write},
@@ -387,14 +388,18 @@ fn lost(error: impl ToString) -> Refused {
 
 fn open_wire(server: &str) -> Result<(Wire, TcpStream), Refused> {
     let url = Url::parse(server).map_err(lost)?;
-    let host = url.host().ok_or_else(|| lost("no host"))?;
-    let port = url.port_or_known_default().ok_or_else(|| lost("no port"))?;
+    let host = url
+        .host()
+        .ok_or_else(|| lost(tr!("the address is not valid")))?;
+    let port = url
+        .port_or_known_default()
+        .ok_or_else(|| lost(tr!("the address is not valid")))?;
     let addresses: Vec<_> = match &host {
         Host::Domain(name) => (*name, port).to_socket_addrs().map_err(lost)?.collect(),
         Host::Ipv4(address) => vec![(*address, port).into()],
         Host::Ipv6(address) => vec![(*address, port).into()],
     };
-    let mut result = Err(lost("the server has no address"));
+    let mut result = Err(lost(tr!("the server has no address")));
     for address in addresses {
         result = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).map_err(lost);
         if result.is_ok() {
@@ -451,10 +456,10 @@ fn shake_hands(wire: Wire, address: &str) -> Result<WebSocket<Wire>, Refused> {
                     429 => CloseReason::TooMany,
                     _ => CloseReason::Network,
                 };
-                (reason, format!("the server answered {status}"))
+                (reason, tr!("the server answered {status}"))
             }
             HandshakeError::Failure(error) => lost(error),
-            HandshakeError::Interrupted(_) => lost("the server did not answer in time"),
+            HandshakeError::Interrupted(_) => lost(tr!("the server did not answer in time")),
         })?;
     let wire = socket.get_mut();
     wire.is_connecting = false;

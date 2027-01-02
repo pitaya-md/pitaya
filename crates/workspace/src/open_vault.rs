@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     cell::{Cell, RefCell},
     path::Path,
@@ -215,9 +216,9 @@ impl AwaitedChange {
 /// Why [`OpenVault::while_held`] did not do what it was asked for.
 #[derive(Debug, thiserror::Error)]
 pub enum HeldError<E> {
-    #[error("“{0}” could not be saved first")]
+    #[error("{}", tr!("“{note}” could not be saved first", note = .0))]
     Unsaved(VaultPath),
-    #[error("the vault was closed")]
+    #[error("{}", tr!("the vault was closed"))]
     Closed,
     #[error(transparent)]
     Action(E),

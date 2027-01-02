@@ -15,6 +15,7 @@ bench = false
 
 [dependencies]
 jiff = { workspace = true, features = ["serde"] }
+language.workspace = true
 log.workspace = true
 markdown.workspace = true
 merge.workspace = true
@@ -29,6 +30,7 @@ uuid.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 proptest.workspace = true
 

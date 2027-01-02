@@ -95,11 +95,17 @@ pub struct DatabaseConfig {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
-    #[error("the database settings are not a mapping")]
+    #[error("{}", tr!("the database settings are not a mapping"))]
     NotMapping,
-    #[error("the database settings have version {0}, which this app does not know")]
+    #[error(
+        "{}",
+        tr!(
+            "the database settings have version {version}, which this app does not know",
+            version = .0
+        )
+    )]
     UnknownVersion(String),
-    #[error("the database settings cannot be read")]
+    #[error("{}", tr!("the database settings cannot be read"))]
     Unreadable,
 }
 

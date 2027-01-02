@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, sync::Arc};
 
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,8 @@ use crate::{AgentName, Reach};
 pub struct AgentId(Arc<str>);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("the id of an agent has 1 to {MAX_AGENT_ID} lowercase letters, digits and hyphens")]
+#[error("{}", tr!("the id of an agent has 1 to {MAX_AGENT_ID} lowercase letters, digits and \
+                   hyphens"))]
 pub struct InvalidAgentId;
 
 const MAX_AGENT_ID: usize = 32;

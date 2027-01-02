@@ -14,6 +14,7 @@
 	"File": "Arquivo",
 	"For notes and documents that you already have": "Para notas e documentos que você já tem",
 	"Get a vault from my account": "Trazer um cofre da minha conta",
+	"Give the vault a name": "Dê um nome ao cofre",
 	"I have an invitation": "Tenho um convite",
 	"Import Obsidian vault": "Importar cofre do Obsidian",
 	"It is a normal folder. You can change its name and its place later.": "É uma pasta comum. Você pode mudar o nome e o lugar dela depois.",
@@ -48,6 +49,9 @@
 	"System": "Sistema",
 	"The Welcome Note Was Not Made": "A nota de boas-vindas não foi criada",
 	"The files stay where they are. This is only what the app shows.": "Os arquivos ficam onde estão. Isto é só o que o app mostra.",
+	"The folder cannot be made: {error}": "Não foi possível criar a pasta: {error}",
+	"The name cannot be used: {error}": "Não é possível usar o nome: {error}",
+	"The name cannot contain a slash or start with a dot": "O nome não pode ter barra nem começar com ponto",
 	"There are no notes in it yet. Pitaya adds a small hidden folder for its settings.": "Ainda não há notas nela. O Pitaya acrescenta uma pequena pasta oculta para as configurações.",
 	"Today": "Hoje",
 	"Use my own server": "Usar meu próprio servidor",
@@ -63,5 +67,6 @@
 	"{chosen} of {count} items": "{chosen} de {count} itens",
 	"{count} note": "{count} nota",
 	"{count} notes": "{count} notas",
-	"{items}, at least {notes}": "{items}, pelo menos {notes}"
+	"{items}, at least {notes}": "{items}, pelo menos {notes}",
+	"“{folder}” has files in it already. Choose another name, or open it as a folder": "“{folder}” já tem arquivos. Escolha outro nome ou abra como pasta"
 }

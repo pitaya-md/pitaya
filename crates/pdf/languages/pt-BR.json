@@ -1,0 +1,12 @@
+{
+	"reading this file took too long": "a leitura deste arquivo demorou demais",
+	"the outline cannot be read": "não é possível ler o sumário",
+	"the reader of PDF files cannot start: {error}": "não foi possível iniciar o leitor de PDF: {error}",
+	"the reader of this file gave an answer that makes no sense": "o leitor deste arquivo deu uma resposta que não faz sentido",
+	"the reader of this file stopped": "o leitor deste arquivo parou",
+	"this computer cannot keep a PDF file away from your other files, so Pitaya does not open it": "este computador não consegue isolar um PDF dos seus outros arquivos, então o Pitaya não o abre",
+	"this file is damaged, or it is not a PDF": "este arquivo está danificado ou não é um PDF",
+	"this file is encrypted in a way that Pitaya cannot read": "este arquivo tem uma criptografia que o Pitaya não consegue ler",
+	"this file needs a password": "este arquivo precisa de uma senha",
+	"this page cannot be read": "não é possível ler esta página"
+}

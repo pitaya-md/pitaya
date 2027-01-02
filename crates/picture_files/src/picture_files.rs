@@ -1,6 +1,7 @@
 //! Checks the pictures that themes put behind the app, which come from strangers. Nothing here
 //! decodes one.
 
+use language::tr;
 use std::{io::Cursor, sync::Arc};
 
 use image::{ImageFormat, ImageReader, codecs::webp::WebPDecoder};
@@ -8,6 +9,8 @@ use usvg::{
     ClipPath, Group, ImageHrefResolver, Mask, Node, Options, Tree, WriteOptions,
     roxmltree::{Document, ParsingOptions},
 };
+
+language::translations!();
 
 /// For one picture.
 pub const MOST_BYTES: usize = 32 * 1024 * 1024;
@@ -28,13 +31,13 @@ const MOST_LAYERS: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, thiserror::Error)]
 pub enum PictureError {
-    #[error("the file is damaged or not a PNG, JPEG, WebP or SVG")]
+    #[error("{}", tr!("the file is damaged or not a PNG, JPEG, WebP or SVG"))]
     Broken,
-    #[error("the picture is too large")]
+    #[error("{}", tr!("the picture is too large"))]
     TooLarge,
-    #[error("the picture moves")]
+    #[error("{}", tr!("the picture moves"))]
     Animated,
-    #[error("the drawing has text, pictures, patterns or effects")]
+    #[error("{}", tr!("the drawing has text, pictures, patterns or effects"))]
     NotOnlyShapes,
 }
 

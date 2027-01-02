@@ -1,0 +1,21 @@
+{
+	"a batch frame is larger than allowed": "uma parte da resposta é maior do que o permitido",
+	"not enough memory to derive the key": "não há memória suficiente para calcular a chave",
+	"the account uses key derivation parameters this version does not support": "a conta usa um cálculo de chave que esta versão não conhece",
+	"the address answered, but it is not a Pitaya server": "o endereço respondeu, mas não é um servidor do Pitaya",
+	"the batch response ended in the middle of a frame": "a resposta terminou no meio de uma parte",
+	"the data was changed or sealed with another key": "os dados mudaram ou foram fechados com outra chave",
+	"the operating system did not provide random bytes": "o sistema operacional não forneceu dados aleatórios",
+	"the path contains a backslash or a NUL character": "o caminho tem uma barra invertida ou um caractere NUL",
+	"the path has an empty, `.` or `..` component": "o caminho tem uma parte vazia, `.` ou `..`",
+	"the path is absolute": "o caminho é absoluto",
+	"the path is empty": "o caminho está vazio",
+	"the recovery key is not valid": "a chave de recuperação não é válida",
+	"the server answered {status}{detail}": "o servidor respondeu {status}{detail}",
+	"the server has an access rule for this path that this version cannot read": "o servidor tem uma regra de acesso para este caminho que esta versão não consegue ler",
+	"the server is too old for this version of the app": "o servidor é antigo demais para esta versão do app",
+	"the server left out the access level of a restricted member": "o servidor não mandou o nível de acesso de um membro restrito",
+	"the server left out the account's key derivation salt": "o servidor não mandou o sal da chave da conta",
+	"the server sent an unexpected payload: {error}": "o servidor mandou dados inesperados: {error}",
+	"this version of the app is too old for the server": "esta versão do app é antiga demais para o servidor"
+}

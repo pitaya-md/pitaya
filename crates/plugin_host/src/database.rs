@@ -114,7 +114,7 @@ impl Database {
         let thread = thread::Builder::new()
             .name("plugin-database".to_owned())
             .spawn(move || serve(&location, &receiver))
-            .map_err(|error| HostError::Failed(error.to_string()))?;
+            .map_err(HostError::failed)?;
         Ok(Self {
             commands: Mutex::new(Some(commands)),
             thread: Some(thread),

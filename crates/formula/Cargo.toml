@@ -14,6 +14,7 @@ path = "src/formula.rs"
 
 [dependencies]
 css.workspace = true
+language.workspace = true
 large_stack.workspace = true
 ratex-font.workspace = true
 ratex-katex-fonts.workspace = true
@@ -23,3 +24,6 @@ ratex-types.workspace = true
 ratex-unicode-font.workspace = true
 thiserror.workspace = true
 ttf-parser.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

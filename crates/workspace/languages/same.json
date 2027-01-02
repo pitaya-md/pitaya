@@ -3,5 +3,6 @@
 	"Picker VaultSearch",
 	"Pitaya",
 	"Workspace",
-	"could not name the session file"
+	"could not name the session file",
+	"the id {0:?} is taken"
 ]

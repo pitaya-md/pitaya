@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fs, io, path::Path};
 
 use serde::Deserialize;
@@ -46,11 +47,12 @@ impl Blocked {
 pub enum ListError {
     #[error(transparent)]
     Web(#[from] WebError),
-    #[error("This version of Pitaya cannot read the marketplace. Update Pitaya and try again.")]
+    #[error("{}", tr!("This version of Pitaya cannot read the marketplace. Update Pitaya and try \
+                       again."))]
     Format,
-    #[error("the list of the marketplace is not valid: {0}")]
+    #[error("{}", tr!("the list of the marketplace is not valid: {error}", error = .0))]
     Invalid(#[from] serde_json::Error),
-    #[error("the last list of the marketplace cannot be read: {0}")]
+    #[error("{}", tr!("the last list of the marketplace cannot be read: {error}", error = .0))]
     Saved(#[from] io::Error),
 }
 
@@ -58,17 +60,17 @@ pub enum ListError {
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum Refusal {
     #[error(
-        "The list of blocked plugins and themes could not be read, so nothing is installed or \
-         updated. Check your connection and try again."
-    )]
+        "{}", tr!("The list of blocked plugins and themes could not be read, so nothing is \
+                   installed or updated. Check your connection and try again."))]
     NoBlockList,
-    #[error("The marketplace does not have {0}")]
+    #[error("{}", tr!("The marketplace does not have {name}", name = .0))]
     NotListed(String),
-    #[error("The author of {0} took it down. Where it is installed, it keeps working.")]
+    #[error("{}", tr!("The author of {name} took it down. Where it is installed, it keeps \
+                       working.", name = .0))]
     Unavailable(String),
-    #[error("{name} was removed from the marketplace: {reason}")]
+    #[error("{}", tr!("{name} was removed from the marketplace: {reason}"))]
     Removed { name: String, reason: String },
-    #[error("{name} {version} was taken back by the marketplace: {reason}")]
+    #[error("{}", tr!("{name} {version} was taken back by the marketplace: {reason}"))]
     Version {
         name: String,
         version: String,

@@ -12,6 +12,7 @@ mod tokens;
 mod upkeep;
 mod words;
 
+use language::tr;
 use std::{cmp::Reverse, collections::BTreeSet, sync::Arc};
 
 use jiff::Timestamp;
@@ -57,9 +58,9 @@ const BRIEFING_READ: usize = 100;
 #[derive(Debug, thiserror::Error)]
 pub enum RecallError {
     /// Says the same for a note that does not exist, so that an agent cannot probe the vault.
-    #[error("{0} is not a note that agents may read")]
+    #[error("{}", tr!("{note} is not a note that agents may read", note = .0))]
     NotReadable(VaultPath),
-    #[error("{path} has no heading {heading:?}")]
+    #[error("{}", tr!("{path} has no heading {heading:?}"))]
     NoHeading { path: VaultPath, heading: String },
     #[error(transparent)]
     Vault(#[from] vault::Error),

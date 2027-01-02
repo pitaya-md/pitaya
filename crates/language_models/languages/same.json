@@ -1,0 +1,13 @@
+[
+	"404 Not Found",
+	"Accept",
+	"Anthropic",
+	"Authorization",
+	"Bearer {}",
+	"Go on.",
+	"HTTP/1.1 {status}\r\nContent-Type: text/html\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{page}",
+	"Pitaya",
+	"The notes of the person.",
+	"no code",
+	"no random numbers"
+]

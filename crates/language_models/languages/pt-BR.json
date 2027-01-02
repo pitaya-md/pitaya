@@ -1,0 +1,19 @@
+{
+	"ChatGPT did not get your permission": "o ChatGPT não recebeu a sua permissão",
+	"OpenAI cannot be reached: {reason}": "não é possível acessar a OpenAI: {reason}",
+	"OpenAI did not accept the sign-in: {reason}": "a OpenAI não aceitou a entrada na conta: {reason}",
+	"Pitaya cannot wait for the answer of the browser: {error}": "o Pitaya não pode esperar a resposta do navegador: {error}",
+	"Pitaya needs the permission to use your ChatGPT plan": "o Pitaya precisa da permissão para usar o seu plano do ChatGPT",
+	"Pitaya was not connected. Go back to it to try again.": "O Pitaya não foi conectado. Volte a ele para tentar de novo.",
+	"There is nothing here.": "Não há nada aqui.",
+	"You can close this page and go back to Pitaya.": "Você pode fechar esta página e voltar ao Pitaya.",
+	"it answered with the status {status}": "respondeu com o status {status}",
+	"its answer has a form that this version of Pitaya does not know": "a resposta tem um formato que esta versão do Pitaya não conhece",
+	"its answer is not complete": "a resposta não está completa",
+	"nobody signed in for a while, so Pitaya stopped waiting": "ninguém entrou na conta por um tempo, então o Pitaya parou de esperar",
+	"the account is gone from this computer, but OpenAI did not confirm it. You can disconnect Pitaya in the settings of ChatGPT": "a conta saiu deste computador, mas a OpenAI não confirmou. Você pode desconectar o Pitaya nas configurações do ChatGPT",
+	"the account is still in the keychain of this computer: {error}": "a conta ainda está no chaveiro deste computador: {error}",
+	"the sign-in could not be renewed": "não foi possível renovar a entrada na conta",
+	"the sign-in was stopped": "a entrada na conta foi interrompida",
+	"this is another account than before. Try again to use it": "esta é outra conta, não a de antes. Tente de novo para usá-la"
+}

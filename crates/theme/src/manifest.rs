@@ -1,3 +1,4 @@
+use language::tr;
 use std::path::Path;
 use std::sync::Arc;
 use std::{fmt, fs, io};
@@ -37,7 +38,7 @@ pub struct StylesheetPath(Arc<str>);
 
 #[derive(Debug, Error)]
 pub enum ManifestError {
-    #[error("Theme manifest is not valid JSON")]
+    #[error("{}", tr!("Theme manifest is not valid JSON"))]
     InvalidJson(#[from] serde_json::Error),
     #[error("{}", join(.0))]
     Invalid(Vec<ManifestIssue>),
@@ -45,21 +46,21 @@ pub enum ManifestError {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ManifestIssue {
-    #[error("Theme manifest must be an object")]
+    #[error("{}", tr!("Theme manifest must be an object"))]
     NotAnObject,
-    #[error("`{0}` must be an object")]
+    #[error("{}", tr!("`{field}` must be an object", field = .0))]
     ExpectedObject(&'static str),
-    #[error("`{0}` must be a non-empty string")]
+    #[error("{}", tr!("`{field}` must be a non-empty string", field = .0))]
     ExpectedText(&'static str),
     #[error(
-        "`name` must hold only lowercase letters, digits and hyphens, and not start with a hyphen"
-    )]
+        "{}", tr!("`name` must hold only lowercase letters, digits and hyphens, and not start \
+                   with a hyphen"))]
     InvalidName,
-    #[error("`website` must be a URL")]
+    #[error("{}", tr!("`website` must be a URL"))]
     InvalidWebsite,
-    #[error("Dark theme path must be relative and safe")]
+    #[error("{}", tr!("Dark theme path must be relative and safe"))]
     UnsafeDarkPath,
-    #[error("Light theme path must be relative and safe")]
+    #[error("{}", tr!("Light theme path must be relative and safe"))]
     UnsafeLightPath,
 }
 

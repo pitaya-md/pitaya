@@ -1,0 +1,12 @@
+[
+	"404 Not Found",
+	"Accept",
+	"Agent",
+	"Authorization",
+	"Bearer ",
+	"Expect",
+	"HTTP/1.1 {status}\r\nContent-Type: text/html\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{page}",
+	"Request",
+	"note room",
+	"note room sender"
+]

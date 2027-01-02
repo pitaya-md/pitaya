@@ -20,11 +20,11 @@ use crate::page::Page;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PdfError {
-    #[error("a font of the system cannot be put into a PDF")]
+    #[error("{}", tr!("a font of the system cannot be put into a PDF"))]
     Font,
-    #[error("nobody waits for the PDF any more")]
+    #[error("{}", tr!("nobody waits for the PDF any more"))]
     Cancelled,
-    #[error("the PDF could not be made: {0}")]
+    #[error("{}", tr!("the PDF could not be made: {reason}", reason = .0))]
     Document(String),
 }
 

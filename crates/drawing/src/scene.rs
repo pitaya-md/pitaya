@@ -3,6 +3,7 @@ use crate::{
     picture::{SVG_KIND, is_picture, svg_in},
     shapes::Shapes,
 };
+use language::tr;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, value::RawValue};
 use std::{
@@ -22,9 +23,9 @@ const FARTHEST: f64 = 1e6;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("the drawing is not valid JSON: {0}")]
+    #[error("{}", tr!("the drawing is not valid JSON: {error}", error = .0))]
     Json(#[from] serde_json::Error),
-    #[error("the block holds no drawing that this version can read")]
+    #[error("{}", tr!("the block holds no drawing that this version can read"))]
     Unsupported,
 }
 

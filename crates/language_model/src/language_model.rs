@@ -1,8 +1,11 @@
 //! What Pitaya asks of a language model, whoever runs it. It knows no network, no account and no
 //! vault: `language_models` has the providers, and whoever asks answers the calls of tools.
 
+use language::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+language::translations!();
 
 /// A company or program that runs models.
 pub trait Provider: Send + Sync {
@@ -120,26 +123,31 @@ pub struct Usage {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ModelError {
-    #[error("sign in again, because {0} did not accept the account")]
+    #[error("{}", tr!("sign in again, because {company} did not accept the account", company = .0))]
     SignedOut(&'static str),
-    #[error("{0} did not accept the key. Remove it and use another one")]
+    #[error(
+        "{}",
+        tr!("{company} did not accept the key. Remove it and use another one", company = .0)
+    )]
     KeyRefused(&'static str),
-    #[error("the keychain of this computer did not give the account. Unlock it and try again")]
+    #[error("{}", tr!("the keychain of this computer did not give the account. Unlock it and try \
+                       again"))]
     AccountUnreadable,
-    #[error("{0} does not let this account do that")]
+    #[error("{}", tr!("{company} does not let this account do that", company = .0))]
     NotAllowed(&'static str),
-    #[error("the account reached its limit at {0}")]
+    #[error("{}", tr!("the account reached its limit at {company}", company = .0))]
     LimitReached(&'static str),
-    #[error("{0} is busy. Try again in a moment")]
+    #[error("{}", tr!("{company} is busy. Try again in a moment", company = .0))]
     Busy(&'static str),
-    #[error("the conversation is too long for this model")]
+    #[error("{}", tr!("the conversation is too long for this model"))]
     TooLong,
     /// What the person saw of the answer does not count.
-    #[error("{0} did not let the model answer this. Ask in another way, or choose another model")]
+    #[error("{}", tr!("{company} did not let the model answer this. Ask in another way, or \
+                       choose another model", company = .0))]
     Declined(&'static str),
-    #[error("the model stopped before the end of its answer")]
+    #[error("{}", tr!("the model stopped before the end of its answer"))]
     Unfinished,
-    #[error("{company} cannot be reached: {reason}")]
+    #[error("{}", tr!("{company} cannot be reached: {reason}"))]
     Unreachable {
         company: &'static str,
         reason: String,

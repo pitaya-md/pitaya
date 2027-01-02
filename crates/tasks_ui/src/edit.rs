@@ -11,9 +11,12 @@ use workspace::{OpenVault, Workspace};
 
 #[derive(Debug, thiserror::Error)]
 pub enum TaskError {
-    #[error("{0} changed at the same time. Open it to choose which text to keep")]
+    #[error(
+        "{}",
+        tr!("{note} changed at the same time. Open it to choose which text to keep", note = .0)
+    )]
     Unsaved(VaultPath),
-    #[error("the vault is closed")]
+    #[error("{}", tr!("the vault is closed"))]
     Closed,
     #[error(transparent)]
     Change(#[from] ChangeError),

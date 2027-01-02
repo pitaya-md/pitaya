@@ -3,6 +3,8 @@
 	"Editor Reading",
 	"Editor SingleLine",
 	"Widget",
+	"a mark or a replacement needs text to cover, but {0:?} is empty",
 	"etaoin srhldcu",
+	"offset {0} is not the start of a line",
 	"text run"
 ]

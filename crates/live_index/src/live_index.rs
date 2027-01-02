@@ -8,6 +8,7 @@ mod missing_links;
 mod note_icons;
 mod note_search;
 
+use language::tr;
 use std::{rc::Rc, sync::Arc};
 
 use async_channel::Sender;
@@ -25,6 +26,8 @@ pub use index_query::{Answered, IndexQuery};
 pub use missing_links::show_missing_links;
 pub use note_icons::show_note_icons;
 pub use note_search::{FoundNote, NoteSearch};
+
+language::translations!();
 
 const BOOKMARKS: &str = ".pitaya/bookmarks.json";
 
@@ -68,7 +71,7 @@ pub enum LiveIndexEvent {
 impl EventEmitter<LiveIndexEvent> for LiveIndex {}
 
 #[derive(Debug, thiserror::Error)]
-#[error("the index of the notes is not running")]
+#[error("{}", tr!("the index of the notes is not running"))]
 pub struct IndexStopped;
 
 #[derive(Default)]

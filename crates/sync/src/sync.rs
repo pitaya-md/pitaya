@@ -32,5 +32,7 @@ pub use sharing::{
     missing_comment_rules, notes_path, restricted_folder, rule_at,
 };
 
+language::translations!();
+
 #[cfg(test)]
 mod tests;

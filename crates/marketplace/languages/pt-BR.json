@@ -1,5 +1,27 @@
 {
+	"\"{id}\" is not a valid id": "\"{id}\" não é um id válido",
+	"GitHub answers no more questions from this network for now. Try again in an hour.": "O GitHub não responde mais a esta rede por enquanto. Tente de novo em uma hora.",
 	"Most Downloaded": "Mais baixados",
 	"Name": "Nome",
-	"Recently Updated": "Atualizados há pouco"
+	"Recently Updated": "Atualizados há pouco",
+	"The author of {name} took it down. Where it is installed, it keeps working.": "Quem criou {name} tirou do ar. Onde já está instalado, continua funcionando.",
+	"The list of blocked plugins and themes could not be read, so nothing is installed or updated. Check your connection and try again.": "Não foi possível ler a lista de plugins e temas bloqueados, então nada é instalado nem atualizado. Confira a sua conexão e tente de novo.",
+	"The marketplace does not have {name}": "O Marketplace não tem {name}",
+	"This version of Pitaya cannot read the marketplace. Update Pitaya and try again.": "Esta versão do Pitaya não consegue ler o Marketplace. Atualize o Pitaya e tente de novo.",
+	"its manifest is not valid: {error}": "o manifesto dele não é válido: {error}",
+	"its manifest names a file outside of it: {error}": "o manifesto dele aponta para um arquivo de fora: {error}",
+	"the author took down the files of this version": "quem criou tirou do ar os arquivos desta versão",
+	"the last list of the marketplace cannot be read: {error}": "não é possível ler a última lista do Marketplace: {error}",
+	"the list of the marketplace is not valid: {error}": "a lista do Marketplace não é válida: {error}",
+	"the release has no {file}": "o lançamento não tem {file}",
+	"the release is of \"{id}\"": "o lançamento é de \"{id}\"",
+	"{address} answered with the status {status}": "{address} respondeu com o status {status}",
+	"{address} cannot be reached: {reason}": "não é possível acessar {address}: {reason}",
+	"{address} is too large": "{address} é grande demais",
+	"{address} was not found": "{address} não foi encontrado",
+	"{file} is not the file that the marketplace checked, so nothing was installed": "{file} não é o arquivo que o Marketplace conferiu, então nada foi instalado",
+	"{folder} already holds something else. Move or delete that folder, and try again.": "{folder} já tem outra coisa. Mova ou apague essa pasta e tente de novo.",
+	"{name} was removed from the marketplace: {reason}": "{name} saiu do Marketplace: {reason}",
+	"{name} {version} was taken back by the marketplace: {reason}": "{name} {version} foi recolhido pelo Marketplace: {reason}",
+	"{path} is a link or has a name that Pitaya cannot keep. Move it, and try again.": "{path} é um link ou tem um nome que o Pitaya não pode guardar. Mova-o e tente de novo."
 }

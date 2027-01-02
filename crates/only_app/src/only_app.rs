@@ -5,6 +5,7 @@
 #[cfg_attr(windows, path = "windows.rs")]
 mod channel;
 
+use language::tr;
 use std::{
     ffi::{OsStr, OsString},
     fs::{self, File, TryLockError},
@@ -21,6 +22,8 @@ use thiserror::Error;
 
 use channel::{Listener, Stream};
 
+language::translations!();
+
 const LOCK: &str = "app.lock";
 /// Saving can take a while in an app that is ending.
 const LONGEST_WAIT: Duration = Duration::from_secs(10);
@@ -33,11 +36,11 @@ const ACCEPTED: u8 = 1;
 
 #[derive(Debug, Error)]
 pub enum ClaimError {
-    #[error("cannot write into {folder}: {error}")]
+    #[error("{}", tr!("cannot write into {folder}: {error}"))]
     Folder { folder: String, error: io::Error },
-    #[error("a path cannot be handed over: {0}")]
+    #[error("{}", tr!("a path cannot be handed over: {error}", error = .0))]
     Encoding(io::Error),
-    #[error("Pitaya is running already and does not answer: {0}")]
+    #[error("{}", tr!("Pitaya is running already and does not answer: {error}", error = .0))]
     NoAnswer(io::Error),
 }
 

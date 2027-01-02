@@ -15,3 +15,5 @@ pub use chat_gpt::{Account, ChatGpt, SignOutError};
 pub use credential::{ApiKey, Credential, CredentialError, KeptKey};
 pub use open_ai::OpenAi;
 pub use sign_in::{SignIn, SignInError, Who};
+
+language::translations!();

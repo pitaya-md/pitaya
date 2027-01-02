@@ -1,0 +1,21 @@
+[
+	"BEGIN;\n             DELETE FROM file; DELETE FROM todo; DELETE FROM held; DELETE FROM write;\n             DELETE FROM rename; DELETE FROM fact; DELETE FROM start;\n             COMMIT;",
+	"CREATE TABLE IF NOT EXISTS {MEMBER_KEYS} (\n                userId TEXT PRIMARY KEY,\n                fingerprint TEXT NOT NULL,\n                pendingFingerprint TEXT\n            );\n            CREATE TABLE IF NOT EXISTS start (content TEXT PRIMARY KEY, sealed BLOB NOT NULL);\n            DELETE FROM start WHERE content NOT IN\n                (SELECT ancestor FROM file WHERE ancestor IS NOT NULL)\n                AND content NOT IN (SELECT value FROM fact WHERE name LIKE '{SHARED}%');",
+	"DELETE FROM held",
+	"DELETE FROM start",
+	"DROP TABLE \"{}\"",
+	"INSERT INTO log (at, kind, path, detail) VALUES (?1, ?2, ?3, ?4)",
+	"INSERT OR REPLACE INTO fact (name, value) VALUES (?1, ?2)",
+	"INSERT OR REPLACE INTO start (content, sealed) VALUES (?1, ?2)",
+	"INSERT OR REPLACE INTO write (path, content, version, ancestor, conflict)\n                 VALUES (?1, ?2, ?3, ?4, ?5)",
+	"INSERT OR REPLACE INTO {MEMBER_KEYS} VALUES (?1, ?2, ?3)",
+	"SELECT at, kind, path, detail FROM log ORDER BY id DESC LIMIT ?1",
+	"SELECT content FROM start",
+	"SELECT name, value FROM fact",
+	"SELECT path, content, version, ancestor, conflict FROM write",
+	"SELECT userId, fingerprint, pendingFingerprint FROM {MEMBER_KEYS}\n             WHERE pendingFingerprint IS NOT NULL ORDER BY userId",
+	"last event",
+	"sync events",
+	"uploads due",
+	"{folder}{stem} (other version {mark}){extension}"
+]

@@ -1,5 +1,6 @@
 use indexmap::IndexMap;
 use jiff::Timestamp;
+use language::tr;
 use markdown::{PatchError, PropertyChange, patch_frontmatter};
 use properties::{
     Factory, PropertyTypes, SchemaError, VaultSchema,
@@ -29,21 +30,25 @@ pub enum Bundle {
 
 #[derive(Debug, thiserror::Error)]
 pub enum BundleError {
-    #[error("the shared template cannot be read: {0}")]
+    #[error("{}", tr!("the shared template cannot be read: {error}", error = .0))]
     Json(#[from] serde_json::Error),
-    #[error("the shared template has a format that this version does not know")]
+    #[error("{}", tr!("the shared template has a format that this version does not know"))]
     Format,
-    #[error("the shared template has no \"{0}\"")]
+    #[error("{}", tr!("the shared template has no \"{file}\"", file = .0))]
     MissingFile(&'static str),
-    #[error("the shared template has no name")]
+    #[error("{}", tr!("the shared template has no name"))]
     NoName,
-    #[error("a custom value of the shared template is not valid")]
+    #[error("{}", tr!("a custom value of the shared template is not valid"))]
     CustomValue,
-    #[error("the shared template would add more than {MOST_PARTS} things of one kind")]
+    #[error("{}", tr!("the shared template would add more than {MOST_PARTS} things of one kind"))]
     TooLarge,
-    #[error("an example note of the shared template has a name that no file can have: {0}")]
+    #[error("{}", tr!("an example note of the shared template has a name that no file can have: \
+                       {error}", error = .0))]
     ExampleName(#[from] NameError),
-    #[error("the properties of the shared template do not fit together: {0}")]
+    #[error(
+        "{}",
+        tr!("the properties of the shared template do not fit together: {error}", error = .0)
+    )]
     Properties(#[from] SchemaError),
     #[error(transparent)]
     Values(#[from] PatchError),

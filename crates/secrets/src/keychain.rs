@@ -1,3 +1,4 @@
+use language::tr;
 use zeroize::Zeroizing;
 
 use crate::{SecretError, SecretStore};
@@ -47,8 +48,8 @@ fn keychain_error(error: keyring::Error) -> SecretError {
         keyring::Error::PlatformFailure(error) | keyring::Error::NoStorageAccess(error) => {
             error.to_string()
         }
-        keyring::Error::TooLong(..) => "the value is too long".to_owned(),
-        keyring::Error::Ambiguous(_) => "more than one entry has the same name".to_owned(),
-        _ => "the entry cannot be read".to_owned(),
+        keyring::Error::TooLong(..) => tr!("the value is too long").into(),
+        keyring::Error::Ambiguous(_) => tr!("more than one entry has the same name").into(),
+        _ => tr!("the entry cannot be read").into(),
     })
 }

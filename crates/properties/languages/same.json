@@ -1,3 +1,10 @@
 [
-	"Collation"
+	"\"{0}\" is not a UTC time",
+	"\"{0}\" is not a UUID",
+	"Collation",
+	"a property type must have a name",
+	"the built-in property type \"{0}\" cannot be replaced",
+	"the collation data of the locale cannot be loaded",
+	"the locale is not a language tag",
+	"the property type \"{0}\" is already registered"
 ]

@@ -230,7 +230,10 @@ impl AgentWork {
             error if error.is_unknown_request() => {
                 tr!("This server cannot list what an agent changed.").to_string()
             }
-            error => sentence(&error).to_string(),
+            error => {
+                log::error!("the changes of an agent cannot be listed: {error}");
+                sentence(&error).to_string()
+            }
         })
     }
 

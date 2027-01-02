@@ -1,3 +1,4 @@
+use language::tr;
 use thiserror::Error;
 use vault::{Error, PathError, Vault, VaultPath};
 
@@ -15,9 +16,11 @@ pub enum InstallError {
     Vault(#[from] Error),
     #[error(transparent)]
     Path(#[from] PathError),
-    #[error("{0} already holds something else. Move or delete that folder, and try again.")]
+    #[error("{}", tr!("{folder} already holds something else. Move or delete that folder, and \
+                       try again.", folder = .0))]
     Occupied(String),
-    #[error("{0} is a link or has a name that Pitaya cannot keep. Move it, and try again.")]
+    #[error("{}", tr!("{path} is a link or has a name that Pitaya cannot keep. Move it, and try \
+                       again.", path = .0))]
     CannotKeep(String),
 }
 

@@ -1,3 +1,4 @@
+use language::tr;
 use markdown::{
     Frontmatter, FrontmatterError, Patch, PatchError, PropertyChange, Value, patch_frontmatter,
 };
@@ -7,7 +8,7 @@ use crate::{NoteEvent, PropertyMap, Timestamp, VaultSchema, system_changes};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SettingsError {
-    #[error("the note is not a database any more")]
+    #[error("{}", tr!("the note is not a database any more"))]
     NotADatabase,
     #[error(transparent)]
     Config(#[from] ConfigError),

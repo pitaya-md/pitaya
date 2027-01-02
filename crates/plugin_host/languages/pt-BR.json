@@ -1,0 +1,9 @@
+{
+	"the JavaScript engine failed: {reason}": "o motor de JavaScript falhou: {reason}",
+	"the plugin asks for permissions that were not granted: {permissions}": "o plugin pede permissões que não foram dadas: {permissions}",
+	"the plugin used the processor for more than {time:?} without a pause": "o plugin usou o processador por mais de {time:?} sem pausa",
+	"the plugin used too much memory": "o plugin usou memória demais",
+	"the plugin was dropped": "o plugin foi encerrado",
+	"the plugin's messages are not valid: {reason}": "as mensagens do plugin não são válidas: {reason}",
+	"the plugin's thread did not start": "o plugin não conseguiu iniciar"
+}

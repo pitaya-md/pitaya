@@ -28,13 +28,13 @@ pub enum Installation {
 /// Why this copy of the app does not update itself.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum Obstacle {
-    #[error("Pitaya can only update itself in the Applications folder")]
+    #[error("{}", tr!("Pitaya can only update itself in the Applications folder"))]
     NotInApplications,
-    #[error("Pitaya has no permission to change {}", .0.display())]
+    #[error("{}", tr!("Pitaya has no permission to change {folder}", folder = .0.display()))]
     NoPermission(PathBuf),
-    #[error("This copy of Pitaya does not update itself")]
+    #[error("{}", tr!("This copy of Pitaya does not update itself"))]
     Foreign,
-    #[error("This version has no package for this computer")]
+    #[error("{}", tr!("This version has no package for this computer"))]
     NoPackage,
 }
 

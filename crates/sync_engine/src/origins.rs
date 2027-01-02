@@ -3,6 +3,7 @@
 //! have renamed or deleted it by then, and the text here would arrive as a new file that more people
 //! read. So whatever came from a restricted file goes only where its restriction went.
 
+use language::{Text, tr};
 use std::collections::BTreeSet;
 
 use sync::{PathRule, SyncPath, wire::RemoteFile};
@@ -23,8 +24,10 @@ use crate::{
     trades::{has_more_readers, nearest},
 };
 
-const APART: &str = "it comes from a restricted note, and more people can read a note with this name. Ask someone \
-     who manages the vault to restrict it, or save the text under another name";
+const APART: Text = tr!(
+    "it comes from a restricted note, and more people can read a note with this name. Ask \
+     someone who manages the vault to restrict it, or save the text under another name"
+);
 const RESTRICTED: &str = "restricted";
 
 impl Origin {
@@ -314,7 +317,7 @@ impl Engine {
             self.store.set_origin(path, Origin { waiting, ..origin })?;
         }
         let reason = if is_taken { TAKEN } else { APART };
-        Ok(Some(Outcome::Later(reason.to_owned())))
+        Ok(Some(Outcome::Later(reason.into())))
     }
 
     /// Who manages the vault can bring the restriction along. Without the old rule nobody else gets

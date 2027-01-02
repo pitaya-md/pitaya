@@ -238,8 +238,8 @@ fn offer_vault(file: &Path, window: &mut Window, cx: &mut App) -> Task<()> {
     let alert = Alert {
         title: tr!("“{file}” is not in a vault", file = name(file)).into(),
         message: tr!(
-            "Pitaya opens files that are in a vault. You can open the folder “{folder}” \
-                      as one, which adds a folder “.pitaya” to it.",
+            "Pitaya opens files that are in a vault. You can open the folder “{folder}” as one, \
+             which adds a folder “.pitaya” to it.",
             folder = name(&folder)
         )
         .into(),

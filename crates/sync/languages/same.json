@@ -1,0 +1,12 @@
+[
+	"plan has expired",
+	"plan is required",
+	"the collaboration frame is malformed",
+	"the content hash is not 64 lowercase hexadecimal digits",
+	"the decoded value does not have {expected} bytes",
+	"the event id is not a number",
+	"the public key is not usable for key agreement",
+	"the salt is too short",
+	"the sealed data is too short or has an unknown version",
+	"the value is not valid base64"
+]

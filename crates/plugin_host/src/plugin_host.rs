@@ -8,6 +8,8 @@ pub mod dom;
 mod engine;
 mod host;
 mod intl;
+
+language::translations!();
 #[cfg(any(test, feature = "test-support"))]
 mod memory_host;
 mod plugin;

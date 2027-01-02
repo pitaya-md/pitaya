@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io::Read,
     sync::{
@@ -62,12 +63,14 @@ pub struct Account {
 #[derive(Debug, thiserror::Error)]
 pub enum SignOutError {
     /// It would be there again at the next start.
-    #[error("the account is still in the keychain of this computer: {0}")]
+    #[error(
+        "{}",
+        tr!("the account is still in the keychain of this computer: {error}", error = .0)
+    )]
     StillKept(SecretError),
     #[error(
-        "the account is gone from this computer, but OpenAI did not confirm it. You can disconnect \
-         Pitaya in the settings of ChatGPT"
-    )]
+        "{}", tr!("the account is gone from this computer, but OpenAI did not confirm it. You \
+                   can disconnect Pitaya in the settings of ChatGPT"))]
     NotRevoked,
 }
 
@@ -255,13 +258,13 @@ impl ChatGpt {
         let (status, text) = read(reply);
         if status == 200 {
             return serde_json::from_slice(&text)
-                .map_err(|_| TokenError::Unreachable("its answer is not complete".to_owned()));
+                .map_err(|_| TokenError::Unreachable(tr!("its answer is not complete").into()));
         }
         match refusal(&text) {
             Some(code) if (400..500).contains(&status) && status != 429 => {
                 Err(TokenError::Refused(code))
             }
-            _ => Err(TokenError::Unreachable(format!(
+            _ => Err(TokenError::Unreachable(tr!(
                 "it answered with the status {status}"
             ))),
         }

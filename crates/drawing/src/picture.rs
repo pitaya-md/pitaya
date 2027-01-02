@@ -1,3 +1,4 @@
+use language::tr;
 use std::io::Cursor;
 
 use base64ct::{Base64, Encoding};
@@ -25,13 +26,13 @@ const NOTHING: f64 = 0.01;
 /// Why a file cannot come into a drawing.
 #[derive(Debug, thiserror::Error)]
 pub enum NotPicture {
-    #[error("only PNG, JPEG, GIF, WebP and SVG pictures can be in a drawing")]
+    #[error("{}", tr!("only PNG, JPEG, GIF, WebP and SVG pictures can be in a drawing"))]
     OtherKind,
-    #[error("the picture is too large")]
+    #[error("{}", tr!("the picture is too large"))]
     TooLarge,
-    #[error("the SVG cannot be read, or needs too much memory")]
+    #[error("{}", tr!("the SVG cannot be read, or needs too much memory"))]
     BrokenSvg,
-    #[error("the picture cannot be read: {0}")]
+    #[error("{}", tr!("the picture cannot be read: {error}", error = .0))]
     Broken(#[from] image::ImageError),
 }
 

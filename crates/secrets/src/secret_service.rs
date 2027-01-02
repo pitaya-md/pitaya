@@ -1,4 +1,5 @@
 use async_io::block_on;
+use language::tr;
 use oo7::dbus::{Item, Service};
 use zeroize::Zeroizing;
 
@@ -106,7 +107,7 @@ fn in_keychain<T>(
     let done = block_on(async { work(&Service::new().await?).await });
     done.map_err(|error| {
         SecretError(match error {
-            KeychainError::Ambiguous => "more than one entry has the same name".to_owned(),
+            KeychainError::Ambiguous => tr!("more than one entry has the same name").into(),
             KeychainError::System(error) => error.to_string(),
         })
     })

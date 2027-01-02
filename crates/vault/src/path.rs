@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     borrow::{Borrow, Cow},
     cell::Cell,
@@ -51,13 +52,13 @@ impl VaultPath {
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PathError {
-    #[error("the path is empty")]
+    #[error("{}", tr!("the path is empty"))]
     Empty,
-    #[error("{0:?} is an absolute path")]
+    #[error("{}", tr!("{path:?} is an absolute path", path = .0))]
     Absolute(String),
-    #[error("{0:?} leaves the vault")]
+    #[error("{}", tr!("{path:?} leaves the vault", path = .0))]
     Escapes(String),
-    #[error("{path:?} is not a valid path: {source}")]
+    #[error("{}", tr!("{path:?} is not a valid path: {source}"))]
     Name { path: String, source: NameError },
 }
 
@@ -66,13 +67,13 @@ pub struct FileName(Box<str>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum NameError {
-    #[error("the name is empty")]
+    #[error("{}", tr!("the name is empty"))]
     Empty,
-    #[error("the name is reserved by the operating system")]
+    #[error("{}", tr!("the name is reserved by the operating system"))]
     Reserved,
-    #[error("the name contains a character that is not supported on every platform")]
+    #[error("{}", tr!("the name contains a character that is not supported on every platform"))]
     InvalidCharacter,
-    #[error("the name ends with a period or a space")]
+    #[error("{}", tr!("the name ends with a period or a space"))]
     TrailingPeriodOrSpace,
 }
 

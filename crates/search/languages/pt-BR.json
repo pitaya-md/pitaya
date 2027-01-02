@@ -1,0 +1,8 @@
+{
+	"could not read the search index": "não foi possível ler o índice da busca",
+	"could not write the search index": "não foi possível escrever o índice da busca",
+	"the search index is damaged": "o índice da busca está danificado",
+	"“/{pattern}/” does not work: {problem}": "“/{pattern}/” não funciona: {problem}",
+	"“[property]” does not work in this search": "“[property]” não funciona nesta busca",
+	"“{filter}” is about files, so it cannot be inside “line:”, “task:” and the like": "“{filter}” trata de arquivos, então não pode ficar dentro de “line:”, “task:” e parecidos"
+}

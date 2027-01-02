@@ -1,3 +1,4 @@
+use language::tr;
 use serde_json::{Map, Value};
 use vault::{StatePath, StatePathError, Vault, VaultPath};
 
@@ -12,7 +13,7 @@ pub enum Error {
     #[error(transparent)]
     Path(#[from] StatePathError),
     /// Nothing was written.
-    #[error("a newer version of Pitaya wrote the comments of {0}")]
+    #[error("{}", tr!("a newer version of Pitaya wrote the comments of {note}", note = .0))]
     Newer(VaultPath),
 }
 

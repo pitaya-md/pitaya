@@ -13,3 +13,5 @@ pub use anchor::Anchor;
 pub use mentions::{Mention, Part, find_mentions, mention, mentioned, parts, stored, typed};
 pub use store::{Error, change, commented_notes, holds, read, relocate, sidecar};
 pub use threads::{Comments, LOCAL_AUTHOR, Message, News, Thread};
+
+language::translations!();

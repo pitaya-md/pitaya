@@ -26,7 +26,7 @@ const LARGEST_AT_FIRST: f64 = 1.;
 const LINE_HEIGHT: Pixels = px(20.);
 
 #[derive(Debug, thiserror::Error)]
-#[error("this tab has no file")]
+#[error("{}", tr!("this tab has no file"))]
 struct NoFile;
 
 /// Adds the kind of tab. Call it after `workspace::init`.

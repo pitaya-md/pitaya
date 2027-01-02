@@ -18,6 +18,8 @@ pub use pip::{ModelChoice, Pip};
 pub use threads::{Summary, Threads, ThreadsError};
 pub use turn::{Ended, Progress, Stop, TurnError};
 
+language::translations!();
+
 /// Pip in the settings of the person, next to the connected agents. It reads nothing until they give
 /// it something.
 pub fn id() -> AgentId {

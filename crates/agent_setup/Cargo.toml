@@ -13,10 +13,12 @@ workspace = true
 path = "src/agent_setup.rs"
 
 [dependencies]
+language.workspace = true
 serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }
 tempfile.workspace = true
 thiserror.workspace = true
 toml_edit.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

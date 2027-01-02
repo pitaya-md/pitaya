@@ -6,6 +6,7 @@ mod look;
 mod sealed;
 mod words;
 
+use language::tr;
 use merman::{
     MermaidEngine, OperationControl, RenderOutput, RenderRequest, Renderer,
     SourcePresentationConfig, SvgRequest,
@@ -19,6 +20,8 @@ pub use look::Look;
 use sealed::Sealed;
 pub use words::{Told, Words};
 
+language::translations!();
+
 /// The language of the code blocks that hold diagrams.
 pub const LANGUAGE: &str = "mermaid";
 /// The app gives up on a diagram that takes longer.
@@ -30,7 +33,7 @@ pub enum Error {
     /// What is wrong with the text, in one line.
     #[error("{0}")]
     Invalid(String),
-    #[error("the diagram could not be drawn")]
+    #[error("{}", tr!("the diagram could not be drawn"))]
     Failed,
 }
 
@@ -196,7 +199,9 @@ fn draw(
 
 fn first_line(message: &str) -> String {
     let line = message.lines().find(|line| !line.trim().is_empty());
-    let line = line.unwrap_or("the diagram cannot be read").trim();
+    let line = line
+        .unwrap_or(tr!("the diagram cannot be read").as_str())
+        .trim();
     if line.chars().count() <= LONGEST_MESSAGE {
         return line.to_owned();
     }

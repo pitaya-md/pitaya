@@ -1,5 +1,17 @@
 {
+	"Another copy of Pitaya is installing a version already": "Outra cópia do Pitaya já está instalando uma versão",
+	"GitHub answers no more questions from this network for now. Try again in an hour.": "O GitHub não responde mais a esta rede por enquanto. Tente de novo em uma hora.",
+	"No version was released yet": "Nenhuma versão foi lançada ainda",
+	"Pitaya can only update itself in the Applications folder": "O Pitaya só pode se atualizar na pasta Aplicativos",
+	"Pitaya has no permission to change {folder}": "O Pitaya não tem permissão para mudar {folder}",
+	"The description of the new version is wrong: {reason}": "A descrição da nova versão está errada: {reason}",
+	"The download is damaged. Try again": "O download está danificado. Tente de novo",
+	"The files of the new version cannot be written: {error}": "Não foi possível escrever os arquivos da nova versão: {error}",
 	"The installer did not finish": "O instalador não terminou",
+	"The new version cannot be used: {reason}": "Não é possível usar a nova versão: {reason}",
+	"The signature of the new version is not genuine, so it was not used": "A assinatura da nova versão não é autêntica, então ela não foi usada",
+	"This copy of Pitaya does not update itself": "Esta cópia do Pitaya não se atualiza sozinha",
+	"This version has no package for this computer": "Esta versão não tem um pacote para este computador",
 	"it holds no app": "não contém um app",
 	"it holds {name} {version}": "contém {name} {version}",
 	"it is not complete": "não está completo",
@@ -8,5 +20,8 @@
 	"its package is somewhere else": "o pacote está em outro lugar",
 	"the answer ended too early": "a resposta acabou cedo demais",
 	"the answer is too large": "a resposta é grande demais",
-	"{version} is a beta version": "{version} é uma versão beta"
+	"{address} answered with the status {status}": "{address} respondeu com o status {status}",
+	"{address} cannot be reached: {reason}": "não é possível acessar {address}: {reason}",
+	"{version} is a beta version": "{version} é uma versão beta",
+	"“{text}” is not a version": "“{text}” não é uma versão"
 }

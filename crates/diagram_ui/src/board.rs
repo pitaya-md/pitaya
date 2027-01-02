@@ -168,7 +168,7 @@ pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("this tab has no note")]
+#[error("{}", tr!("this tab has no note"))]
 struct NoNote;
 
 impl EventEmitter<ItemEvent> for DrawingBoard {}

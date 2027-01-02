@@ -97,7 +97,7 @@ impl Web {
 }
 
 fn failed(error: impl ToString) -> HostError {
-    HostError::Failed(error.to_string())
+    HostError::failed(error)
 }
 
 fn web_address(address: &str, from: Option<&Url>) -> HostResult<Url> {

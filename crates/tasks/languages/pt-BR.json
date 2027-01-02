@@ -30,5 +30,6 @@
 	"{every} on the {day}": "{every}, no dia {day}",
 	"{every} when done": "{every}, depois de concluir",
 	"{minutes} min before": "{minutes} min antes",
+	"{note} does not have this task anymore": "{note} não tem mais esta tarefa",
 	"{today}, {late} overdue.": "{today}, {late} com atraso."
 }

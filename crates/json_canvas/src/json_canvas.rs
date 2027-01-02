@@ -11,6 +11,8 @@ pub use cards::{Card, Says, Written, cards};
 pub use change::{Change, Edit, edits};
 pub use read::ReadError;
 
+language::translations!();
+
 /// What a file shows. Something in it that cannot be shown is left out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Canvas {

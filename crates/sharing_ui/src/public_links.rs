@@ -1095,8 +1095,12 @@ impl PublicLinks {
                     Ok(page) => author_of(&page),
                     Err(error) => return Ok(Some(Err(error))),
                 };
-                let page = shared_page(&vault, &note, &text, &exported, author, &rules)
-                    .map_err(|error| sentence(&error))?;
+                let page = shared_page(&vault, &note, &text, &exported, author, &rules).map_err(
+                    |error| {
+                        log::warn!("a public page cannot be made: {error}");
+                        sentence(&error)
+                    },
+                )?;
                 Ok(Some(files.publish_again(&link, &page)))
             })
             .await
@@ -1118,7 +1122,10 @@ impl PublicLinks {
                         log::warn!("a public page waits for the server: {error}");
                         return Outcome::Later;
                     }
-                    Ok(Some(Err(error))) => Some(sharing_problem(&error)),
+                    Ok(Some(Err(error))) => {
+                        log::warn!("a public page stays old: {error}");
+                        Some(sharing_problem(&error))
+                    }
                     Err(problem) => Some(problem),
                 };
                 this.waiting.remove(&id);
@@ -1127,7 +1134,6 @@ impl PublicLinks {
                 }
                 match problem {
                     Some(problem) => {
-                        log::warn!("a public page stays old: {problem}");
                         this.problems.insert(id, problem);
                     }
                     None => {

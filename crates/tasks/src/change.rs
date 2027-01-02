@@ -1,3 +1,4 @@
+use language::tr;
 use std::sync::Arc;
 
 use markdown::{Date, Document, Patch, Reminder, TaskFields, patch_task, toggle_task};
@@ -14,7 +15,7 @@ const MOST_TRIES: usize = 5;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ChangeError {
-    #[error("{0} does not have this task anymore")]
+    #[error("{}", tr!("{note} does not have this task anymore", note = .0))]
     Gone(VaultPath),
     #[error(transparent)]
     Vault(#[from] Arc<Error>),

@@ -20,6 +20,7 @@ harness = false
 [dependencies]
 imbl.workspace = true
 json_canvas.workspace = true
+language.workspace = true
 log.workspace = true
 markdown.workspace = true
 percent-encoding.workspace = true
@@ -36,5 +37,6 @@ xxhash-rust.workspace = true
 
 [dev-dependencies]
 async-channel.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 proptest.workspace = true

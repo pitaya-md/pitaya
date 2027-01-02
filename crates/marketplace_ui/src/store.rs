@@ -1,4 +1,4 @@
-use std::{path::Path, sync::Arc, time::Duration};
+use std::{fmt::Display, path::Path, sync::Arc, time::Duration};
 
 use futures::lock::Mutex;
 use gpui::{App, AppContext, Context, Entity, EntityId, SharedString, Task, WeakEntity};
@@ -324,7 +324,7 @@ impl Marketplace {
         let installed = place.installed(entry.kind, &entry.id, cx);
         let (web, folder, entry_read) = (self.web.clone(), self.folder.clone(), entry.clone());
         let package = cx.background_spawn(async move {
-            Package::fetch(&*web, &entry_read, &folder).map_err(|error| error.to_string())
+            Package::fetch(&*web, &entry_read, &folder).map_err(told)
         });
         let place_of_work = place.clone();
         let entry_changed = entry.clone();
@@ -334,14 +334,12 @@ impl Marketplace {
                 Some(installed) => installed.folder,
                 None => {
                     let folder = package.id.folder(package.kind);
-                    folder.map_err(|error| error.to_string())?
+                    folder.map_err(told)?
                 }
             };
             place_of_work
                 .change(&entry_changed, cx, move |vault| {
-                    package
-                        .install(vault, &folder)
-                        .map_err(|error| error.to_string())
+                    package.install(vault, &folder).map_err(told)
                 })
                 .await
         });
@@ -358,7 +356,7 @@ impl Marketplace {
             let theme = place_of_work.theme_name(&removed, cx);
             place_of_work
                 .change(&removed, cx, move |vault| {
-                    uninstall(vault, &installed.folder).map_err(|error| error.to_string())
+                    uninstall(vault, &installed.folder).map_err(told)
                 })
                 .await?;
             match removed.kind {
@@ -395,7 +393,6 @@ impl Marketplace {
             this.update(cx, |this, cx| {
                 this.working.retain(|working| *working != job);
                 if let Err(problem) = done {
-                    log::warn!("{} of the marketplace: {problem}", job.1.1);
                     this.problems.insert(job, problem.into());
                 }
                 cx.notify();
@@ -421,6 +418,12 @@ impl Marketplace {
         })
         .detach();
     }
+}
+
+/// The log takes the error before it is a text in the language of the person.
+fn told(error: impl Display) -> String {
+    log::warn!("an entry of the marketplace did not change: {error}");
+    error.to_string()
 }
 
 impl Place {
@@ -467,7 +470,7 @@ impl Place {
             plugins.look_for_plugins(cx);
             plugins.forget(&id, cx)
         });
-        forgotten.await.map_err(|error| error.to_string())
+        forgotten.await.map_err(told)
     }
 
     fn theme_name(&self, entry: &Entry, cx: &gpui::AsyncApp) -> Option<Arc<str>> {
@@ -497,7 +500,7 @@ impl Place {
 }
 
 fn plugin_id(entry: &Entry) -> Result<PluginId, String> {
-    PluginId::parse(entry.id.as_str()).map_err(|error| error.to_string())
+    PluginId::parse(entry.id.as_str()).map_err(told)
 }
 
 fn loaded<T, E: ToString>(result: Result<T, E>) -> Loaded<T> {

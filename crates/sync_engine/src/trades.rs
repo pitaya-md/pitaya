@@ -1,6 +1,7 @@
 //! Files that traded names, such as the notes of two folders. The server keeps an access rule at a
 //! path, so a text that is only sent to its new place can end up where more people read it.
 
+use language::{Text, in_every_language, tr};
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{
     Access, AccessLevel, ContentHash, PathRule, Principal, RuleEntry, SyncPath, wire::VaultOverview,
@@ -17,11 +18,15 @@ use crate::{
     store::{Detour, FileRecord},
 };
 
-pub(crate) const OPENS: &str = "it traded names with a file that more people can read. Ask someone who manages \
-     the vault to restrict it there, or undo the change of names";
-const NOTE_WAITS: &str = "the note of these comments has not synced yet";
-const COMMENTS_OPEN: &str = "the note is restricted and its comments are not yet. They sync once \
-     Pitaya runs for someone who manages the vault";
+pub(crate) const OPENS: Text = tr!(
+    "it traded names with a file that more people can read. Ask someone who manages the vault to \
+     restrict it there, or undo the change of names"
+);
+const NOTE_WAITS: Text = tr!("the note of these comments has not synced yet");
+const COMMENTS_OPEN: Text = tr!(
+    "the note is restricted and its comments are not yet. They sync once Pitaya runs for someone \
+     who manages the vault"
+);
 /// No device syncs a file with this name.
 const HIDDEN: &str = "Thumbs.db";
 const MOVING: &str = ".moving/";
@@ -145,7 +150,7 @@ impl Engine {
                 (todo.due > now).then(|| todo.reason.clone()).flatten()
             });
             if let Some(reason) = wait {
-                if reason == OPENS {
+                if in_every_language(|| OPENS.as_str()).contains(&reason.as_str()) {
                     self.hold(&circle)?;
                 }
                 continue;
@@ -389,7 +394,7 @@ impl Engine {
         };
         self.recent_access()?;
         let is_open = self.nearest_path(&note).is_some() && !self.has_twin(&note);
-        Ok(is_open.then(|| Outcome::Later(COMMENTS_OPEN.to_owned())))
+        Ok(is_open.then(|| Outcome::Later(COMMENTS_OPEN.into())))
     }
 
     fn nearest_path(&self, path: &SyncPath) -> Option<&str> {
@@ -459,7 +464,7 @@ impl Engine {
         };
         let todo = self.store.todos().get(&moving);
         Some(match todo.and_then(|todo| todo.reason.as_ref()) {
-            Some(_) => Outcome::Later(NOTE_WAITS.to_owned()),
+            Some(_) => Outcome::Later(NOTE_WAITS.into()),
             None => Outcome::Again,
         })
     }
@@ -473,9 +478,7 @@ impl Engine {
             let todo = self.store.todos().get(to);
             match todo.and_then(|todo| todo.reason.as_ref()) {
                 None => Some(Outcome::Again),
-                Some(_) if *note == origin || note == to => {
-                    Some(Outcome::Later(NOTE_WAITS.to_owned()))
-                }
+                Some(_) if *note == origin || note == to => Some(Outcome::Later(NOTE_WAITS.into())),
                 Some(_) => None,
             }
         })
@@ -505,7 +508,7 @@ impl Engine {
                 let Some(overview) = overview.filter(|overview| overview.role.is_manager()) else {
                     self.remember_places(circle)?;
                     self.hold(circle)?;
-                    return Ok(Some(Outcome::Later(OPENS.to_owned())));
+                    return Ok(Some(Outcome::Later(OPENS.into())));
                 };
                 if !self.close_folder(step, &overview)? || self.would_open(&step.from, &step.to) {
                     let (from, to) = (notes_place(&step.from), notes_place(&step.to));
@@ -524,11 +527,11 @@ impl Engine {
         if !ways.iter().all(|(step, _)| {
             way(&step.from).is_some_and(|way| access.can_write(&way)) && access.can_write(&step.to)
         }) {
-            return Ok(Some(Outcome::Later(OPENS.to_owned())));
+            return Ok(Some(Outcome::Later(OPENS.into())));
         }
         for (step, entries) in ways {
             let Some(way) = way(&step.from) else {
-                return Ok(Some(Outcome::Later(OPENS.to_owned())));
+                return Ok(Some(Outcome::Later(OPENS.into())));
             };
             if entries.is_some() && note_of(&step.to).is_none() {
                 self.tell_closed(step.to.as_str(), None)?;
@@ -730,7 +733,7 @@ impl Engine {
                 && covers(&held.to, &notes_place(to))
         });
         if is_held {
-            return Ok(Some(Outcome::Later(OPENS.to_owned())));
+            return Ok(Some(Outcome::Later(OPENS.into())));
         }
         let Some(note) = note_of(to) else {
             return Ok(None);
@@ -744,7 +747,7 @@ impl Engine {
         }
         let overview = self.overview.clone();
         let Some(overview) = overview.filter(|overview| overview.role.is_manager()) else {
-            return Ok(Some(Outcome::Later(COMMENTS_OPEN.to_owned())));
+            return Ok(Some(Outcome::Later(COMMENTS_OPEN.into())));
         };
         let mut rules = overview.rules.items.iter();
         if let Some(rule) = rules.find(|known| known.path == rule && known.restricted) {

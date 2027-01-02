@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, sync::Arc};
 
 use jiff::fmt::temporal::DateTimePrinter;
@@ -16,7 +17,7 @@ use crate::{
 pub enum IdError {
     #[error("\"{0}\" is not a UUID")]
     NotUuid(String),
-    #[error("a name cannot be empty")]
+    #[error("{}", tr!("a name cannot be empty"))]
     EmptyLabel,
     #[error("\"{0}\" is not a UTC time")]
     NotTimestamp(String),
@@ -154,7 +155,10 @@ pub enum Color {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("\"{0}\" is neither the name of a color nor a code such as #0a84ff")]
+#[error(
+    "{}",
+    tr!("\"{color}\" is neither the name of a color nor a code such as #0a84ff", color = .0)
+)]
 pub struct ColorError(String);
 
 impl Color {

@@ -172,6 +172,7 @@
 	"Pin Tab": "Fixar aba",
 	"Pitaya Help": "Ajuda do Pitaya",
 	"Pitaya cannot show “{path}”.": "O Pitaya não consegue mostrar “{path}”.",
+	"Pitaya cannot tell which folder was this vault. Choose Open Folder… instead.": "O Pitaya não sabe qual pasta era este cofre. Escolha Abrir pasta….",
 	"Pitaya opens files that are in a vault. You can open the folder “{folder}” as one, which adds a folder “.pitaya” to it.": "O Pitaya abre arquivos que estão em um cofre. Você pode abrir a pasta “{folder}” como um, o que acrescenta nela uma pasta “.pitaya”.",
 	"Quit Pitaya": "Encerrar o Pitaya",
 	"Quote": "Citação",
@@ -230,6 +231,7 @@
 	"The file was not moved to the trash": "O arquivo não foi para a lixeira",
 	"The file was not renamed": "O arquivo não foi renomeado",
 	"The file was not restored": "O arquivo não foi recuperado",
+	"The folder cannot be read: {error}": "Não é possível ler a pasta: {error}",
 	"The folder is not there": "A pasta não está lá",
 	"The folder was not created": "A pasta não foi criada",
 	"The icon was not changed": "O ícone não mudou",
@@ -257,6 +259,7 @@
 	"This note is no longer in the vault. The text is still here.": "Esta nota não está mais no cofre. O texto ainda está aqui.",
 	"This note is not saved. {error}": "Esta nota não está salva. {error}",
 	"This tab cannot be shown": "Não é possível mostrar esta aba",
+	"This vault is open. Close its window first.": "Este cofre está aberto. Feche antes a janela dele.",
 	"Toggle Fold": "Recolher ou expandir",
 	"Toggle Folding": "Ligar ou desligar recolhimento de seções",
 	"Toggle Formatting Toolbar": "Ligar ou desligar barra de formatação",
@@ -296,6 +299,7 @@
 	"now": "agora",
 	"the first {text}": "{text} (as primeiras)",
 	"the tab names no note": "a aba não indica uma nota",
+	"the vault was closed": "o cofre foi fechado",
 	"{count} tab could not be saved": "Não foi possível salvar {count} aba",
 	"{count} tabs could not be saved": "Não foi possível salvar {count} abas",
 	"{count} text was kept that could not go into its note": "{count} texto foi guardado porque não pôde entrar na nota dele",
@@ -314,7 +318,10 @@
 	"“{file}” is not in a vault": "“{file}” não está em um cofre",
 	"“{name}” cannot be opened": "Não é possível abrir “{name}”",
 	"“{name}” could not be saved": "Não foi possível salvar “{name}”",
+	"“{name}” is another vault. Choose Open Folder… to open it.": "“{name}” é outro cofre. Escolha Abrir pasta… para abri-lo.",
 	"“{name}” is in the trash": "“{name}” está na lixeira",
+	"“{name}” is not a vault.": "“{name}” não é um cofre.",
 	"“{name}” is not in the vault": "“{name}” não está no cofre",
-	"“{name}” stays as it is.": "“{name}” fica como está."
+	"“{name}” stays as it is.": "“{name}” fica como está.",
+	"“{note}” could not be saved first": "não foi possível salvar “{note}” antes"
 }

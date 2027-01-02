@@ -172,7 +172,7 @@ impl Engine {
         merged: &MergedAround,
     ) -> Result<Outcome> {
         if !self.access()?.can_write(path) {
-            return Ok(Outcome::Later(READ_ONLY.to_owned()));
+            return Ok(Outcome::Later(READ_ONLY.into()));
         }
         self.check_halt()?;
         // The versions of a new file at a path that became free can count from the start again.

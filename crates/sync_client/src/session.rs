@@ -1,3 +1,4 @@
+use language::tr;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64ct::{Base64UrlUnpadded, Encoding};
@@ -63,7 +64,7 @@ impl Stored {
             return Ok(Self::new());
         };
         serde_json::from_slice(&bytes).map_err(|_| {
-            SecretError("the entry holds something this version cannot read".to_owned()).into()
+            SecretError(tr!("the entry holds something this version cannot read").into()).into()
         })
     }
 

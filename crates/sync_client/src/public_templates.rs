@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, str::FromStr};
 
 use sync::wire::{
@@ -19,7 +20,7 @@ const MAX_ANSWER: u64 = 4 * 1024 * 1024;
 pub struct TemplateSlug(String);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
-#[error("this is not the link of a template")]
+#[error("{}", tr!("this is not the link of a template"))]
 pub struct InvalidTemplateSlug;
 
 impl TemplateSlug {

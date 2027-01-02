@@ -28,6 +28,7 @@ hmac.workspace = true
 icu_collator.workspace = true
 icu_locale_core.workspace = true
 indexmap.workspace = true
+language.workspace = true
 log.workspace = true
 md-5.workspace = true
 pbkdf2.workspace = true
@@ -43,6 +44,7 @@ thiserror.workspace = true
 thread_clock.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 
 [build-dependencies]

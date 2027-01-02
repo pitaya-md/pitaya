@@ -1,3 +1,4 @@
+use language::tr;
 use std::{io::Read, sync::Arc, time::Duration};
 
 use language_model::{
@@ -477,7 +478,7 @@ fn failure(status: Option<u16>, error: Failure) -> ModelError {
             company: COMPANY,
             reason: error
                 .message
-                .unwrap_or_else(|| format!("it answered with the status {status}")),
+                .unwrap_or_else(|| tr!("it answered with the status {status}")),
         },
     }
 }
@@ -500,6 +501,6 @@ fn unreachable(error: ureq::Error) -> ModelError {
 fn unknown_answer() -> ModelError {
     ModelError::Refused {
         company: COMPANY,
-        reason: "its answer has a form that this version of Pitaya does not know".to_owned(),
+        reason: tr!("its answer has a form that this version of Pitaya does not know").into(),
     }
 }

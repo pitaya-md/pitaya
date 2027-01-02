@@ -6,7 +6,11 @@
 	"Other Device": "Outro aparelho",
 	"Picture": "Imagem",
 	"This Computer": "Este computador",
+	"a font of the system cannot be put into a PDF": "não é possível pôr uma fonte do sistema em um PDF",
+	"nobody waits for the PDF any more": "ninguém espera mais pelo PDF",
 	"something in the note broke it": "algo na nota causou uma falha",
+	"the PDF could not be made: {reason}": "não foi possível criar o PDF: {reason}",
+	"the note cannot be read as Markdown": "não é possível ler a nota como Markdown",
 	"the page has no size": "a página não tem tamanho",
 	"{width} × {height} pixels are too many": "{width} × {height} pixels é grande demais"
 }

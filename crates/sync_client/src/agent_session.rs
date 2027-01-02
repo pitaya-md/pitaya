@@ -1,6 +1,7 @@
 //! The side of an agent that runs away from the person's computer. It has the line of its access and
 //! nothing else, so its session is never kept.
 
+use language::tr;
 use std::{fmt, str::FromStr, sync::Arc};
 
 use base64ct::{Base64UrlUnpadded, Encoding};
@@ -28,7 +29,7 @@ pub struct AgentLine {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
-#[error("this is not the line of an agent access")]
+#[error("{}", tr!("this is not the line of an agent access"))]
 pub struct InvalidAgentLine;
 
 /// What the server says that an access reaches now.

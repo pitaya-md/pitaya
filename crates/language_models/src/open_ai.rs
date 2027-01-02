@@ -1,3 +1,4 @@
+use language::tr;
 use std::{io::Read, sync::Arc, time::Duration};
 
 use language_model::{
@@ -412,7 +413,7 @@ fn failure(status: u16, error: Failure) -> ModelError {
             company: COMPANY,
             reason: error
                 .message
-                .unwrap_or_else(|| format!("it answered with the status {status}")),
+                .unwrap_or_else(|| tr!("it answered with the status {status}")),
         },
     }
 }
@@ -423,7 +424,7 @@ fn credential_error(error: CredentialError) -> ModelError {
         CredentialError::Unreadable => ModelError::AccountUnreadable,
         CredentialError::Unreachable => ModelError::Unreachable {
             company: COMPANY,
-            reason: "the sign-in could not be renewed".to_owned(),
+            reason: tr!("the sign-in could not be renewed").into(),
         },
     }
 }
@@ -438,6 +439,6 @@ fn unreachable(error: ureq::Error) -> ModelError {
 fn unknown_answer() -> ModelError {
     ModelError::Refused {
         company: COMPANY,
-        reason: "its answer has a form that this version of Pitaya does not know".to_owned(),
+        reason: tr!("its answer has a form that this version of Pitaya does not know").into(),
     }
 }

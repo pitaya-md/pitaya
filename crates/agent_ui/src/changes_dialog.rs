@@ -215,9 +215,6 @@ impl ChangesDialog {
                 }
                 Err(problem) => Err(problem),
             };
-            if let Err(problem) = &outcomes {
-                log::error!("the changes of an agent were not undone: {problem}");
-            }
             this.update(cx, |this, cx| {
                 this.is_busy = false;
                 match outcomes {

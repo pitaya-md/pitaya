@@ -1,5 +1,6 @@
 //! Renames, which keep the history of a file on the server and the open note on the device.
 
+use language::{Text, tr};
 use std::mem;
 
 use merge::is_mergeable;
@@ -22,11 +23,11 @@ use crate::{
     trades::{OPENS, is_way},
 };
 
-pub(crate) const TAKEN: &str =
-    "another file has this name on the server now. Give this one another name";
+pub(crate) const TAKEN: Text =
+    tr!("another file has this name on the server now. Give this one another name");
 
-const NAME_IN_USE: &str =
-    "it waits for another file, which had this name before and cannot sync yet";
+const NAME_IN_USE: Text =
+    tr!("it waits for another file, which had this name before and cannot sync yet");
 
 /// The path that a file below `from` has after the rename.
 pub(crate) fn moved(path: &SyncPath, from: &str, to: &str) -> Option<SyncPath> {
@@ -431,7 +432,7 @@ impl Engine {
         let renamed = self.store.todos().get(&renamed);
         let outcome = match renamed.is_some_and(|todo| todo.reason.is_some()) {
             true if self.store.file(path).is_none() => Outcome::Done,
-            true => Outcome::Later(NAME_IN_USE.to_owned()),
+            true => Outcome::Later(NAME_IN_USE.into()),
             false => Outcome::Again,
         };
         self.finish(path, outcome)?;
@@ -535,7 +536,7 @@ impl Engine {
             let overview = self.overview.as_ref();
             let is_manager = overview.is_some_and(|overview| overview.role.is_manager());
             if is_manager && self.would_open(&from, path) {
-                self.finish(path, Outcome::Later(OPENS.to_owned()))?;
+                self.finish(path, Outcome::Later(OPENS.into()))?;
                 return Ok(false);
             }
         } else if self.opens_versions(&from, path)? {
@@ -563,11 +564,11 @@ impl Engine {
                     return Ok(false);
                 }
                 if is_way(&from) {
-                    self.finish(path, Outcome::Later(TAKEN.to_owned()))?;
+                    self.finish(path, Outcome::Later(TAKEN.into()))?;
                     return Ok(false);
                 }
                 if !self.can_join(path, &from)? {
-                    self.finish(path, Outcome::Later(TAKEN.to_owned()))?;
+                    self.finish(path, Outcome::Later(TAKEN.into()))?;
                     return Ok(false);
                 }
                 self.part_from(path, &from)?;

@@ -1,3 +1,4 @@
+use language::tr;
 use std::collections::HashSet;
 use std::fmt::Write;
 use std::sync::Arc;
@@ -82,19 +83,20 @@ pub enum OptionValue {
 /// Why an option of a manifest is left out. The theme works without it.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum OptionIssue {
-    #[error("`options` must be a list")]
+    #[error("{}", tr!("`options` must be a list"))]
     NotAList,
-    #[error("a theme can have at most {MOST_OPTIONS} options")]
+    #[error("{}", tr!("a theme can have at most {MOST_OPTIONS} options"))]
     TooMany,
-    #[error("option {0} must be an object")]
+    #[error("{}", tr!("option {number} must be an object", number = .0))]
     NotAnObject(usize),
-    #[error("option {0} needs an `id` with only lowercase letters, digits and hyphens")]
+    #[error("{}", tr!("option {number} needs an `id` with only lowercase letters, digits and \
+                       hyphens", number = .0))]
     InvalidId(usize),
-    #[error("option `{id}` needs a valid `{field}`")]
+    #[error("{}", tr!("option `{id}` needs a valid `{field}`"))]
     InvalidField { id: Arc<str>, field: &'static str },
-    #[error("option `{0}` repeats an id")]
+    #[error("{}", tr!("option `{id}` repeats an id", id = .0))]
     RepeatedId(Arc<str>),
-    #[error("option `{id}` makes the class `{class}`, which another option makes too")]
+    #[error("{}", tr!("option `{id}` makes the class `{class}`, which another option makes too"))]
     RepeatedClass { id: Arc<str>, class: String },
 }
 

@@ -6,6 +6,8 @@
 mod arrivals;
 mod cache;
 mod error;
+
+language::translations!();
 #[cfg(test)]
 mod guest_tests;
 mod history;

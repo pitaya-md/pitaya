@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, io::Read, time::Duration};
 
 use thiserror::Error;
@@ -73,7 +74,7 @@ pub enum TransportError {
     #[error("{0}")]
     Failed(String),
     /// Nothing was sent, because the server did not prove who it is.
-    #[error("the certificate of the server is not trusted: {0}")]
+    #[error("{}", tr!("the certificate of the server is not trusted: {reason}", reason = .0))]
     Untrusted(String),
 }
 

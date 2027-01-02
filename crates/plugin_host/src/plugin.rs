@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fmt,
     marker::PhantomData,
@@ -94,9 +95,15 @@ pub struct PluginSpec {
 
 #[derive(Debug, Error)]
 pub enum SpawnError {
-    #[error("the plugin asks for permissions that were not granted: {}", names(.0))]
+    #[error(
+        "{}",
+        tr!(
+            "the plugin asks for permissions that were not granted: {permissions}",
+            permissions = names(.0)
+        )
+    )]
     NotGranted(Vec<Permission>),
-    #[error("the plugin's thread did not start")]
+    #[error("{}", tr!("the plugin's thread did not start"))]
     Thread(#[from] std::io::Error),
 }
 
@@ -108,15 +115,18 @@ fn names(permissions: &[Permission]) -> String {
 /// Why a runtime ended. A stopped plugin has to be spawned again.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum StopReason {
-    #[error("the plugin used the processor for more than {0:?} without a pause")]
+    #[error(
+        "{}",
+        tr!("the plugin used the processor for more than {time:?} without a pause", time = .0)
+    )]
     TimedOut(Duration),
-    #[error("the plugin used too much memory")]
+    #[error("{}", tr!("the plugin used too much memory"))]
     OutOfMemory,
-    #[error("the plugin was dropped")]
+    #[error("{}", tr!("the plugin was dropped"))]
     Dropped,
-    #[error("the plugin's messages are not valid: {0}")]
+    #[error("{}", tr!("the plugin's messages are not valid: {reason}", reason = .0))]
     Protocol(String),
-    #[error("the JavaScript engine failed: {0}")]
+    #[error("{}", tr!("the JavaScript engine failed: {reason}", reason = .0))]
     Engine(String),
 }
 

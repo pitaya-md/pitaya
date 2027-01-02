@@ -137,10 +137,12 @@ impl Log for Logger {
         if record.target().starts_with(TOO_TALKATIVE) {
             return;
         }
-        self.terminal.log(record);
-        if record.level() <= Level::Warn && FILE.get().is_some() {
-            write(&told(record));
-        }
+        language::in_english(|| {
+            self.terminal.log(record);
+            if record.level() <= Level::Warn && FILE.get().is_some() {
+                write(&told(record));
+            }
+        });
     }
 
     fn flush(&self) {

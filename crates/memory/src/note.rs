@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, sync::Arc};
 
 use jiff::Timestamp;
@@ -63,7 +64,7 @@ names!(Status {
 pub struct AgentName(Arc<str>);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("an agent name has 1 to {MAX_AGENT_NAME} visible characters")]
+#[error("{}", tr!("an agent name has 1 to {MAX_AGENT_NAME} visible characters"))]
 pub struct InvalidAgentName;
 
 const MAX_AGENT_NAME: usize = 64;
@@ -110,9 +111,9 @@ pub struct MemoryNote {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum NotAMemory {
-    #[error("the note cannot be parsed")]
+    #[error("{}", tr!("the note cannot be parsed"))]
     Unreadable,
-    #[error("the note has no valid `{0}` property")]
+    #[error("{}", tr!("the note has no valid `{name}` property", name = .0))]
     Property(&'static str),
 }
 

@@ -34,7 +34,7 @@ pub enum ColorError {
     Path(#[from] StatePathError),
     #[error(transparent)]
     Vault(#[from] vault::Error),
-    #[error("you can only view this vault")]
+    #[error("{}", tr!("you can only view this vault"))]
     ReadOnly,
 }
 

@@ -1,3 +1,4 @@
+use language::tr;
 use std::{str::FromStr, time::SystemTime};
 
 use jiff::Timestamp;
@@ -76,9 +77,9 @@ pub struct SharedPageLink {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum InvalidPageLink {
-    #[error("this is not the link of a public note")]
+    #[error("{}", tr!("this is not the link of a public note"))]
     NotAPage,
-    #[error("a part of the link is missing. Copy the whole link again")]
+    #[error("{}", tr!("a part of the link is missing. Copy the whole link again"))]
     Damaged,
 }
 

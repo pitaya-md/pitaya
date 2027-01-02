@@ -1,6 +1,7 @@
 //! What this person may change in a linked vault, as the app last heard from the server. A process
 //! without the app reads the same file and applies the same limit.
 
+use language::tr;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -54,8 +55,8 @@ struct KnownLimits {
 #[derive(Debug, thiserror::Error)]
 pub enum UnknownAccess {
     #[error(
-        "what you may change in this vault is not known. Open it in Pitaya and let sync connect once"
-    )]
+        "{}", tr!("what you may change in this vault is not known. Open it in Pitaya and let \
+                   sync connect once"))]
     NeverHeard,
     #[error(transparent)]
     Link(#[from] LinkError),

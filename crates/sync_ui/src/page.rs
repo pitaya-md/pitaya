@@ -389,7 +389,7 @@ impl SyncPage {
                 .child(row)
                 .footer(tr!(
                     "Before you delete it, connect your other computers to the new vault. Its \
-                 earlier versions, and files that are not on this computer, go with it."
+                     earlier versions, and files that are not on this computer, go with it."
                 )),
         )
     }

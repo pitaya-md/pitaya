@@ -1,3 +1,4 @@
+use language::tr;
 use std::{collections::HashMap, str::FromStr};
 
 use serde::Deserialize;
@@ -13,7 +14,7 @@ const LARGEST: f64 = 1e6;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReadError {
-    #[error("The file is not valid JSON: {0}")]
+    #[error("{}", tr!("The file is not valid JSON: {error}", error = .0))]
     Json(#[from] serde_json::Error),
 }
 

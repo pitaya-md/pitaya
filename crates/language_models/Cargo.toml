@@ -16,6 +16,7 @@ path = "src/language_models.rs"
 aws-lc-rs.workspace = true
 base64ct.workspace = true
 getrandom.workspace = true
+language.workspace = true
 language_model.workspace = true
 log.workspace = true
 parking_lot.workspace = true
@@ -31,4 +32,5 @@ uuid.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

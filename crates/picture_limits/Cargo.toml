@@ -15,9 +15,11 @@ path = "src/picture_limits.rs"
 [dependencies]
 gpui.workspace = true
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+language.workspace = true
 thiserror.workspace = true
 usvg.workspace = true
 
 [dev-dependencies]
 base64ct.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }

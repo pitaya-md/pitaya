@@ -1,5 +1,9 @@
 {
 	"It asks for no permissions.": "Ele não pede permissões.",
 	"It asks for these permissions:{list}": "Ele pede estas permissões:{list}",
-	"Obsidian plugins do not say what they use. This one could read, change and delete everything in this vault, use the network and the clipboard, and open other apps.": "Os plugins do Obsidian não dizem o que usam. Este poderia ler, mudar e apagar tudo neste cofre, usar a rede e a área de transferência e abrir outros apps."
+	"It was made for an earlier version of Pitaya. Ask its author for a new one.": "Foi feito para uma versão anterior do Pitaya. Peça uma nova a quem o criou.",
+	"Obsidian plugins do not say what they use. This one could read, change and delete everything in this vault, use the network and the clipboard, and open other apps.": "Os plugins do Obsidian não dizem o que usam. Este poderia ler, mudar e apagar tudo neste cofre, usar a rede e a área de transferência e abrir outros apps.",
+	"{file} cannot be read: {error}": "não é possível ler {file}: {error}",
+	"{file} is missing": "falta {file}",
+	"{file} is not valid: {error}": "{file} não é válido: {error}"
 }

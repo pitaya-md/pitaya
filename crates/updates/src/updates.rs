@@ -36,21 +36,21 @@ language::translations!();
 pub enum UpdateError {
     #[error(transparent)]
     Web(#[from] WebError),
-    #[error("No version was released yet")]
+    #[error("{}", tr!("No version was released yet"))]
     NoRelease,
-    #[error("The signature of the new version is not genuine, so it was not used")]
+    #[error("{}", tr!("The signature of the new version is not genuine, so it was not used"))]
     Signature,
-    #[error("The description of the new version is wrong: {0}")]
+    #[error("{}", tr!("The description of the new version is wrong: {reason}", reason = .0))]
     Manifest(String),
-    #[error("The download is damaged. Try again")]
+    #[error("{}", tr!("The download is damaged. Try again"))]
     Damaged,
-    #[error("Another copy of Pitaya is installing a version already")]
+    #[error("{}", tr!("Another copy of Pitaya is installing a version already"))]
     Busy,
     #[error(transparent)]
     Blocked(#[from] Obstacle),
-    #[error("The new version cannot be used: {0}")]
+    #[error("{}", tr!("The new version cannot be used: {reason}", reason = .0))]
     Package(String),
-    #[error("The files of the new version cannot be written: {0}")]
+    #[error("{}", tr!("The files of the new version cannot be written: {error}", error = .0))]
     Io(#[from] io::Error),
 }
 

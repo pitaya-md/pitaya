@@ -84,9 +84,9 @@ struct RawManifest {
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum ManifestError {
-    #[error("the list of templates has version {0}, expected {VERSION}")]
+    #[error("{}", tr!("the list of templates has version {found}, expected {VERSION}", found = .0))]
     Version(Number),
-    #[error("two templates have the id \"{0}\"")]
+    #[error("{}", tr!("two templates have the id \"{id}\"", id = .0))]
     DuplicateId(String),
 }
 

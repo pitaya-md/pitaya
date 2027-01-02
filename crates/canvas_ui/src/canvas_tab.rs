@@ -47,7 +47,7 @@ const MOST_PICTURE_BYTES: usize = 192 * 1024 * 1024;
 const PAUSE: Duration = Duration::from_millis(150);
 
 #[derive(Debug, thiserror::Error)]
-#[error("this tab has no file")]
+#[error("{}", tr!("this tab has no file"))]
 struct NoFile;
 
 /// A canvas file in a tab.

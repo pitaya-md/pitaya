@@ -189,8 +189,8 @@ impl Bridge {
             return Err(HostError::Invalid(format!("worker {id} already runs")));
         }
         let context = Arc::clone(&self.context);
-        let worker = Worker::spawn(context, id, program, self.inbox.clone())
-            .map_err(|error| HostError::Failed(error.to_string()))?;
+        let worker =
+            Worker::spawn(context, id, program, self.inbox.clone()).map_err(HostError::failed)?;
         workers.insert(id, worker);
         Ok(Value::Null)
     }
@@ -497,8 +497,7 @@ impl Bridge {
                 host.read(self.settings_file()?, self.reply(id, reply::optional_json))
             }
             Request::WriteSettings { values } => {
-                let text = serde_json::to_string_pretty(&values)
-                    .map_err(|error| HostError::Failed(error.to_string()))?;
+                let text = serde_json::to_string_pretty(&values).map_err(HostError::failed)?;
                 self.save(id, self.settings_file()?, text);
             }
             Request::BeginTransaction { transaction, write } => {
@@ -786,7 +785,7 @@ fn is_secret_id(id: &str) -> bool {
 }
 
 fn to_value(value: impl Serialize) -> HostResult<Value> {
-    serde_json::to_value(value).map_err(|error| HostError::Failed(error.to_string()))
+    serde_json::to_value(value).map_err(HostError::failed)
 }
 
 fn require_scheme(url: &str, allowed: &[&str]) -> HostResult<()> {
