@@ -330,12 +330,11 @@ impl State {
     }
 
     pub fn issue_tokens(&mut self, email: &str, device: &str) -> Value {
-        let until = self.clock.now() + TOKEN_LIFE;
-        let expires = until
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let claims = json!({ "exp": expires, "n": self.number() }).to_string();
+        let made = self.clock.now();
+        let until = made + TOKEN_LIFE;
+        let seconds = |at: SystemTime| at.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        let claims =
+            json!({ "iat": seconds(made), "exp": seconds(until), "n": self.number() }).to_string();
         let access = format!(
             "e30.{}.access-token-signature",
             Base64UrlUnpadded::encode_string(claims.as_bytes())

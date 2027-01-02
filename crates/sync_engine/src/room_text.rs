@@ -31,6 +31,12 @@ impl RoomText {
         self.words.extend(words(text).map(<[u8]>::to_vec));
     }
 
+    pub(crate) fn shorten_wait(&mut self, now: SystemTime) {
+        if let Some((_, until)) = &mut self.late {
+            *until = (*until).min(now + LATE);
+        }
+    }
+
     /// Whether the text had a word. The server can have got it before it was finished.
     fn had(&self, word: &[u8]) -> bool {
         let next = (Bound::Included(word), Bound::Unbounded);
