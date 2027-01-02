@@ -501,7 +501,7 @@ SOFTWARE.
 
 `crates/exchange_ui/assets` has the icons of the apps that Pitaya imports from, only to show which app is
 meant. They belong to their owners, who neither made nor endorse Pitaya. Nothing but the size that the
-file names was changed.
+file names was changed. Apple Notes has an icon of Pitaya, because Apple does not let others show its icons.
 
 - Obsidian: <https://obsidian.md/brand>.
 - Bear: <https://bear.app>, by Shiny Frog.

@@ -1049,8 +1049,9 @@ Every import from another app runs in the background, and a vault has one at a t
 - `Record` has what came, by the key that the other app gives it, in `import-records/` among the data of
   the app on this computer. Importing again brings only what is not here, and never changes a note that
   came before. It follows notes that move. A note that was deleted comes back, and the result says so.
-- A new app is one crate that reads its files and gives `Target` an `Incoming` for each, and one entry of
-  `exchange_ui::apps::OtherApp` with its icon.
+- An app that exports a folder of Markdown needs no crate: `Tree::bring` takes the folder as it is.
+  Any other is one crate that reads its files and gives `Target` an `Incoming` for each. Both are an
+  entry of `exchange_ui::apps::OtherApp` with an icon.
 - Names from the other app are not trusted: a path that leaves the folder or is hidden is refused.
 
 ### Themes from Obsidian

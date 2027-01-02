@@ -9,7 +9,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use import::{Import, ImportError, Incoming, Progress, Record, Target, record_move};
+use import::{
+    Import, ImportError, Incoming, Progress, Record, Target, Tree, TreeError, record_move,
+};
 use notes_index::{Index, Snapshot};
 use pretty_assertions::assert_eq;
 use vault::{Vault, VaultPath};
@@ -102,4 +104,48 @@ fn a_cancelled_import_keeps_whole_notes_and_the_next_one_brings_the_rest() {
 
     let third = import(&vault, records.path(), None);
     assert_eq!((third.here, third.notes, third.report), (60, 0, None));
+}
+
+#[test]
+fn a_folder_of_markdown_comes_with_its_files_and_links() {
+    let [theirs, ours, record] = [(); 3].map(|()| tempfile::tempdir().unwrap());
+    let write = |path: &str, text: &str| {
+        let location = theirs.path().join(path);
+        fs::create_dir_all(location.parent().unwrap()).unwrap();
+        fs::write(location, text).unwrap();
+    };
+    write("Attachments/sea blue.png", "png");
+    let ours_root = ours.path();
+    fs::write(ours_root.join("Trip.md"), "another").unwrap();
+    let (vault, _) = Vault::open(ours_root).unwrap();
+    let bring = |tree: &Tree| {
+        let record = record.path().join("app.jsonl");
+        let target = Target {
+            vault: vault.clone(),
+            index: index(&vault),
+            folder: path("Apple Notes"),
+            record: Record::read(&record, "").unwrap(),
+            progress: Arc::new(Progress::default()),
+        };
+        tree.bring("Apple Notes", &target).unwrap()
+    };
+    assert!(matches!(
+        Tree::read_notes_for(theirs.path(), ours_root),
+        Err(TreeError::NoNotes)
+    ));
+
+    let text = "# Plan\n\n![](Attachments/sea%20blue.png)\n\n[trip](../Trips/Trip.md) [[Trip]]\n";
+    write("Plans/Plan.md", &text.replace("(Att", "(../Att"));
+    write("Trips/Trip.md", "Go");
+    let tree = Tree::read_notes_for(theirs.path(), ours_root).unwrap();
+    let first = bring(&tree);
+    assert_eq!((first.notes, first.attachments), (2, 1));
+    let read = |path: &str| fs::read_to_string(ours_root.join("Apple Notes").join(path)).unwrap();
+    assert_eq!(read("Attachments/sea blue.png"), "png");
+    assert_eq!(
+        read("Plans/Plan.md"),
+        "# Plan\n\n![](../Attachments/sea%20blue.png)\n\n[trip](../Trips/Trip.md) [[Trips/Trip]]\n"
+    );
+    let again = bring(&tree);
+    assert_eq!((again.notes, again.attachments, again.here), (0, 0, 3));
 }
