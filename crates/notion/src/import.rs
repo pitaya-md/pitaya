@@ -2,14 +2,13 @@ use std::{borrow::Cow, fs, io, path::Path};
 
 use import::{
     Findings, Fitted, Import, ImportError, Incoming, LeftOutReason, Plan, Table, Target, Written,
+    is_exceeded,
 };
 use notes_index::IncomingLinks;
 use vault::VaultPath;
 
 use crate::{
-    Finding, Source,
-    archive::is_exceeded,
-    convert,
+    Finding, Source, convert,
     database::Database,
     markdown_page,
     report::{database_note, report},

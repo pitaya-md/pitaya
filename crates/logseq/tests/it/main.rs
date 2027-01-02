@@ -76,7 +76,7 @@ fn a_graph_comes_with_what_its_pages_mean() {
          - {{{{query (todo now)}}}}\n\
          - {{{{video https://example.com/v}}}} #[[two words]] #one\n\
          - ![sea](../assets/sea%20blue.png){{:height 200, :width 300}} [sheet](../assets/a.pdf)\n\
-         - ```js\n  let a = \"- [[Plan/Next]]\";\n  - no bullet\n  ```\n\
+         - ````js\n  ```\n  let a = \"- [[Plan/Next]]\";\n  - no bullet\n  ````\n\
          - #+BEGIN_QUOTE\n  Said [[start]]\n  #+END_QUOTE\n\
          - On [[Jan 31st, 2024]]\n"
     );
@@ -124,10 +124,11 @@ author: \"[[Ada]]\"
 - `{{{{query (todo now)}}}}`
 - https://example.com/v #two-words #one
 - ![[sea blue.png|300]] [[a.pdf|sheet]]
-- ```js
+- ````js
+  ```
   let a = \"- [[Plan/Next]]\";
   - no bullet
-  ```
+  ````
 - > Said [[Home|start]]
 - On [[2024-01-31|Jan 31st, 2024]]"
     );

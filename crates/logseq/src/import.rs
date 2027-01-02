@@ -1,13 +1,15 @@
 use std::{collections::BTreeSet, fs, path::Path};
 
-use import::{Findings, Import, ImportError, LeftOutReason, Links, Target, Written, keep_times};
+use import::{
+    Findings, Import, ImportError, LeftOutReason, Links, Target, Written, keep_times, tag_name,
+};
 use markdown::{PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
 
 use crate::{
     Finding,
     block::is_of_the_app,
-    inline::{Writer, tag_name},
+    inline::Writer,
     page::{Block, blocks},
     source::{Item, Source},
 };

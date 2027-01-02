@@ -1,6 +1,7 @@
 //! Writes the blocks of a page.
 
 use html_markdown::blocks::prefixed;
+use import::fence_of;
 use markdown::{ClockTime, Date, Repeat, RepeatUnit};
 
 use crate::{
@@ -124,19 +125,19 @@ impl Writer<'_> {
     /// The first line and those after it, with the blocks of Org mode that Logseq also has in Markdown.
     fn first_lines(&mut self, lines: &[&str], first: &str) -> (String, Vec<String>) {
         let mut written: Vec<String> = Vec::new();
-        let mut fence: Option<String> = None;
+        let mut fence: Option<&str> = None;
         let mut lines = std::iter::once(first).chain(lines.iter().skip(1).copied());
         while let Some(line) = lines.next() {
             let trimmed = line.trim();
-            if let Some(mark) = &fence {
-                if trimmed.starts_with(&**mark) {
+            if let Some(mark) = fence {
+                if trimmed.starts_with(mark) {
                     fence = None;
                 }
                 written.push(line.to_owned());
                 continue;
             }
-            if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-                fence = Some(trimmed[..3].to_owned());
+            if let Some(mark) = fence_of(line) {
+                fence = Some(mark);
                 written.push(line.to_owned());
                 continue;
             }

@@ -11,7 +11,7 @@ use html_markdown::{
     markdown_with,
 };
 use import::Links;
-use jiff::{Timestamp, tz::TimeZone};
+use jiff::Timestamp;
 use quick_xml::{Reader, events::Event};
 
 use crate::{
@@ -209,12 +209,6 @@ fn item(task: &Task) -> Block {
         text.push_str(&format!(" ✅ {}", day(done)));
     }
     item_of(&[Block::new(Kind::Paragraph, text)], "- ")
-}
-
-/// The day of a time where the person is.
-pub(crate) fn day(time: Timestamp) -> String {
-    let day = time.to_zoned(TimeZone::system());
-    day.strftime("%Y-%m-%d").to_string()
 }
 
 /// Whether an address leads to a note of Evernote, in its app or on its site.

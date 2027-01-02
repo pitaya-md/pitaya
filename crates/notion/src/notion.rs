@@ -9,7 +9,6 @@
 //! The rules for what Notion writes come from the importer of Obsidian, see `docs/THIRD_PARTY.md`.
 
 mod account;
-mod archive;
 mod callout;
 mod column;
 mod convert;
