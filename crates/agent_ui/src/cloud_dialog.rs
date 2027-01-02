@@ -3,7 +3,7 @@
 use gpui::{
     App, AppContext, ClipboardItem, Context, DismissEvent, Div, Entity, EventEmitter, FocusHandle,
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Task, Window, div,
+    Subscription, Window, div,
 };
 use language::tr;
 use memory::Reach;
@@ -63,7 +63,6 @@ pub(crate) struct CloudDialog {
     step: Step,
     is_busy: bool,
     problem: Option<SharedString>,
-    work: Task<()>,
     _changes: Subscription,
 }
 
@@ -126,7 +125,6 @@ impl CloudDialog {
             step: Step::Access,
             is_busy: false,
             problem: None,
-            work: Task::ready(()),
             _changes: changes,
         }
     }
@@ -159,7 +157,9 @@ impl CloudDialog {
         cx.notify();
         let remote = self.remote.clone();
         let answer = cx.background_spawn(async move { ask(remote) });
-        self.work = cx.spawn(async move |this, cx| {
+        // The page that lists the accesses hears of the change also when the dialog has closed.
+        let this = cx.entity();
+        cx.spawn(async move |_, cx| {
             let answer = answer.await;
             this.update(cx, |this, cx| {
                 this.is_busy = false;
@@ -171,9 +171,9 @@ impl CloudDialog {
                     Err(problem) => this.problem = Some(problem.into()),
                 }
                 cx.notify();
-            })
-            .ok();
-        });
+            });
+        })
+        .detach();
     }
 
     fn save(&mut self, _: &mut Window, cx: &mut Context<Self>) {
